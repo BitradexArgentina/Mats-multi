@@ -7,6 +7,7 @@ const TABS = [
   ["/agenda", "Agenda"],
   ["/cobros", "Cobros"],
   ["/marca", "Marca"],
+  ["/cuenta", "Mi cuenta"],
 ] as const;
 
 export default function AdminLayout({
