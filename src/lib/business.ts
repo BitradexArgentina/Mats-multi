@@ -1,4 +1,4 @@
-import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -10,18 +10,18 @@ import type { Business, Item } from "@/types/db";
  * Datos públicos guardados en memoria del servidor (la tienda abre sin ir a la base cada vez).
  * Se borran al instante cuando el dueño o Mats cambian algo (refreshStore), y igual se renuevan cada minuto.
  */
-async function publicBusiness(slug: string): Promise<Business | null> {
-  "use cache";
-  cacheTag("stores", `store-${slug}`);
-  cacheLife("minutes");
+function publicBusiness(slug: string): Promise<Business | null> {
+  return unstable_cache(() => fetchBusiness(slug), ["biz", slug], { tags: ["stores", `store-${slug}`], revalidate: 60 })();
+}
+async function fetchBusiness(slug: string): Promise<Business | null> {
   const { data } = await createPublicClient().from("businesses").select("*").eq("slug", slug).maybeSingle();
   return (data as Business | null) ?? null;
 }
 
-async function publicItems(businessId: string): Promise<Item[]> {
-  "use cache";
-  cacheTag("stores", `items-${businessId}`);
-  cacheLife("minutes");
+function publicItems(businessId: string): Promise<Item[]> {
+  return unstable_cache(() => fetchItems(businessId), ["items", businessId], { tags: ["stores", `items-${businessId}`], revalidate: 60 })();
+}
+async function fetchItems(businessId: string): Promise<Item[]> {
   const { data, error } = await createPublicClient()
     .from("items")
     .select("*")
