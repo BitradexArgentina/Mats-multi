@@ -31,6 +31,7 @@ async function CheckoutLoader({ params }: Pick<PageProps<"/[slug]/checkout">, "p
       mp={Boolean(biz.payments.mp)}
       policy={biz.booking.policy || DEFAULT_POLICY}
       askBirthday={hasFeature(biz, "cumple")}
+      codes={hasFeature(biz, "cupones") || hasFeature(biz, "giftcards")}
     />
   );
 }

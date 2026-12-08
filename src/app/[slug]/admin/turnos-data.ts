@@ -36,7 +36,8 @@ export async function bookingViews(supabase: Sb, biz: Business, bookings: Bookin
     const w = whenShort(b.starts_at, dur, biz.tz);
     const [time, end] = w.time.replace(" h", "").split(" a ");
     const paid = o?.pay_status === "pagado";
-    const rest = Math.max(0, Number(b.price) - (paid ? Number(b.due) : 0));
+    const credit = Number(b.credit ?? 0);
+    const rest = Math.max(0, Number(b.price) - credit - (paid ? Number(b.due) : 0));
     return {
       id: b.id,
       status: b.status,
@@ -55,6 +56,7 @@ export async function bookingViews(supabase: Sb, biz: Business, bookings: Bookin
       sena: b.due > 0 ? `${$(b.due)}${paid ? " ✓" : ""}` : "",
       pay: o ? (PAY_LABEL[o.pay] ?? o.pay) : "",
       rest: rest > 0 ? $(rest) : "",
+      credit: credit > 0 ? `-${$(credit)}${o?.code ? ` (${o.code_kind === "giftcard" ? "gift card" : "cupón"} ${o.code})` : ""}` : "",
       no: o ? `#${o.no}` : "",
       past: Date.parse(b.ends_at) < Date.now(),
       noshow: Boolean(b.noshow),

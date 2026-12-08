@@ -9,6 +9,7 @@ const TABS: [string, string, NavIcon][] = [
   ["/agenda", "Turnos", "cal"],
   ["/clientas", "Clientas", "people"],
   ["/catalogo", "Servicios", "list"],
+  ["/promos", "Promos", "gift"],
   ["/cobros", "Cobros", "cash"],
   ["/marca", "Marca", "brush"],
   ["/cuenta", "Cuenta", "user"],
@@ -71,7 +72,11 @@ async function AdminNav({
         </p>
       )}
       <BottomNav
-        items={TABS.filter(([path]) => path !== "/clientas" || (biz && hasFeature(biz, "clientes"))).map(([path, label, icon]) => ({
+        items={TABS.filter(
+          ([path]) =>
+            (path !== "/clientas" || (biz && hasFeature(biz, "clientes"))) &&
+            (path !== "/promos" || (biz && ["fidelidad", "cupones", "giftcards"].some((k) => hasFeature(biz, k as "cupones")))),
+        ).map(([path, label, icon]) => ({
           href: `/${slug}/admin${path}`,
           label,
           icon,

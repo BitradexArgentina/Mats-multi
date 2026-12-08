@@ -55,6 +55,7 @@ export type BookingConfig = {
   off?: string[]; // "AAAA-MM-DD"
   policy?: string; // política de turnos que se muestra en el pago
   change_hours?: number; // hasta cuántas horas antes la clienta reagenda/cancela sola
+  loyalty?: { every?: number; reward?: string }; // tarjeta de fidelidad
 };
 
 export type Business = {
@@ -146,6 +147,9 @@ export type Order = {
   receipt_path: string | null;
   access_token: string;
   mp_payment_id: string | null;
+  discount?: number;
+  code?: string | null;
+  code_kind?: "cupon" | "giftcard" | null;
   created_at: string;
 };
 
@@ -169,6 +173,7 @@ export type Booking = {
   confirmed_at: string | null;
   noshow: boolean;
   over?: boolean;
+  credit?: number;
 };
 
 export type Waitlist = {
@@ -183,12 +188,39 @@ export type Waitlist = {
   created_at: string;
 };
 
+export type Coupon = {
+  id: string;
+  business_id: string;
+  code: string;
+  kind: "pct" | "amt";
+  value: number;
+  max_uses: number | null;
+  uses: number;
+  until: string | null;
+  active: boolean;
+  created_at: string;
+};
+
+export type GiftCard = {
+  id: string;
+  business_id: string;
+  code: string;
+  initial: number;
+  balance: number;
+  to_name: string;
+  from_name: string;
+  until: string | null;
+  active: boolean;
+  created_at: string;
+};
+
 export type Client = {
   business_id: string;
   phone: string;
   name: string;
   birthday: string | null;
   notes: string;
+  redeemed?: number;
   updated_at: string;
 };
 
@@ -216,6 +248,8 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
+      coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
+      giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
       clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
     };
@@ -260,6 +294,10 @@ export type Database = {
         };
         Returns: string;
       };
+      code_check: { Args: { p_slug: string; p_code: string; p_total: number }; Returns: Json };
+      order_apply_code: { Args: { p_token: string; p_code: string }; Returns: Json };
+      loyalty_view: { Args: { p_token: string }; Returns: Json };
+      loyalty_redeem: { Args: { p_business: string; p_phone: string }; Returns: boolean };
       wl_join: { Args: { p_slug: string; p_item: string | null; p_name: string; p_phone: string; p_pref: string }; Returns: boolean };
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };

@@ -26,6 +26,7 @@ export type BookingView = {
   past: boolean;
   noshow: boolean;
   canNoshow: boolean;
+  credit: string;
 };
 
 type Kind = "aceptar" | "rechazar" | "cobrar" | "confirmado" | "recordar" | "demora" | "libre" | "reprogramar" | "cancelar";
@@ -122,6 +123,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
     ["👩", "Profesional", b.pro],
     ["💰", "Total del servicio", b.total],
     ["💵", "Seña", b.sena],
+    ["🎟️", "Descuento", b.credit],
     ["💳", "Medio de pago", b.pay],
     ["⏳", "Resta cobrar", b.rest, true],
     ["🧾", "N.º de reserva", b.no],

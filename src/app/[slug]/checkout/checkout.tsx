@@ -38,6 +38,7 @@ type Props = {
   mp: boolean;
   policy: string;
   askBirthday?: boolean;
+  codes?: boolean;
 };
 type Mode = "sena" | "total";
 type Pay = "transfer" | "mp";
@@ -62,6 +63,9 @@ export function Checkout(props: Props) {
   const [pay, setPay] = useState<Pay | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [codeIn, setCodeIn] = useState("");
+  const [code, setCode] = useState<{ code: string; amount: number; label: string } | null>(null);
+  const [codeErr, setCodeErr] = useState<string | null>(null);
 
   if (!ready) return null;
 
@@ -72,6 +76,19 @@ export function Checkout(props: Props) {
   const services = lines.filter((l) => l.kind === "service").length;
   const canSena = services > 0 && depositPct > 0;
   const effMode: Mode | null = canSena ? mode : "total";
+  const credit = code ? Math.min(code.amount, total) : 0;
+  const payNow = (m: Mode) => Math.max(0, due(m) - Math.min(credit, due(m)));
+
+  async function checkCode() {
+    setCodeErr(null);
+    const { data: r, error: e } = await createClient().rpc("code_check", { p_slug: slug, p_code: codeIn, p_total: total });
+    if (e) {
+      setCode(null);
+      return setCodeErr(e.message.includes("VENCIDO") ? "Ese código ya no está vigente." : "Código no válido.");
+    }
+    const x = r as { code: string; amount: number; label: string };
+    setCode({ code: x.code, amount: Number(x.amount), label: x.label });
+  }
 
   function next1() {
     const g = (k: keyof typeof data) => data[k].trim();
@@ -98,8 +115,10 @@ export function Checkout(props: Props) {
       const code = Object.keys(ERRORS).find((k) => err.message.includes(k));
       return setError(code ? ERRORS[code] : "No pudimos confirmar la reserva. Probá de nuevo.");
     }
+    const token = (res as { token: string }).token;
+    if (code) await createClient().rpc("order_apply_code", { p_token: token, p_code: code.code });
     clear();
-    router.push(`/pedido/${(res as { token: string }).token}`);
+    router.push(`/pedido/${token}`);
   }
 
   const header = (
@@ -158,15 +177,23 @@ export function Checkout(props: Props) {
         </span>
         <b>{$(total)}</b>
       </div>
+      {credit > 0 && (
+        <div className="flex items-center justify-between text-sm text-emerald-300">
+          <span>
+            🎟️ {code?.label} ({code?.code})
+          </span>
+          <b>-{$(credit)}</b>
+        </div>
+      )}
       {step === 2 && effMode && (
         <div className="flex items-center justify-between text-sm">
           <span className="flex items-center gap-2">Resto a abonar en el local</span>
-          <b>{$(total - due(effMode))}</b>
+          <b>{$(Math.max(0, total - credit - payNow(effMode)))}</b>
         </div>
       )}
       <div className="tot">
         <b>{step === 2 && effMode ? "A pagar ahora" : "Total"}</b>
-        <b>{$(step === 2 && effMode ? due(effMode) : total)}</b>
+        <b>{$(step === 2 && effMode ? payNow(effMode) : total - credit)}</b>
       </div>
     </section>
   );
@@ -252,6 +279,31 @@ export function Checkout(props: Props) {
 
       {step === 2 && (
         <>
+          {props.codes && (
+            <section className="card space-y-2 !rounded-xl px-3 py-2.5">
+              <h3 className="font-head text-[15px] font-semibold">🎟️ ¿Tenés un cupón o gift card?</h3>
+              {code ? (
+                <p className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-emerald-300">
+                    ✓ {code.code} aplicado: -{$(credit)}
+                  </span>
+                  <button type="button" className="muted text-xs underline" onClick={() => setCode(null)}>
+                    Quitar
+                  </button>
+                </p>
+              ) : (
+                <div className="flex gap-2">
+                  <label className="field flex-1">
+                    <input placeholder="Código" value={codeIn} maxLength={20} onChange={(e) => setCodeIn(e.target.value.toUpperCase())} />
+                  </label>
+                  <button type="button" disabled={!codeIn.trim()} onClick={checkCode} className="btn btn-outline !w-auto px-4">
+                    Aplicar
+                  </button>
+                </div>
+              )}
+              {codeErr && <p className="text-sm text-red-400">{codeErr}</p>}
+            </section>
+          )}
           {canSena && (
             <>
               <div>
@@ -265,10 +317,10 @@ export function Checkout(props: Props) {
                   color="#bfc3c9"
                   icon={<IconCoins />}
                   title={`Seña del ${depositPct}%`}
-                  sub={`Asegurás tu turno. El resto (${$(total - due("sena"))}) lo abonás en el local.`}
+                  sub={`Asegurás tu turno. El resto (${$(Math.max(0, total - credit - payNow("sena")))}) lo abonás en el local.`}
                   chip="PAGÁS UNA PARTE HOY"
                   pct={depositPct}
-                  amount={$(due("sena"))}
+                  amount={$(payNow("sena"))}
                 />
                 <AmountOption
                   on={mode === "total"}
@@ -279,7 +331,7 @@ export function Checkout(props: Props) {
                   sub="Dejás tu servicio 100% pago."
                   chip="PAGÁS TODO HOY"
                   pct={100}
-                  amount={$(total)}
+                  amount={$(payNow("total"))}
                 />
               </div>
             </>
@@ -347,7 +399,7 @@ export function Checkout(props: Props) {
 
           {error && <p className="text-sm text-red-400">{error}</p>}
           <button className="btn btn-primary" disabled={!effMode || !pay || sending} onClick={place}>
-            {!effMode ? "Elegí cómo querés pagar" : !pay ? "Elegí el medio de pago" : sending ? "Confirmando…" : `Confirmar reserva · ${$(due(effMode))}`}
+            {!effMode ? "Elegí cómo querés pagar" : !pay ? "Elegí el medio de pago" : sending ? "Confirmando…" : `Confirmar reserva · ${$(payNow(effMode))}`}
             <IconArrow />
           </button>
         </>

@@ -56,6 +56,15 @@ async function saveClient(slug: string, phone: string, form: FormData) {
   revalidatePath(`/${slug}/admin/clientas`);
 }
 
+async function redeem(slug: string, phone: string) {
+  "use server";
+  const { biz, supabase, member } = await requireMember(slug);
+  if (!member || !hasFeature(biz, "fidelidad")) throw new Error("NO_AUTORIZADO");
+  const { error } = await supabase.rpc("loyalty_redeem", { p_business: biz.id, p_phone: phone });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/${slug}/admin/clientas`);
+}
+
 async function Clientas({
   params,
   searchParams,
@@ -190,6 +199,10 @@ async function Ficha({
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
   const [bm, bd] = row.birthday ? row.birthday.split("-").map(Number) : [0, 0];
   const showNo = hasFeature(biz, "noshow");
+  const fid = hasFeature(biz, "fidelidad");
+  const { data: cl } = fid ? await supabase.from("clients").select("redeemed").eq("business_id", biz.id).eq("phone", row.phone).maybeSingle() : { data: null };
+  const every = Math.min(50, Math.max(2, Number(biz.booking.loyalty?.every ?? 10)));
+  const stamps = Math.max(0, row.visits - Number(cl?.redeemed ?? 0) * every);
 
   return (
     <div className="space-y-4">
@@ -220,6 +233,34 @@ async function Ficha({
           </a>
         )}
       </div>
+
+      {fid && (
+        <section className="card space-y-2 p-4">
+          <h2 className="flex items-center justify-between text-sm font-semibold">
+            <span>⭐ Tarjeta de fidelidad</span>
+            <span className="muted text-xs">
+              {Math.min(stamps, every)}/{every}
+            </span>
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {Array.from({ length: every }, (_, i) => (
+              <span
+                key={i}
+                className={`grid h-7 w-7 place-items-center rounded-full border text-[13px] ${
+                  i < stamps ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--hair2)] text-[var(--soft)]"
+                }`}
+              >
+                {i < stamps ? "★" : i + 1}
+              </span>
+            ))}
+          </div>
+          {stamps >= every && (
+            <form action={redeem.bind(null, slug, row.phone)}>
+              <button className="btn btn-primary !min-h-10">🎁 Canjeó el premio: {biz.booking.loyalty?.reward || "servicio de regalo"}</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <form action={saveClient.bind(null, slug, row.phone)} className="card space-y-3 p-4">
         <h2 className="eyebrow">Ficha</h2>

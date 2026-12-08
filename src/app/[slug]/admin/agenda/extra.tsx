@@ -122,7 +122,7 @@ export async function Caja({ slug, biz, supabase, d, now }: { slug: string; biz:
   const rows = list.map((b) => {
     const o = b.order_id ? orderOf.get(b.order_id) : undefined;
     const paidOnline = o?.pay_status === "pagado" ? Number(b.due) : 0;
-    return { b, medium: o?.pay ?? "local", online: paidOnline, rest: Math.max(0, Number(b.price) - paidOnline), done: b.status === "completado" };
+    return { b, medium: o?.pay ?? "local", online: paidOnline, rest: Math.max(0, Number(b.price) - Number(b.credit ?? 0) - paidOnline), done: b.status === "completado" };
   });
   const byMedium = new Map<string, number>();
   for (const r of rows) {
@@ -208,7 +208,7 @@ export async function Stats({ slug, biz, supabase, p, now }: { slug: string; biz
   const staffOf = new Map(((staffRows ?? []) as Staff[]).map((x) => [x.id, x.name]));
   const key = (b: { customer: Booking["customer"] }) => (b.customer?.te ?? "").replace(/\D/g, "").slice(-10);
   const done = all.filter((b) => (b.status === "completado" || b.status === "reservado") && !b.noshow);
-  const total = done.reduce((a, b) => a + Number(b.price), 0);
+  const total = done.reduce((a, b) => a + Number(b.price) - Number(b.credit ?? 0), 0);
   const cancel = all.filter((b) => b.status === "cancelado").length;
   const noshow = all.filter((b) => b.noshow).length;
   const old = new Set(((before ?? []) as Pick<Booking, "customer">[]).map(key));

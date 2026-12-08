@@ -11,6 +11,7 @@ import { nowMs, whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingConfig, Brand, Contact, Payments } from "@/types/db";
 import { CambiarTurno } from "./cambiar-turno";
+import { AplicarCodigo } from "./codigo";
 
 export const metadata = { title: "Tu reserva" };
 
@@ -22,7 +23,10 @@ type View = {
   pay_status: "pendiente" | "pagado" | "no_pago";
   status: string;
   created_at: string;
-  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean };
+  discount?: number;
+  code?: string | null;
+  code_kind?: string | null;
+  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean; codes?: boolean };
   bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; moves: number }[];
 };
 
@@ -53,6 +57,8 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
     ? await supabase.from("items").select("id,name,price,old_price,media").eq("business_id", biz.id).eq("active", true).order("sort").limit(8)
     : { data: [] };
 
+  const { data: loy } = await supabase.rpc("loyalty_view", { p_token: token });
+  const card = loy as { every: number; stamps: number; reward: string } | null;
   const paid = o.pay_status === "pagado";
   const expired = o.pay_status === "no_pago";
   const title = paid ? "¡Turno confirmado!" : expired ? "Reserva vencida" : "¡Turno pre-reservado!";
@@ -192,6 +198,15 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
 
         {!paid && !expired && (
           <>
+            {Number(o.discount) > 0 && (
+              <p className="flex items-center justify-between rounded-xl border border-emerald-400/40 bg-emerald-400/[.06] px-4 py-2 text-sm text-emerald-200">
+                <span>
+                  🎟️ {o.code_kind === "giftcard" ? "Gift card" : "Cupón"} {o.code}
+                </span>
+                <b>-{$(Number(o.discount))}</b>
+              </p>
+            )}
+            {b.codes && !o.code && <AplicarCodigo token={token} />}
             <div className="card-soft flex items-center gap-4 px-4 py-2.5">
               <IconCoins className="brand" />
               <span className="leading-tight">
@@ -226,6 +241,34 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
               </ol>
             </section>
           </>
+        )}
+
+        {card && (
+          <section className="card space-y-2 px-4 py-3">
+            <h2 className="flex items-center justify-between gap-2 text-[15px] font-semibold">
+              <span>⭐ Tu tarjeta de fidelidad</span>
+              <span className="muted text-xs">
+                {Math.min(card.stamps, card.every)}/{card.every}
+              </span>
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from({ length: card.every }, (_, i) => (
+                <span
+                  key={i}
+                  className={`grid h-7 w-7 place-items-center rounded-full border text-[13px] ${
+                    i < card.stamps ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--hair2)] text-[var(--soft)]"
+                  }`}
+                >
+                  {i < card.stamps ? "★" : i + 1}
+                </span>
+              ))}
+            </div>
+            <p className="muted text-[13px]">
+              {card.stamps >= card.every
+                ? `¡Completaste tu tarjeta! Pedí tu premio: ${card.reward}.`
+                : `Cada visita suma un sello. Al completar ${card.every} te llevás ${card.reward}.`}
+            </p>
+          </section>
         )}
 
         <div className="flex flex-wrap justify-center gap-3">
