@@ -3,7 +3,7 @@ import { Save } from "@/components/form";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
 import { PERMS } from "@/lib/perms";
-import { removeMember, saveMusic, setMemberPerms } from "./actions";
+import { newCalKey, removeMember, saveMusic, setMemberPerms } from "./actions";
 import { PasswordForm } from "./password-form";
 import { TeamForm } from "./team-form";
 
@@ -75,6 +75,8 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
         </form>
       )}
 
+      {hasFeature(biz, "gcal") && <Calendario slug={slug} supabase={supabase} bizId={biz.id} />}
+
       {hasFeature(biz, "backups") && (
         <section className="space-y-2">
           <h2 className="eyebrow">💾 Copia de seguridad</h2>
@@ -85,5 +87,40 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
         </section>
       )}
     </>
+  );
+}
+
+async function Calendario({ slug, supabase, bizId }: { slug: string; supabase: Awaited<ReturnType<typeof requireMember>>["supabase"]; bizId: string }) {
+  const { data } = await supabase.from("cal_keys").select("key").eq("business_id", bizId).maybeSingle();
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mats-multi.onrender.com";
+  const feed = data ? `${site}/cal/${slug}/${data.key}.ics` : "";
+  return (
+    <section className="space-y-2">
+      <h2 className="eyebrow">📅 Google Calendar</h2>
+      <p className="muted text-[13px]">Tus turnos aparecen solos en tu Google Calendar (o el calendario del iPhone). Se actualiza cada pocas horas.</p>
+      {feed ? (
+        <div className="card space-y-2 p-3.5 text-sm">
+          <a
+            href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feed.replace(/^https:/, "webcal:"))}`}
+            target="_blank"
+            rel="noopener"
+            className="btn btn-primary"
+          >
+            Agregar a mi Google Calendar
+          </a>
+          <a href={feed.replace(/^https:/, "webcal:")} className="btn btn-outline">
+            Agregar al calendario del iPhone
+          </a>
+          <p className="muted break-all text-[11.5px]">{feed}</p>
+          <form action={newCalKey.bind(null, slug)}>
+            <button className="muted text-xs underline">Cambiar el link (el anterior deja de andar)</button>
+          </form>
+        </div>
+      ) : (
+        <form action={newCalKey.bind(null, slug)}>
+          <button className="btn btn-outline">Crear mi link de calendario</button>
+        </form>
+      )}
+    </section>
   );
 }

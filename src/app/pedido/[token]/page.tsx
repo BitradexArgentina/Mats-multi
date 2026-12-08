@@ -15,6 +15,8 @@ import { AplicarCodigo } from "./codigo";
 
 export const metadata = { title: "Tu reserva" };
 
+const gdate = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
 type View = {
   no: number;
   total: number;
@@ -26,7 +28,7 @@ type View = {
   discount?: number;
   code?: string | null;
   code_kind?: string | null;
-  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean; codes?: boolean };
+  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean; codes?: boolean; gcal?: boolean };
   bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; moves: number }[];
 };
 
@@ -136,6 +138,16 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                     <span>{w.day}</span>
                     <span>{w.time}</span>
                     {k.status === "cancelado" && <span className="text-red-300">Cancelado</span>}
+                    {b.gcal && k.status !== "cancelado" && !expired && (
+                      <a
+                        className="brand underline"
+                        target="_blank"
+                        rel="noopener"
+                        href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${k.service} · ${b.name}`)}&dates=${gdate(k.s)}/${gdate(k.e)}&location=${encodeURIComponent(b.contact.address ?? "")}`}
+                      >
+                        📅 Agendar
+                      </a>
+                    )}
                   </span>
                 </span>
               </div>

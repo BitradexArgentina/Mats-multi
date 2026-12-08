@@ -257,6 +257,7 @@ export type Database = {
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
       platform_cfg: Table<{ id: number; support_wa: string; updated_at: string }, never>;
+      cal_keys: Table<{ business_id: string; key: string; created_at: string }, "business_id">;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
       clients: Table<Client, "business_id" | "phone">;
@@ -312,6 +313,7 @@ export type Database = {
         Args: { p_business: string };
         Returns: { user_id: string; email: string; role: string; perms: Record<string, boolean>; display_name: string }[];
       };
+      cal_feed: { Args: { p_slug: string; p_key: string }; Returns: Json };
       wl_join: { Args: { p_slug: string; p_item: string | null; p_name: string; p_phone: string; p_pref: string }; Returns: boolean };
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };

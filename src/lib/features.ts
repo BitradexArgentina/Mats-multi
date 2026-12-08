@@ -39,7 +39,7 @@ export const FEATURES = [
   { key: "backups", group: "panel", label: "Copias de seguridad", hint: "Descargar todos los datos" },
   { key: "push", group: "avisos", label: "Avisos push", hint: "Notificación en el celular por cada reserva" },
   { key: "avisos", group: "avisos", label: "Recordatorios por email", hint: "Recordatorio automático a la clienta", soon: true },
-  { key: "gcal", group: "avisos", label: "Google Calendar", hint: "Los turnos aparecen en su calendario", soon: true },
+  { key: "gcal", group: "avisos", label: "Google Calendar", hint: "Los turnos aparecen en su calendario" },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]["key"];

@@ -55,3 +55,12 @@ export async function saveMusic(slug: string, form: FormData) {
   await supabase.from("businesses").update({ panel: { ...(biz.panel ?? {}), music } }).eq("id", biz.id);
   revalidatePath(`/${slug}/admin`, "layout");
 }
+
+export async function newCalKey(slug: string) {
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner || !hasFeature(biz, "gcal")) throw new Error("NO_AUTORIZADO");
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const key = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  await supabase.from("cal_keys").upsert({ business_id: biz.id, key, created_at: new Date().toISOString() });
+  revalidatePath(`/${slug}/admin/cuenta`);
+}
