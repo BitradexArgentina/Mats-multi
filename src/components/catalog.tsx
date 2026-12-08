@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { NoPhoto } from "./no-photo";
+import { PhotoWaves, ServiceArt } from "./service-art";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { formatDuration, formatPrice } from "@/lib/format";
@@ -67,7 +67,7 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
       </div>
 
       {list.length === 0 && <p className="muted">No encontramos servicios con esa búsqueda.</p>}
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {list.map((i, n) => (
           <ItemCard key={i.id} slug={slug} currency={currency} item={i} delay={Math.min(n, 8) * 50} />
         ))}
@@ -96,14 +96,17 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
         {off > 0 ? (
           <span className="badge badge-gold absolute right-2.5 top-2.5 z-[1]">-{off}%</span>
         ) : item.isNew ? (
-          <span className="badge badge-gold absolute left-2.5 top-2.5 z-[1]">NUEVO</span>
+          <span className="badge badge-new absolute left-2.5 top-2.5 z-[1]">NUEVO</span>
         ) : null}
-        <div className="editorial relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--hair)]">
+        <div className="editorial relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--gold-soft)]">
           {item.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <>
+              <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <PhotoWaves seed={item.id} className="absolute inset-x-0 bottom-0 h-1/2 w-full" />
+            </>
           ) : (
-            <NoPhoto className="h-full w-full" />
+            <ServiceArt name={item.name} category={item.category} seed={item.id} className="h-full w-full" />
           )}
         </div>
         <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5">
@@ -127,9 +130,9 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
           )}
           <button
             onClick={add}
-            className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--hair2)] text-[12.5px] font-medium text-[var(--ink)] transition hover:border-[var(--pk)]"
+            className="btn-cart mt-2"
           >
-            <IconCart size={17} className="brand" /> Agregar al carrito
+            <IconCart size={16} /> Agregar al carrito
           </button>
         </div>
       </Link>

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { NoPhoto } from "@/components/no-photo";
+import { PhotoWaves, ServiceArt } from "@/components/service-art";
 import { Suspense } from "react";
 import {
   IconAward,
@@ -55,9 +55,12 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
       <div className="editorial card relative aspect-square w-full overflow-hidden">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="h-full w-full object-cover" />
+          <>
+            <img src={image} alt="" className="h-full w-full object-cover" />
+            <PhotoWaves seed={item.id} className="absolute inset-x-0 bottom-0 h-1/3 w-full" />
+          </>
         ) : (
-          <NoPhoto size={44} className="h-full w-full" />
+          <ServiceArt name={item.name} category={item.category} seed={item.id} className="h-full w-full" />
         )}
       </div>
       <h1 className="title-grad text-[30px] leading-[1.1]">{item.name}</h1>

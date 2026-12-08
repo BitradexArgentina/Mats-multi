@@ -16,31 +16,33 @@ body {
    Negro profundo en capas de carbón, luz ambiental cálida y controlada, champagne metálico satinado
    como acento. Nunca neón: sin halos de color, sólo sombras negras naturales y reflejos sutiles. */
 :root, .store {
-  --pk: #c9b48c;
+  --pk: #d4aa55;
   --pk-d: color-mix(in srgb, var(--pk) 58%, #000);
   --pk-l: color-mix(in srgb, var(--pk) 70%, #fff8e8);
   /* metal satinado: degradado muy suave, sin brillo intenso */
-  --metal: linear-gradient(180deg, color-mix(in srgb, var(--pk) 72%, #fff3d6) 0%, var(--pk) 46%, color-mix(in srgb, var(--pk) 80%, #3a2f1c) 100%);
-  --metal-text: linear-gradient(180deg, color-mix(in srgb, var(--pk) 55%, #fff6e2) 10%, var(--pk) 55%, color-mix(in srgb, var(--pk) 82%, #5a4a2c) 100%);
+  --metal: linear-gradient(180deg, color-mix(in srgb, var(--pk) 45%, #fff4cf) 0%, color-mix(in srgb, var(--pk) 88%, #fff) 30%, var(--pk) 55%, color-mix(in srgb, var(--pk) 70%, #5c3f10) 100%);
+  --metal-text: linear-gradient(180deg, color-mix(in srgb, var(--pk) 40%, #fff4d0) 5%, color-mix(in srgb, var(--pk) 90%, #fff) 45%, color-mix(in srgb, var(--pk) 78%, #6a4712) 100%);
+  --gold-line: color-mix(in srgb, var(--pk) 38%, transparent);
+  --gold-soft: color-mix(in srgb, var(--pk) 20%, transparent);
   --bg: #080808;
   --s1: #121110;
   --s2: #181715;
   --s3: #22201d;
-  --layer: linear-gradient(165deg, #1b1a17 0%, #121110 45%, #0c0c0b 100%);
+  --layer: linear-gradient(170deg, #1a1611 0%, #100e0b 50%, #090908 100%);
   --layer2: linear-gradient(180deg, #1d1b18 0%, #141311 100%);
-  --hair: rgba(232, 214, 178, .09);
-  --hair2: rgba(232, 214, 178, .15);
+  --hair: rgba(226, 190, 120, .12);
+  --hair2: rgba(226, 190, 120, .24);
   --line: var(--hair);
-  --ink: #efe9df;
-  --soft: #948d82;
+  --ink: #f4efe6;
+  --soft: #a39a8c;
   --ok: #9cc3a3;
   --card: var(--s1);
-  --edge: inset 0 1px 0 rgba(255, 244, 220, .07);
+  --edge: inset 0 1px 0 rgba(255, 228, 170, .12);
   --depth: 0 1px 2px rgba(0,0,0,.5), 0 12px 24px -10px rgba(0,0,0,.7), 0 32px 56px -28px rgba(0,0,0,.9);
 }
 body { background-color: #080808; }
 .store {
-  --pk: var(--brand, #c9b48c);
+  --pk: var(--brand, #d4aa55);
   position: relative;
   isolation: isolate;
   background:
@@ -143,3 +145,28 @@ select option { background: var(--s1); color: var(--ink); }
 .lift:hover img { transform: scale(1.04); }
 .lift:active { transform: scale(.99); }
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } .lift img { transition: none; } }
+
+/* ===== Luxury Black & Gold (referencia) ===== */
+.card { border-color: var(--gold-line); box-shadow: inset 0 1px 0 rgba(255,226,160,.16), 0 0 0 1px rgba(0,0,0,.6), 0 14px 30px -14px rgba(0,0,0,.95), 0 18px 40px -26px color-mix(in srgb, var(--pk) 30%, transparent); }
+.card::before { content: ""; position: absolute; left: 14%; right: 14%; top: -1px; height: 1px; z-index: 2; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pk) 50%, #fff6d8), transparent); opacity: .7; }
+.card-soft { border-color: var(--gold-soft); }
+.price { font-weight: 700; letter-spacing: -.01em; }
+.chip { border-color: var(--gold-line); color: var(--ink); background: linear-gradient(180deg, #16130e, #0b0a08); }
+.chip:hover { border-color: var(--pk); }
+.chip.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 4px rgba(90,60,10,.35), 0 6px 18px -8px color-mix(in srgb, var(--pk) 45%, transparent); }
+.btn-primary, .btn-brand { box-shadow: inset 0 1px 0 rgba(255,250,225,.6), inset 0 -2px 5px rgba(92,60,12,.4), 0 10px 24px -12px color-mix(in srgb, var(--pk) 50%, transparent); }
+.btn-outline, .btn-ghost, .btn-dark { border-color: var(--gold-line); background: linear-gradient(180deg, #1d1710, #0d0b08); }
+.btn-outline:hover, .btn-ghost:hover, .btn-dark:hover { border-color: var(--pk); }
+.btn-cart { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 38px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: #fbf6ec; background: linear-gradient(180deg, #2c2214 0%, #17110a 55%, #0e0a06 100%); border: 1px solid color-mix(in srgb, var(--pk) 62%, transparent); box-shadow: inset 0 1px 0 rgba(255,222,150,.22), 0 6px 14px -8px rgba(0,0,0,.9); transition: border-color .2s, filter .2s; }
+.btn-cart svg { color: var(--pk); }
+.btn-cart:hover { border-color: var(--pk); filter: brightness(1.12); }
+.badge { letter-spacing: .1em; }
+.badge-gold { background: var(--metal); color: #1b1408; border: 1px solid color-mix(in srgb, var(--pk) 60%, #000); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 10px -4px rgba(0,0,0,.8); font-weight: 700; }
+.badge-new { background: rgba(8,7,5,.78); color: var(--pk-l); border: 1px solid var(--gold-line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.slot, .day { border-color: var(--gold-soft); }
+.slot:hover { border-color: var(--gold-line); }
+.ibox, .icn { border-color: var(--gold-line); background: radial-gradient(120% 120% at 30% 0%, #2a2114, #0f0d0a 70%); }
+.gold-rule { height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pk) 70%, #fff5d0), transparent); opacity: .55; }
+.field { border-color: var(--gold-soft); }
+.field:focus { border-color: var(--pk); }
+.store.light .card, .store.light .chip, .store.light .btn-outline { background: #fff; }

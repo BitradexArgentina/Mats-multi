@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Catalog } from "@/components/catalog";
-import { IconAward, IconCal, IconCard, IconCart, IconLock, IconPin, IconWhatsApp } from "@/components/icons";
+import { PhotoWaves } from "@/components/service-art";
+import { IconArrow, IconAward, IconCal, IconCard, IconCart, IconLock, IconPin, IconWhatsApp } from "@/components/icons";
 import { getBusiness, listItems } from "@/lib/business";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -30,7 +31,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   return (
     <div className="space-y-6 pb-6">
-      <section className="relative -mx-4 overflow-hidden border-b border-[var(--hair)]">
+      <section className="relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 sm:mt-4 sm:rounded-2xl sm:border">
         {biz.brand.cover && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -57,6 +58,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
             </a>
           </div>
         </div>
+        <PhotoWaves seed={biz.slug} className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-60" />
       </section>
 
       <ul className="card grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4">
@@ -92,18 +94,29 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       </Suspense>
 
       {maps && (
-        <a href={maps} target="_blank" rel="noopener" className="card flex items-center gap-2.5 px-4 py-3 text-sm">
-          <IconPin size={18} className="brand shrink-0" />
-          <b className="font-semibold">Cómo llegar</b>
-          <span className="muted truncate">{c.address}</span>
+        <a href={maps} target="_blank" rel="noopener" className="card flex items-center gap-3 px-3.5 py-3 text-sm">
+          <span className="icn h-10 w-10 shrink-0">
+            <IconPin size={19} />
+          </span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <b className="block text-[14px] font-semibold">Cómo llegar</b>
+            <span className="muted block truncate text-[12.5px]">{c.address || "Ver ubicación en el mapa"}</span>
+          </span>
+          <IconArrow size={18} className="brand shrink-0" />
         </a>
       )}
       {services > 0 && (
-        <div className="card flex items-center gap-3 px-4 py-4">
-          <b className="font-display flex-1 text-[22px] font-semibold leading-tight">¿Lista para tu próximo turno?</b>
-          <a href="#servicios" className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--pk)] px-3.5 text-[13px] font-semibold text-[#0b0b0c]">
-            <IconCal size={16} /> Reservar turno
-          </a>
+        <div className="card relative overflow-hidden px-4 pb-6 pt-5">
+          <PhotoWaves seed={`${biz.slug}cta`} className="absolute inset-x-0 bottom-0 h-20 w-full opacity-80" />
+          <div className="relative flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <small className="eyebrow block">Agenda abierta</small>
+              <b className="font-display mt-1 block text-[24px] font-semibold leading-[1.1]">¿Lista para tu próximo turno?</b>
+            </span>
+            <a href="#servicios" className="btn btn-primary !min-h-11 !w-auto shrink-0 !px-4 !text-[13px]">
+              <IconCal size={16} /> Reservar
+            </a>
+          </div>
         </div>
       )}
       <div className="flex flex-wrap justify-center gap-2">

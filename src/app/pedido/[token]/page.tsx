@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton, ShareButton } from "@/components/copy-button";
-import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconSpark, IconStore, IconWhatsApp } from "@/components/icons";
+import { ServiceArt } from "@/components/service-art";
+import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
 import { brandColor } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { whenShort } from "@/lib/slots";
@@ -236,12 +237,12 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                 const off = Number(i.old_price) > Number(i.price) ? Math.round((1 - Number(i.price) / Number(i.old_price)) * 100) : 0;
                 return (
                   <Link key={i.id} href={`/${b.slug}/s/${i.id}`} className="card-soft w-40 shrink-0 overflow-hidden">
-                    <div className="ph-soft grid aspect-[16/10] place-items-center">
+                    <div className="grid aspect-[16/10] place-items-center overflow-hidden">
                       {img ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
                       ) : (
-                        <IconSpark size={22} className="relative z-[1] text-[var(--pk)] opacity-80" />
+                        <ServiceArt name={i.name} seed={i.id} className="h-full w-full" />
                       )}
                     </div>
                     <div className="space-y-1 px-3 pb-2.5 pt-2">

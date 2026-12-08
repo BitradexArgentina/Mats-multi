@@ -1,5 +1,5 @@
 import { formatPrice } from "@/lib/format";
-import { NoPhoto } from "./no-photo";
+import { ServiceArt } from "./service-art";
 import { whenShort } from "@/lib/slots";
 import type { CartLine } from "./cart";
 import { IconCal, IconClock, IconTrash } from "./icons";
@@ -20,7 +20,7 @@ export function LineItem({ line, n, tz, onRemove, label }: { line: CartLine; n: 
           // eslint-disable-next-line @next/next/no-img-element
           <img src={line.image} alt="" className="h-10 w-10 rounded-lg object-cover" />
         ) : (
-          <NoPhoto size={16} className="h-10 w-10 rounded-lg" />
+          <ServiceArt name={line.name} seed={line.id} className="h-10 w-10 rounded-lg border border-[var(--hair2)]" />
         )}
         <b
           className="absolute -bottom-1 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border border-[var(--bg)] px-1 text-[9.5px] font-bold text-[#0b0b0c]"
