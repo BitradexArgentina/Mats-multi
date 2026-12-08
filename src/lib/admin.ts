@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getBusiness } from "@/lib/business";
 import { createClient } from "@/lib/supabase/server";
 
 /** Negocio + cliente de Supabase si quien entra es del equipo; si no, login o error. */
-export async function requireMember(slug: string) {
+export const requireMember = cache(async function requireMember(slug: string) {
   const biz = await getBusiness(slug);
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -13,7 +14,7 @@ export async function requireMember(slug: string) {
     supabase.rpc("is_owner", { p_business: biz.id }),
   ]);
   return { biz, supabase, member: Boolean(member), owner: Boolean(owner) };
-}
+});
 
 /** Lee un campo de texto de un formulario. */
 export const txt = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
