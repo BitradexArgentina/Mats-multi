@@ -1,3 +1,4 @@
+import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -90,6 +91,7 @@ async function create(form: FormData) {
   if (newId)
     await supabase.rpc("platform_seed_business", { p_business: newId });
   revalidatePath("/plataforma");
+  refreshStore();
   redirect(`/plataforma?ok=${slug}`);
 }
 
@@ -132,6 +134,7 @@ async function update(id: string, form: FormData) {
       `/plataforma?error=${encodeURIComponent(error.message.slice(0, 120))}`,
     );
   revalidatePath("/plataforma");
+  refreshStore();
   revalidatePath("/", "layout");
   redirect(`/plataforma?saved=${id}#t-${id}`);
 }

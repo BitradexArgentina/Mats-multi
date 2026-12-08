@@ -1,3 +1,4 @@
+import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -50,6 +51,7 @@ async function save(slug: string, form: FormData) {
     .eq("id", biz.id);
   if (error) throw new Error(error.message);
   revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
 }
 
 async function Marca({

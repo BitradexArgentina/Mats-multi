@@ -3,6 +3,7 @@ import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
+import { getBusiness } from "@/lib/business";
 import { createClient } from "@/lib/supabase/server";
 
 const TABS: [string, string, NavIcon][] = [
@@ -35,16 +36,8 @@ async function AdminNav({
 }) {
   const { slug } = await params;
   const supabase = await createClient();
-  const [{ data: master }, { data: biz }] = await Promise.all([
-    supabase.rpc("is_platform_admin"),
-    supabase
-      .from("businesses")
-      .select("status, active_until, plan, features")
-      .eq("slug", slug)
-      .maybeSingle(),
-  ]);
-  const left = biz ? daysLeft(biz) : null;
-  const { can } = await requireMember(slug);
+  const [{ data: master }, biz, { can }] = await Promise.all([supabase.rpc("is_platform_admin"), getBusiness(slug), requireMember(slug)]);
+  const left = daysLeft(biz);
   const NEED: Record<string, Perm> = { "/agenda": "turnos", "/clientas": "clientas", "/catalogo": "servicios", "/promos": "promos" };
   return (
     <>

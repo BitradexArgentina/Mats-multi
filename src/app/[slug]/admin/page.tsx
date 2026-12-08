@@ -35,9 +35,21 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims) redirect(`/login?next=/${slug}/admin`);
 
-  const [{ data: allowed }, { data: master }] = await Promise.all([
+  // Todo en paralelo: permisos y datos a la vez (la base igual no muestra nada si no es del equipo).
+  const now = nowMs();
+  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_platform_admin"),
+    supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
+    supabase
+      .from("bookings")
+      .select("*")
+      .eq("business_id", biz.id)
+      .gte("ends_at", new Date(now - 6 * 36e5).toISOString())
+      .in("status", ["pendiente", "reservado"])
+      .order("starts_at")
+      .limit(100),
+    hasFeature(biz, "soporte") ? supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   if (!allowed) {
     return (
@@ -48,32 +60,18 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
     );
   }
 
-  const now = nowMs();
-  const [{ data: orders }, { data: bookings }] = await Promise.all([
-    supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
-    supabase
-      .from("bookings")
-      .select("*")
-      .eq("business_id", biz.id)
-      .gte("ends_at", new Date(now - 6 * 36e5).toISOString())
-      .in("status", ["pendiente", "reservado"])
-      .order("starts_at")
-      .limit(100),
-  ]);
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
   const all = (bookings ?? []) as Booking[];
   const today = dayKey(now, biz.tz);
   const toConfirm = all.filter((b) => b.status === "pendiente");
   const todays = all.filter((b) => b.status === "reservado" && dayKey(Date.parse(b.starts_at), biz.tz) === today);
-  const [confirmViews, todayViews] = await Promise.all([
-    bookingViews(supabase, biz, toConfirm),
-    bookingViews(supabase, biz, todays),
-  ]);
+  const views = await bookingViews(supabase, biz, [...toConfirm, ...todays]);
+  const confirmViews = views.slice(0, toConfirm.length);
+  const todayViews = views.slice(toConfirm.length);
   const pending = ((orders ?? []) as Order[]).filter((o) => o.pay_status === "pendiente");
   const rest = ((orders ?? []) as Order[]).filter((o) => o.pay_status !== "pendiente").slice(0, 10);
   const news = pending.length;
   const email = String(claims.claims.email ?? "");
-  const { data: cfg } = hasFeature(biz, "soporte") ? await supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : { data: null };
 
   return (
     <section className="space-y-5">

@@ -1,19 +1,59 @@
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import type { Business, Item } from "@/types/db";
+
+/**
+ * Datos públicos guardados en memoria del servidor (la tienda abre sin ir a la base cada vez).
+ * Se borran al instante cuando el dueño o Mats cambian algo (refreshStore), y igual se renuevan cada minuto.
+ */
+async function publicBusiness(slug: string): Promise<Business | null> {
+  "use cache";
+  cacheTag("stores", `store-${slug}`);
+  cacheLife("minutes");
+  const { data } = await createPublicClient().from("businesses").select("*").eq("slug", slug).maybeSingle();
+  return (data as Business | null) ?? null;
+}
+
+async function publicItems(businessId: string): Promise<Item[]> {
+  "use cache";
+  cacheTag("stores", `items-${businessId}`);
+  cacheLife("minutes");
+  const { data, error } = await createPublicClient()
+    .from("items")
+    .select("*")
+    .eq("business_id", businessId)
+    .eq("active", true)
+    .order("sort")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Item[];
+}
+
+/** Borra la memoria de una tienda para que se vea el cambio al instante. */
+export function refreshStore(slug?: string, businessId?: string) {
+  if (slug) revalidateTag(`store-${slug}`, { expire: 0 });
+  if (businessId) revalidateTag(`items-${businessId}`, { expire: 0 });
+  if (!slug && !businessId) revalidateTag("stores", { expire: 0 });
+}
 
 /** Negocio activo por identificador. 404 si no existe o está suspendido. */
 // cache(): layout y página piden el mismo negocio; así se consulta una sola vez por visita.
 export const getBusiness = cache(async function getBusiness(slug: string): Promise<Business> {
   if (!supabaseConfigured) notFound();
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("businesses").select("*").eq("slug", slug).maybeSingle();
-  if (error) throw error;
+  let data = await publicBusiness(slug);
+  if (!data) {
+    // Tienda pausada: solo la ve su equipo (con su sesión).
+    const supabase = await createClient();
+    const r = await supabase.from("businesses").select("*").eq("slug", slug).maybeSingle();
+    if (r.error) throw r.error;
+    data = r.data;
+  }
   if (!data) notFound();
-  data.brand = withDemoBrand(data.slug, data.brand);
-  return data;
+  return { ...data, brand: withDemoBrand(data.slug, data.brand) };
 });
 
 export const DEMO_SLUG = "demo";
@@ -25,30 +65,14 @@ export function withDemoBrand<T extends { logo?: string; cover?: string }>(slug:
 export const MATS_LOGO = "/brand/mats-logo.png";
 export const MATS_BANNER = "/brand/mats-banner.webp";
 
-/** Catálogo visible de un negocio. La RLS ya filtra por negocio activo. */
+/** Catálogo visible de un negocio (público y en memoria). */
 export const listItems = cache(async function listItems(businessId: string): Promise<Item[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("items")
-    .select("*")
-    .eq("business_id", businessId)
-    .eq("active", true)
-    .order("sort")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return data;
+  return publicItems(businessId);
 });
 
+/** Un servicio/producto visible (sale de la memoria del catálogo, sin ir a la base). */
 export async function getItem(businessId: string, id: string): Promise<Item | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("items")
-    .select("*")
-    .eq("business_id", businessId)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+  return (await listItems(businessId)).find((i) => i.id === id) ?? null;
 }
 
 /** Colores de la marca como variables CSS para la tienda del negocio. */

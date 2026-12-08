@@ -1,3 +1,4 @@
+import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -57,13 +58,10 @@ async function Turnos({
 
   const now = nowMs();
   const since = new Date(now - 30 * 864e5).toISOString();
-  const { data } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("business_id", biz.id)
-    .gte("starts_at", since)
-    .order("starts_at")
-    .limit(500);
+  const [{ data }, { data: staffRows }] = await Promise.all([
+    supabase.from("bookings").select("*").eq("business_id", biz.id).gte("starts_at", since).order("starts_at").limit(500),
+    supabase.from("staff").select("*").eq("business_id", biz.id).eq("active", true),
+  ]);
   const all = (data ?? []) as Booking[];
   const today = dayKey(now, biz.tz);
   const tomorrow = dayKey(now + 864e5, biz.tz);
@@ -92,7 +90,6 @@ async function Turnos({
               ? all.filter((b) => b.status === "cancelado").reverse()
               : upcoming;
   const views = s === "agenda" && v !== "bloquear" && v !== "sobreturno" ? await bookingViews(supabase, biz, list) : [];
-  const { data: staffRows } = await supabase.from("staff").select("*").eq("business_id", biz.id).eq("active", true);
   const staff = ((staffRows ?? []) as Staff[]).map((x) => ({ id: x.id, name: x.name }));
   const { data: itemRows } =
     v === "sobreturno"
@@ -283,6 +280,7 @@ async function save(slug: string, form: FormData) {
     .eq("id", biz.id);
   if (error) throw new Error(error.message);
   revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
 }
 
 function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {

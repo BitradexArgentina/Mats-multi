@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Catalog } from "@/components/catalog";
 import { BrandLogo } from "@/components/brand-logo";
@@ -22,6 +23,7 @@ const isRecent = (iso: string) => Date.now() - Date.parse(iso) < 14 * 864e5;
 
 async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   const { slug } = await params;
+  await connection(); // se arma en cada visita (usa la fecha), pero con los datos de la memoria
   const biz = await getBusiness(slug);
   const items = await listItems(biz.id);
   const c = biz.contact;

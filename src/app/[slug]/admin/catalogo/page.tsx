@@ -1,3 +1,4 @@
+import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -67,6 +68,7 @@ async function save(slug: string, id: string | null, form: FormData) {
     throw new Error(error.message);
   }
   revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
   redirect(`/${slug}/admin/catalogo`);
 }
 
@@ -82,6 +84,7 @@ async function remove(slug: string, id: string) {
     .eq("business_id", biz.id);
   if (error) throw new Error(error.message);
   revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
   redirect(`/${slug}/admin/catalogo`);
 }
 
@@ -108,6 +111,7 @@ async function saveStaff(slug: string, id: string | null, form: FormData) {
     throw new Error(error.message);
   }
   revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
   redirect(`/${slug}/admin/catalogo#equipo`);
 }
 

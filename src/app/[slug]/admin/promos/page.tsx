@@ -1,3 +1,4 @@
+import { refreshStore } from "@/lib/business";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { NoAccess, Save } from "@/components/form";
@@ -30,6 +31,7 @@ async function saveLoyalty(slug: string, form: FormData) {
     .eq("id", biz.id);
   if (error) throw new Error(error.message);
   revalidatePath(`/${slug}/admin/promos`);
+  refreshStore(slug, biz.id);
 }
 
 async function addCoupon(slug: string, form: FormData) {

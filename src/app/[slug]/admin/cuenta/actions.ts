@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { PERMS, requireMember, txt } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
+import { refreshStore } from "@/lib/business";
 
 const permsOf = (form: FormData) => Object.fromEntries(PERMS.map((p) => [p.key, form.get(`p_${p.key}`) === "on"]));
 
@@ -53,6 +54,7 @@ export async function saveMusic(slug: string, form: FormData) {
   const raw = txt(form, "music", 300);
   const music = /^https:\/\/(open\.spotify\.com|www\.youtube\.com|youtube\.com|youtu\.be|music\.youtube\.com)\//.test(raw) ? raw : "";
   await supabase.from("businesses").update({ panel: { ...(biz.panel ?? {}), music } }).eq("id", biz.id);
+  refreshStore(slug);
   revalidatePath(`/${slug}/admin`, "layout");
 }
 
