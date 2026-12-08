@@ -18,6 +18,7 @@ export type Brand = {
   accent?: string;
   theme?: "dark" | "light";
   welcome?: string;
+  headline?: string;
 };
 
 export type Contact = {

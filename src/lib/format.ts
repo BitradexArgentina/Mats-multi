@@ -1,5 +1,5 @@
 export function formatPrice(n: number, currency = "ARS") {
-  return new Intl.NumberFormat("es-AR", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
+  return new Intl.NumberFormat("es-AR", { style: "currency", currency, maximumFractionDigits: 0 }).format(n).replace(/\s/g, "");
 }
 
 export function formatDuration(m: number) {

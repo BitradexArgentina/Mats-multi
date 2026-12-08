@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Catalog } from "@/components/catalog";
+import { IconAward, IconCal, IconCard, IconCart, IconLock, IconPin, IconWhatsApp } from "@/components/icons";
 import { getBusiness, listItems } from "@/lib/business";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -19,62 +20,56 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   const c = biz.contact;
 
   const services = items.filter((i) => i.kind === "service").length;
-  const hero = biz.brand.cover ?? items.find((i) => i.media.some((m) => m.type === "image"))?.media.find((m) => m.type === "image")?.url;
+  const maps = c.maps || (c.address ? `https://www.google.com/maps/search/${encodeURIComponent(c.address)}` : null);
+  const perks = [
+    services ? { i: <IconCal size={20} />, t: "Turnos online", s: "Rápido y fácil" } : { i: <IconCart size={20} />, t: "Comprá online", s: "Rápido y fácil" },
+    { i: <IconCard size={20} />, t: biz.payments.mp ? "Mercado Pago" : "Transferencia", s: biz.payments.mp && biz.payments.transfer ? "o transferencia" : "Pago seguro" },
+    { i: <IconAward size={20} />, t: "Atención profesional", s: "Personalizada" },
+    c.whatsapp ? { i: <IconWhatsApp size={20} />, t: "WhatsApp", s: "Te respondemos" } : { i: <IconLock size={20} />, t: "Compra segura", s: "Datos protegidos" },
+  ];
 
   return (
-    <div className="space-y-8 pb-6">
-      <section className="relative -mx-4 overflow-hidden">
-        <div className={`relative ${hero ? "h-[62vh] min-h-[400px] max-h-[600px]" : "h-[46vh] min-h-[340px] max-h-[460px]"}`}>
-          {hero ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={hero} alt="" className="kenburns absolute inset-0 h-full w-full object-cover" />
-          ) : (
-            <div className="mesh grain absolute inset-0" />
-          )}
-          <div className="shade absolute inset-0" />
-          <div className="absolute inset-x-0 bottom-0 space-y-4 px-5 pb-7">
-            {biz.brand.logo && (
+    <div className="space-y-4 pb-4">
+      <section className="-mx-4">
+        {biz.brand.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={biz.brand.cover} alt={biz.name} className="aspect-[8/3] w-full object-cover" />
+        ) : (
+          <div className="mesh grid aspect-[8/3] w-full place-items-center px-6 text-center">
+            {biz.brand.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={biz.brand.logo} alt="" className="reveal h-14 w-14 rounded-full border border-white/20 object-cover" />
+              <img src={biz.brand.logo} alt={biz.name} className="max-h-24 object-contain" />
+            ) : (
+              <span className="title-grad text-[2.6rem] leading-none">{biz.name}</span>
             )}
-            <p className="eyebrow reveal text-white/70" style={{ "--d": "60ms" } as React.CSSProperties}>
-              {services > 0 ? `${services} servicios · Turnos online` : "Tienda online"}
-            </p>
-            <h1 className="font-display reveal text-[2.9rem] leading-[.95] text-white" style={{ "--d": "120ms" } as React.CSSProperties}>
-              {biz.name}
-            </h1>
-            {biz.brand.welcome && (
-              <p className="reveal max-w-md text-[15px] leading-relaxed text-white/75" style={{ "--d": "180ms" } as React.CSSProperties}>
-                {biz.brand.welcome}
-              </p>
-            )}
-            <div className="reveal flex flex-wrap items-center gap-2 pt-1" style={{ "--d": "240ms" } as React.CSSProperties}>
-              <a href="#servicios" className="rounded-full bg-white px-5 py-3 text-sm font-bold text-black">
-                Reservar turno
-              </a>
-              {c.whatsapp && (
-                <a className="pill glass" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">
-                  WhatsApp
-                </a>
-              )}
-              {c.instagram && (
-                <a className="pill glass" href={`https://instagram.com/${c.instagram}`} target="_blank" rel="noopener">
-                  Instagram
-                </a>
-              )}
-              {(c.maps || c.address) && (
-                <a
-                  className="pill glass"
-                  href={c.maps ?? `https://www.google.com/maps/search/${encodeURIComponent(c.address ?? "")}`}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  Cómo llegar
-                </a>
-              )}
-            </div>
           </div>
+        )}
+        <div className="-mt-1 flex gap-2.5 px-3.5 pt-3">
+          <a href="#servicios" className="btn btn-ghost !min-h-11 flex-1 !font-sans !text-base">
+            Ver {services ? "servicios" : "productos"}
+          </a>
+          {services > 0 && (
+            <a href="#servicios" className="btn btn-ghost !min-h-11 flex-1 !font-sans !text-base">
+              <IconCal size={18} /> Reservar turno
+            </a>
+          )}
         </div>
+      </section>
+
+      <section className="-mx-4 space-y-3 bg-[linear-gradient(180deg,transparent,rgba(43,15,61,.55))] px-4 pb-5 pt-2 text-center">
+        <h1 className="font-head text-[27px] font-bold leading-tight">{biz.brand.headline || biz.name}</h1>
+        {biz.brand.welcome && <p className="text-[15px] leading-snug text-white/85">{biz.brand.welcome}</p>}
+        <ul className="grid grid-cols-2 gap-2 text-left">
+          {perks.map((x) => (
+            <li key={x.t} className="card flex items-center gap-2 !rounded-[14px] px-2 py-1.5">
+              <span className="icn h-[34px] w-[34px] shrink-0">{x.i}</span>
+              <span className="min-w-0 leading-tight">
+                <b className="font-head block text-[13px] font-semibold">{x.t}</b>
+                <small className="text-[11px] text-[#e2cbf3]">{x.s}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
       <Suspense>
         <Catalog
@@ -95,6 +90,34 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           }))}
         />
       </Suspense>
+
+      {maps && (
+        <a href={maps} target="_blank" rel="noopener" className="card flex items-center gap-2 !rounded-[18px] px-3 py-2 text-sm">
+          <IconPin size={18} className="brand shrink-0" />
+          <b className="font-head font-semibold">Cómo llegar</b>
+          <span className="muted truncate">{c.address}</span>
+        </a>
+      )}
+      {services > 0 && (
+        <div className="card flex items-center gap-2.5 !rounded-[18px] py-2 pl-3.5 pr-2.5">
+          <b className="font-display flex-1 text-[21px] leading-tight">¿Lista para tu próximo turno?</b>
+          <a href="#servicios" className="font-head flex h-[34px] items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] px-3 text-[12.5px] font-bold shadow-[0_7px_24px_color-mix(in_srgb,var(--pk)_44%,transparent)]">
+            <IconCal size={16} /> Reservar turno
+          </a>
+        </div>
+      )}
+      <div className="flex flex-wrap justify-center gap-2">
+        {c.whatsapp && (
+          <a className="chip gap-2" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">
+            <IconWhatsApp size={18} /> WhatsApp
+          </a>
+        )}
+        {c.instagram && (
+          <a className="chip" href={`https://instagram.com/${c.instagram}`} target="_blank" rel="noopener">
+            Instagram
+          </a>
+        )}
+      </div>
     </div>
   );
 }

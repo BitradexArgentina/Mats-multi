@@ -116,11 +116,11 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
   );
 
   return (
-    <section id="turnero" className="card glow scroll-mt-20 space-y-4 p-4 sm:p-5">
-      <h2 className="flex items-center gap-3 text-lg font-extrabold">
-        <IconCal /> Elegí día y horario
+    <section id="turnero" className="card scroll-mt-20 space-y-2.5 px-2.5 pb-3 pt-2.5">
+      <h2 className="font-head flex items-center gap-2 text-[15px] font-semibold">
+        <IconCal size={20} /> Elegí día y horario
       </h2>
-      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-0.5 pb-1.5 pt-0.5">
         {days.map((d) => {
           const p = dayParts(d.k);
           const on = d.k === current;
@@ -132,31 +132,31 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
                 setDay(d.k);
                 setSlot(null);
               }}
-              className={`day ${d.n ? "free" : ""} ${on ? "on" : ""}`}
+              className={`day ${on ? "on" : ""}`}
             >
-              <span className="text-xs uppercase">{p.dow}</span>
-              <b className="text-2xl">{p.day}</b>
-              <span className="text-xs uppercase">{p.month}</span>
+              <small>{p.dow}</small>
+              <b className="text-[22px] font-semibold leading-none">{p.day}</b>
+              <small>{p.month}</small>
             </button>
           );
         })}
       </div>
-      {current && <p className="text-lg font-extrabold">{longDay(current)}</p>}
+      {current && <p className="text-sm font-semibold">{longDay(current)}</p>}
       {am.length > 0 && (
-        <div className="space-y-2">
-          <small className="muted uppercase tracking-wide">Mañana</small>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">{am.map(btn)}</div>
+        <div className="space-y-1.5">
+          <small className="muted text-xs uppercase tracking-wide">Mañana</small>
+          <div className="grid grid-cols-5 gap-1.5">{am.map(btn)}</div>
         </div>
       )}
       {pm.length > 0 && (
-        <div className="space-y-2">
-          <small className="muted uppercase tracking-wide">Tarde</small>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">{pm.map(btn)}</div>
+        <div className="space-y-1.5">
+          <small className="muted text-xs uppercase tracking-wide">Tarde</small>
+          <div className="grid grid-cols-5 gap-1.5">{pm.map(btn)}</div>
         </div>
       )}
       {chosen != null && current && (
-        <p className="flex items-center gap-4 rounded-2xl border border-[color-mix(in_srgb,var(--ok)_45%,transparent)] bg-[color-mix(in_srgb,var(--ok)_10%,transparent)] p-4">
-          <IconCheck className="text-[var(--ok)]" />
+        <p className="flex items-center gap-2.5 rounded-xl border border-[rgba(37,211,102,.45)] bg-[rgba(37,211,102,.1)] px-2.5 py-1.5 text-[13px] text-[#d7ffe5]">
+          <IconCheck size={18} className="text-[var(--ok)]" />
           <span>
             <b>{longDay(current)}</b>
             <br />
@@ -165,13 +165,13 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
         </p>
       )}
       {msg && <p className="text-sm text-red-400">{msg}</p>}
-      <button disabled={chosen == null} onClick={() => add(true)} className="btn btn-primary">
-        <IconCal />
+      <button disabled={chosen == null} onClick={() => add(true)} className="btn btn-primary !min-h-[42px] !font-sans !font-bold !text-[15px]">
+        <IconCal size={20} />
         <span className="flex-1">{chosen == null ? "Elegí un horario" : "Reservar turno"}</span>
         <IconArrow />
       </button>
-      <button disabled={chosen == null} onClick={() => add(false)} className="btn btn-outline">
-        <IconCart /> Agregar al carrito
+      <button disabled={chosen == null} onClick={() => add(false)} className="btn !min-h-[38px] border border-[color-mix(in_srgb,var(--pk)_70%,transparent)] !font-sans !text-[15px]">
+        <IconCart size={20} /> Agregar al carrito
       </button>
       {waitlist}
     </section>

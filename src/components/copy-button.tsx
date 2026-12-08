@@ -1,5 +1,7 @@
 "use client";
 
+import { IconShare } from "./icons";
+
 import { useState } from "react";
 import { IconCheck, IconCopy } from "./icons";
 
@@ -19,13 +21,17 @@ export function CopyButton({ value }: { value: string }) {
   );
 }
 
-export function ShareButton({ url, title }: { url: string; title: string }) {
+export function ShareButton({ url, title, className = "chip flex items-center gap-2" }: { url?: string; title: string; className?: string }) {
   return (
     <button
-      onClick={() => (navigator.share ? navigator.share({ title, url }).catch(() => {}) : navigator.clipboard.writeText(url))}
-      className="chip flex items-center gap-2"
+      onClick={() => {
+        const u = url ? new URL(url, location.href).href : location.href;
+        if (navigator.share) navigator.share({ title, url: u }).catch(() => {});
+        else navigator.clipboard.writeText(u);
+      }}
+      className={className}
     >
-      Compartir
+      <IconShare size={18} /> Compartir
     </button>
   );
 }

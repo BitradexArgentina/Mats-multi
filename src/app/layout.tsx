@@ -1,20 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Cormorant_Garamond, Fredoka, Poppins } from "next/font/google";
 import "./globals.css";
 
-const display = Fraunces({ subsets: ["latin"], variable: "--font-display", axes: ["opsz", "SOFT"] });
-const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans" });
+// Mismas fuentes que Luciana Moyano Studio.
+const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["600", "700"], style: ["normal", "italic"], variable: "--font-display" });
+const head = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-head" });
+const sans = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: { default: "Mats", template: "%s · Mats" },
   description: "Tienda, turnos y pagos para tu negocio, en un solo link.",
 };
 
-export const viewport: Viewport = { themeColor: "#0b0710" };
+export const viewport: Viewport = { themeColor: "#0e0614" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${display.variable} ${sans.variable} h-full antialiased`}>
+    <html lang="es" className={`${display.variable} ${head.variable} ${sans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

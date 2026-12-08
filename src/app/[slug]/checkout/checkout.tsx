@@ -134,9 +134,9 @@ export function Checkout(props: Props) {
     );
 
   const summary = (
-    <section className="card space-y-4 p-4">
+    <section className="card space-y-2.5 !rounded-2xl px-3 py-2.5">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-3 text-lg font-extrabold">
+        <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">
           <IconCal className="muted" /> Resumen de tu reserva
         </h2>
         <span className="muted text-sm">
@@ -145,13 +145,15 @@ export function Checkout(props: Props) {
       </div>
       {lines.map((l) => (
         <div key={l.k} className="flex items-center gap-3 border-t border-white/10 pt-3">
-          {l.image && (
+          {l.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.image} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" />
+            <img src={l.image} alt="" className="h-[52px] w-[52px] shrink-0 rounded-xl object-cover" />
+          ) : (
+            <span className="ph-soft font-display grid h-[52px] w-[52px] shrink-0 rounded-xl shrink-0 place-items-center text-xl text-[#6d1fa8]">{l.name.charAt(0)}</span>
           )}
           <div className="min-w-0 flex-1">
-            <b className="block leading-tight">{l.name}</b>
-            <span className="muted text-sm">{l.s ? whenLabel(l.s, l.duration ?? 60, tz) : `Cantidad: ${l.q}`}</span>
+            <b className="font-head block text-[13px] font-semibold leading-tight text-[var(--pk-l)]">{l.name}</b>
+            <span className="text-[13px] text-white/90">{l.s ? whenLabel(l.s, l.duration ?? 60, tz) : `Cantidad: ${l.q}`}</span>
           </div>
           <b>{$(l.price * l.q)}</b>
         </div>
@@ -168,9 +170,9 @@ export function Checkout(props: Props) {
           <b>{$(total - due(effMode))}</b>
         </div>
       )}
-      <div className="card-soft flex items-center justify-between !rounded-2xl px-5 py-4">
-        <b className="text-xl">{step === 2 && effMode ? "A pagar ahora" : "Total"}</b>
-        <b className="text-3xl">{$(step === 2 && effMode ? due(effMode) : total)}</b>
+      <div className="tot">
+        <b>{step === 2 && effMode ? "A pagar ahora" : "Total"}</b>
+        <b>{$(step === 2 && effMode ? due(effMode) : total)}</b>
       </div>
     </section>
   );
@@ -189,11 +191,11 @@ export function Checkout(props: Props) {
       {step === 1 && (
         <>
           <div>
-            <h1 className="text-3xl font-extrabold">Finalizar reserva</h1>
+            <h1 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">Finalizar reserva</h1>
             <p>Completá tus datos para reservar tu turno.</p>
           </div>
-          <section className="card space-y-3 p-4">
-            <h2 className="flex items-center gap-3 text-lg font-extrabold">
+          <section className="card space-y-2.5 !rounded-2xl px-3 py-2.5">
+            <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">
               <IconUser className="muted" /> Tus datos
             </h2>
             <div className="grid grid-cols-2 gap-3">
@@ -202,7 +204,7 @@ export function Checkout(props: Props) {
               {field("em", "Email *", <IconMail size={20} />, "email", "email")}
               {field("te", "Teléfono / WhatsApp *", <IconPhone size={20} />, "tel", "tel")}
             </div>
-            <h3 className="flex items-center gap-3 pt-1 font-extrabold">
+            <h3 className="font-head flex items-center gap-3 pt-1 text-[15px] font-semibold">
               <IconDoc size={20} className="muted" /> Comentario (opcional)
             </h3>
             <label className="field">
@@ -210,7 +212,7 @@ export function Checkout(props: Props) {
             </label>
           </section>
           {address && (
-            <div className="card-soft flex items-center gap-4 p-4">
+            <div className="flex items-center gap-3 rounded-[14px] bg-[color-mix(in_srgb,var(--pk)_15%,transparent)] px-3.5 py-3 text-[14.5px]">
               <IconPin className="brand shrink-0" />
               <span>
                 <b>Dónde te atendemos</b>
@@ -232,7 +234,7 @@ export function Checkout(props: Props) {
           {canSena && (
             <>
               <div>
-                <h1 className="text-3xl font-extrabold">¿Cuánto querés pagar ahora?</h1>
+                <h1 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">¿Cuánto querés pagar ahora?</h1>
                 <p>Para guardar tu turno elegí una opción.</p>
               </div>
               <div className="space-y-3">
@@ -265,14 +267,14 @@ export function Checkout(props: Props) {
           {effMode && (
             <>
               <div>
-                <h2 className="text-3xl font-extrabold">Elegí tu medio de pago</h2>
+                <h2 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">Elegí tu medio de pago</h2>
                 <p>Seleccioná cómo vas a pagar {effMode === "sena" ? "la seña" : "el total"}.</p>
               </div>
               {mp && (
                 <button onClick={() => setPay("mp")} className={`card w-full space-y-3 p-4 text-left ${pay === "mp" ? "glow !border-2 !border-[var(--brand)]" : ""}`}>
                   <div className="flex items-center gap-3">
                     <Radio on={pay === "mp"} />
-                    <span className="rounded-lg bg-[#00b1ea] px-3 py-1 text-lg font-extrabold text-white">mercado pago</span>
+                    <span className="rounded-lg bg-[#00b1ea] px-3 py-1 font-head text-[15px] font-semibold text-white">mercado pago</span>
                     <span className="muted ml-auto flex items-center gap-1 text-xs">
                       <IconLock size={16} /> Pago 100% seguro
                     </span>
@@ -305,9 +307,9 @@ export function Checkout(props: Props) {
 
           {summary}
 
-          <section className="card space-y-2 p-4">
+          <section className="card space-y-2 !rounded-2xl px-3 py-2.5">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-3 text-lg font-extrabold">
+              <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">
                 <IconDoc className="muted" /> Política de turnos
               </h2>
               <span className="muted text-sm">Leé antes de pagar</span>
@@ -347,13 +349,13 @@ function Stepper({ step }: { step: 1 | 2 }) {
         return (
           <li key={it.label} className="flex flex-1 flex-col items-center gap-2 text-sm">
             <div className="flex w-full items-center">
-              <span className={`h-px flex-1 ${i ? "bg-white/25" : ""}`} />
+              <span className={`h-0.5 flex-1 ${i ? (on || done ? "bg-[var(--pk)]" : "bg-white/20") : ""}`} />
               <span
-                className={`grid h-14 w-14 place-items-center rounded-full border ${on || done ? "border-transparent bg-gradient-to-b from-neutral-500 to-neutral-700" : "border-[var(--line)]"}`}
+                className={`grid h-12 w-12 place-items-center rounded-full border ${on || done ? "border-transparent bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]" : "border-white/30 bg-white/5"}`}
               >
                 {done ? <IconCheck size={20} /> : it.icon}
               </span>
-              <span className={`h-px flex-1 ${i < 2 ? "bg-white/25" : ""}`} />
+              <span className={`h-0.5 flex-1 ${i < 2 ? (done ? "bg-[var(--pk)]" : "bg-white/20") : ""}`} />
             </div>
             <span className={on || done ? "font-bold" : "muted"}>{it.label}</span>
           </li>

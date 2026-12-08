@@ -27,6 +27,7 @@ async function save(slug: string, form: FormData) {
         primary: color(form, "primary"),
         accent: color(form, "accent"),
         theme: form.get("theme") === "light" ? "light" : "dark",
+        headline: txt(form, "headline", 80),
         welcome: txt(form, "welcome", 400),
       },
       contact: {
@@ -66,6 +67,7 @@ async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params"
           <option value="light">Claro</option>
         </select>
       </label>
+      <Field label="Frase principal (ej: Tu mirada, nuestro arte)" name="headline" defaultValue={b.headline} />
       <Area label="Texto de bienvenida" name="welcome" defaultValue={b.welcome} />
       <h2 className="pt-2 font-semibold">Contacto</h2>
       <Field label="WhatsApp (con código de país)" name="whatsapp" defaultValue={c.whatsapp} placeholder="5491122334455" />

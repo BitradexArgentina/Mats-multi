@@ -10,8 +10,9 @@ import {
   IconClock,
   IconStar,
   IconTag,
+  IconWhatsApp,
 } from "@/components/icons";
-import { Placeholder } from "@/components/placeholder";
+import { ShareButton } from "@/components/copy-button";
 import { AddProduct, Turnero } from "@/components/turnero";
 import { getBusiness, getItem } from "@/lib/business";
 import { formatDuration, formatPrice } from "@/lib/format";
@@ -49,64 +50,66 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
   const $ = (n: number) => formatPrice(n, biz.currency);
 
   return (
-    <article className="space-y-5 pb-4">
-      <header className="relative -mx-4 h-[52vh] min-h-[360px] max-h-[540px] overflow-hidden">
+    <article className="space-y-3 pb-4 pt-3.5">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[18px]">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="kenburns absolute inset-0 h-full w-full object-cover" />
+          <img src={image} alt="" className="h-full w-full object-cover" />
         ) : (
-          <Placeholder name={item.name} className="absolute inset-0" />
-        )}
-        <div className="shade absolute inset-0" />
-        <div className="absolute inset-x-0 bottom-0 space-y-3 px-5 pb-6">
-          <div className="reveal flex flex-wrap gap-2">
-            {item.category && (
-              <span className="badge glass flex items-center gap-1.5 !text-xs">
-                <IconTag size={14} /> {item.category}
-              </span>
-            )}
-            {isService && (
-              <span className="badge glass flex items-center gap-1.5 !text-xs">
-                <IconClock size={14} /> {formatDuration(item.duration_min!)}
-              </span>
-            )}
+          <div className="ph-soft grid h-full w-full place-items-center">
+            <span className="font-display text-8xl text-[var(--pk-d)]/60">{item.name.trim().charAt(0).toUpperCase()}</span>
           </div>
-          <h1 className="font-display reveal text-[2.6rem] leading-[.98] text-white" style={{ "--d": "80ms" } as React.CSSProperties}>
-            {item.name}
-          </h1>
-        </div>
-      </header>
-      {intro && <p className="reveal whitespace-pre-line text-[17px] leading-relaxed text-white/80">{intro}</p>}
+        )}
+      </div>
+      <h1 className="font-head text-[25px] font-extrabold leading-[1.15] tracking-[-.01em]">{item.name}</h1>
+      {item.category && (
+        <span className="tagc">
+          <IconTag size={16} /> {item.category}
+        </span>
+      )}
+      {isService && (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-[#cdb9ea]">
+          <IconClock size={16} /> Duración: {formatDuration(item.duration_min!)}
+        </p>
+      )}
+      {intro && <p className="whitespace-pre-line leading-snug text-[#f1e8fb]">{intro}</p>}
 
-      <div className="card glow grid grid-cols-[1fr_auto] items-center gap-4 p-5">
-        <div className="border-r border-white/10 pr-4">
-          <b className="font-display block text-[2.6rem] leading-none text-white">{$(price)}</b>
-          {item.old_price > price && <s className="muted">{$(Number(item.old_price))}</s>}
-          {isService && pct > 0 && price > 0 && <p className="text-sm">Reservás con {$(deposit(price, pct))} de seña</p>}
+      <div className="card grid grid-cols-[1fr_auto] items-center gap-x-3.5 !rounded-2xl px-3.5 py-2.5">
+        <div className="space-y-1">
+          <b className="font-head block text-[28px] font-extrabold leading-none text-[var(--pk-l)]">{$(price)}</b>
+          {item.old_price > price && (
+            <div className="flex items-center gap-2">
+              <s className="text-white/60">{$(Number(item.old_price))}</s>
+              <span className="rounded-full bg-[var(--pk)] px-2.5 py-0.5 text-[15px] font-extrabold">
+                -{Math.round((1 - price / Number(item.old_price)) * 100)}%
+              </span>
+            </div>
+          )}
+          {isService && pct > 0 && price > 0 && <small className="block text-[12.5px] text-[#f3e6ff]">Reservás con {$(deposit(price, pct))} de seña</small>}
         </div>
-        <ul className="space-y-2 text-sm">
+        <ul className="space-y-1 border-l border-white/15 pl-3.5 text-[12.5px]">
           <li className="flex items-center gap-2">
-            <IconAward size={20} className="muted" /> Técnica profesional
+            <IconAward size={16} className="brand" /> Atención profesional
           </li>
           {isService && (
             <li className="flex items-center gap-2">
-              <IconCal size={20} className="muted" /> Turno online
+              <IconCal size={16} className="brand" /> Turno online
             </li>
           )}
           <li className="flex items-center gap-2">
-            <IconCard size={20} className="muted" /> {isService && pct > 0 ? "Seña o pago total" : "Pago online"}
+            <IconCard size={16} className="brand" /> {isService && pct > 0 ? "Seña o pago total" : "Pago online"}
           </li>
         </ul>
       </div>
 
       {sections.map((s, i) => (
-        <details key={s.title} open={i === 0} className="card-soft !rounded-[22px] px-5 py-4">
-          <summary className="flex items-center gap-3 text-base font-bold">
+        <details key={s.title} open={i === 0} className="card !rounded-2xl px-3.5 py-3">
+          <summary className="font-head flex items-center gap-3 text-[15px] font-semibold">
             {sectionIcon(s.title)}
             <span className="flex-1">{s.title}</span>
             <IconChevron size={18} className="chev muted transition" />
           </summary>
-          <div className="mt-3 whitespace-pre-line leading-relaxed text-white/85">{s.body}</div>
+          <div className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-[#f1e8fb]">{s.body}</div>
         </details>
       ))}
 
@@ -121,6 +124,19 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
       ) : (
         <AddProduct slug={biz.slug} item={{ id: item.id, name: item.name, price, image }} />
       )}
+      <div className="grid grid-cols-2 gap-2">
+        {biz.contact.whatsapp && (
+          <a
+            className="btn btn-dark !font-sans"
+            target="_blank"
+            rel="noopener"
+            href={`https://wa.me/${biz.contact.whatsapp}?text=${encodeURIComponent(`Hola! Tengo una consulta sobre ${item.name}.`)}`}
+          >
+            <IconWhatsApp size={18} /> Hacer una consulta
+          </a>
+        )}
+        <ShareButton title={item.name} className="btn btn-dark !font-sans" />
+      </div>
     </article>
   );
 }
