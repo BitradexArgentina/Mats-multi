@@ -849,3 +849,7 @@ Venir sin maquillaje.', 25000, 75)
 end $$;
 revoke all on function public.platform_seed_business(uuid) from public, anon;
 grant execute on function public.platform_seed_business(uuid) to authenticated;
+
+-- Mantener despierto el servidor gratis de Render (Maty aprobó, 2026-12-08): ping cada 10 minutos.
+create extension if not exists pg_net;
+select cron.schedule('mats-despierto', '*/10 * * * *', $$select net.http_get('https://mats-multi.onrender.com/login')$$);
