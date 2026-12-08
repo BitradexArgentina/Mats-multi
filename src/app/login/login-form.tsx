@@ -31,12 +31,12 @@ export function LoginForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="tu@email.com"
-        className="rounded border border-current/20 bg-transparent p-2"
+        className="rounded-xl border border-[var(--line)] bg-[#0b0a08] px-3 py-3 outline-none focus:border-[var(--pk)]"
       />
-      <button disabled={state === "sending"} className="rounded bg-neutral-900 p-2 text-white dark:bg-white dark:text-neutral-900">
+      <button disabled={state === "sending"} className="btn btn-primary">
         {state === "sending" ? "Enviando…" : "Recibir link de ingreso"}
       </button>
-      {state === "error" && <p className="text-sm text-red-500">No pudimos enviar el link. Probá de nuevo.</p>}
+      {state === "error" && <p className="text-sm text-red-400">No pudimos enviar el link. Probá de nuevo.</p>}
     </form>
   );
 }

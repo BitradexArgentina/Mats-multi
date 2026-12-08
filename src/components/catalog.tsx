@@ -45,7 +45,7 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
   return (
     <section id="servicios" className="scroll-mt-16 space-y-3">
       {cats.length > 2 && (
-        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto bg-[#201030] px-4 pb-2.5 pt-1">
+        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto bg-[#0b0a08] px-4 pb-2.5 pt-1">
           {cats.map((c) => (
             <button key={c} onClick={() => setCat(c)} className={`chip ${c === cat ? "on" : ""}`}>
               {c === "Todo" ? "Todas" : c}
@@ -57,7 +57,7 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
         <h2 className="title-grad text-[36px] leading-none">{q ? `“${sp.get("q")}”` : nServices ? "Servicios" : "Productos"}</h2>
         <div className="flex w-full items-center justify-between gap-2.5">
           <span className="font-head flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pk)_50%,transparent)] bg-[color-mix(in_srgb,var(--pk)_12%,transparent)] px-3.5 py-1.5 text-[13.5px] font-semibold">
-            <i className="h-2 w-2 rounded-full bg-[#25d366] shadow-[0_0_8px_#25d366]" />
+            <i className="h-2 w-2 rounded-full bg-[var(--pk)] shadow-[0_0_8px_var(--pk)]" />
             {list.length} {nServices ? (list.length === 1 ? "servicio disponible" : "servicios disponibles") : list.length === 1 ? "producto" : "productos"}
           </span>
         </div>
@@ -91,9 +91,9 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
     <li className="reveal" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
       <Link href={href} className="card lift relative flex h-full flex-col overflow-hidden">
         {off > 0 ? (
-          <span className="badge absolute right-14 top-2.5 z-[1] bg-[var(--pk-d)]">-{off}%</span>
+          <span className="badge badge-gold absolute right-2.5 top-2.5 z-[1]">-{off}%</span>
         ) : item.isNew ? (
-          <span className="badge absolute left-2.5 top-2.5 z-[1] bg-[var(--pk-d)]">NUEVO</span>
+          <span className="badge badge-gold absolute left-2.5 top-2.5 z-[1]">NUEVO</span>
         ) : null}
         <div className="relative aspect-[4/3] w-full overflow-hidden">
           {item.image ? (
@@ -101,7 +101,7 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
             <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
             <div className="ph-soft grid h-full w-full place-items-center">
-              <span className="font-display text-5xl text-[var(--pk-d)]/60">{item.name.trim().charAt(0).toUpperCase()}</span>
+              <span className="font-display text-5xl ph-letter">{item.name.trim().charAt(0).toUpperCase()}</span>
             </div>
           )}
         </div>
@@ -110,16 +110,16 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
           <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1.5 pt-1">
             <b className="font-head text-[17px] font-bold text-[var(--pk-l)]">{formatPrice(item.price, currency)}</b>
             {item.duration && (
-              <span className="flex items-center gap-1 text-[12px] font-medium text-[#cdb9ea]">
+              <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--soft)]">
                 <IconClock size={15} /> {formatDuration(item.duration)}
               </span>
             )}
           </div>
           {off > 0 && (
             <div className="flex items-center justify-between gap-1.5">
-              <s className="text-[12.5px] text-white/55">{formatPrice(item.oldPrice, currency)}</s>
+              <s className="text-[12.5px] text-[#efe6d2]/55">{formatPrice(item.oldPrice, currency)}</s>
               <span className="flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--pk)_55%,transparent)] bg-[color-mix(in_srgb,var(--pk)_14%,transparent)] px-[7px] py-px text-[11px]">
-                <i className="not-italic text-white/70">Ahorrás</i>
+                <i className="not-italic text-[#efe6d2]/70">Ahorrás</i>
                 <b>{formatPrice(item.oldPrice - item.price, currency)}</b>
               </span>
             </div>

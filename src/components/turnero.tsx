@@ -155,8 +155,8 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
         </div>
       )}
       {chosen != null && current && (
-        <p className="flex items-center gap-2.5 rounded-xl border border-[rgba(37,211,102,.45)] bg-[rgba(37,211,102,.1)] px-2.5 py-1.5 text-[13px] text-[#d7ffe5]">
-          <IconCheck size={18} className="text-[var(--ok)]" />
+        <p className="flex items-center gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--pk)_55%,transparent)] bg-[color-mix(in_srgb,var(--pk)_9%,transparent)] px-2.5 py-1.5 text-[13px] text-[#efe6d2]">
+          <IconCheck size={18} className="brand" />
           <span>
             <b>{longDay(current)}</b>
             <br />

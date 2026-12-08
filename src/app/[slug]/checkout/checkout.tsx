@@ -149,7 +149,7 @@ export function Checkout(props: Props) {
           <LineItem key={l.k} line={l} n={n} tz={tz} label={lines.slice(0, n + 1).filter((x) => x.kind === "service").length} />
         ))}
       </ul>
-      <div className="flex items-center justify-between border-t border-white/10 pt-3 text-sm">
+      <div className="flex items-center justify-between border-t border-[rgba(212,175,106,.22)] pt-3 text-sm">
         <span className="flex items-center gap-2">
           <IconTag size={18} /> Total del servicio
         </span>
@@ -232,7 +232,7 @@ export function Checkout(props: Props) {
                 <AmountOption
                   on={mode === "sena"}
                   onClick={() => setMode("sena")}
-                  color="var(--pk)"
+                  color="#d9dde3"
                   icon={<IconCoins />}
                   title={`Seña del ${depositPct}%`}
                   sub={`Asegurás tu turno. El resto (${$(total - due("sena"))}) lo abonás en el local.`}
@@ -243,7 +243,7 @@ export function Checkout(props: Props) {
                 <AmountOption
                   on={mode === "total"}
                   onClick={() => setMode("total")}
-                  color="#2dd4a4"
+                  color="var(--pk)"
                   icon={<IconCard />}
                   title="Pago total"
                   sub="Dejás tu servicio 100% pago."
@@ -273,7 +273,7 @@ export function Checkout(props: Props) {
                   <p className="font-semibold">Pagá de forma rápida y segura.</p>
                   <div className="flex flex-wrap gap-1.5 text-[11px] font-extrabold">
                     {["VISA", "Mastercard", "AMEX", "Naranja X", "Cabal", "Diners", "Dinero en cuenta"].map((b) => (
-                      <span key={b} className="rounded-md bg-white px-2 py-1 text-neutral-800">
+                      <span key={b} className="rounded-md border border-[var(--line)] bg-[#0b0a08] px-2 py-1 text-[var(--ink)]">
                         {b}
                       </span>
                     ))}
@@ -340,13 +340,13 @@ function Stepper({ step }: { step: 1 | 2 }) {
         return (
           <li key={it.label} className="flex flex-1 flex-col items-center gap-2 text-sm">
             <div className="flex w-full items-center">
-              <span className={`h-0.5 flex-1 ${i ? (on || done ? "bg-[var(--pk)]" : "bg-white/20") : ""}`} />
+              <span className={`h-0.5 flex-1 ${i ? (on || done ? "bg-[var(--pk)]" : "bg-[rgba(212,175,106,.18)]") : ""}`} />
               <span
-                className={`grid h-12 w-12 place-items-center rounded-full border ${on || done ? "border-transparent bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]" : "border-white/30 bg-white/5"}`}
+                className={`grid h-12 w-12 place-items-center rounded-full border ${on || done ? "border-transparent bg-[image:var(--gold-grad)] text-[#140f06] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]" : "border-[rgba(212,175,106,.22)] bg-white/5"}`}
               >
                 {done ? <IconCheck size={20} /> : it.icon}
               </span>
-              <span className={`h-0.5 flex-1 ${i < 2 ? (done ? "bg-[var(--pk)]" : "bg-white/20") : ""}`} />
+              <span className={`h-0.5 flex-1 ${i < 2 ? (done ? "bg-[var(--pk)]" : "bg-[rgba(212,175,106,.18)]") : ""}`} />
             </div>
             <span className={on || done ? "font-bold" : "muted"}>{it.label}</span>
           </li>
@@ -359,7 +359,7 @@ function Stepper({ step }: { step: 1 | 2 }) {
 function Radio({ on, color }: { on: boolean; color: string }) {
   return (
     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2" style={{ borderColor: on ? color : "rgba(255,255,255,.45)", background: on ? color : "transparent" }}>
-      {on && <IconCheck size={14} className="text-white" />}
+      {on && <IconCheck size={14} className="text-[#140f06]" />}
     </span>
   );
 }
@@ -381,7 +381,7 @@ function AmountOption(p: {
       aria-pressed={p.on}
       className="relative flex w-full items-start gap-3 overflow-hidden rounded-[20px] px-3.5 py-3 text-left transition"
       style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${p.color} ${p.on ? 22 : 9}%, #0e0614), #0b0410)`,
+        background: `linear-gradient(135deg, color-mix(in srgb, ${p.color} ${p.on ? 22 : 9}%, #050505), #060505)`,
         border: `${p.on ? 2 : 1}px solid color-mix(in srgb, ${p.color} ${p.on ? 100 : 45}%, transparent)`,
         boxShadow: p.on ? `0 0 22px color-mix(in srgb, ${p.color} 40%, transparent)` : "none",
       }}
@@ -402,7 +402,7 @@ function AmountOption(p: {
           <span className="badge inline-flex shrink-0 items-center gap-1.5 !px-2 !py-0.5 text-[10.5px] tracking-wide" style={{ background: `color-mix(in srgb, ${p.color} 20%, transparent)`, color: p.color }}>
             <i className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} /> {p.chip}
           </span>
-          <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+          <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(212,175,106,.12)]">
             <i className="block h-full rounded-full" style={{ width: `${p.pct}%`, background: p.color }} />
           </span>
         </span>

@@ -118,3 +118,14 @@ export function whenLabel(startIso: string, duration: number, tz: string) {
   const m = Math.round((s - zonedMs(key, 0, tz)) / 60000);
   return `${longDay(key)} · ${hm(m)} a ${hm(m + duration)} h`;
 }
+
+/** Versión corta para renglones: { day: "Mié 9 dic", time: "13:30 a 15:00 h" }. */
+export function whenShort(startIso: string, duration: number, tz: string) {
+  const s = Date.parse(startIso);
+  const key = dayKey(s, tz);
+  const m = Math.round((s - zonedMs(key, 0, tz)) / 60000);
+  const parts = new Intl.DateTimeFormat("es-AR", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(s));
+  const get = (t: string) => (parts.find((p) => p.type === t)?.value ?? "").replace(".", "");
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  return { day: `${cap(get("weekday"))} ${get("day")} ${get("month")}`, time: `${hm(m)} a ${hm(m + duration)} h` };
+}

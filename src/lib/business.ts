@@ -40,14 +40,15 @@ export async function getItem(businessId: string, id: string): Promise<Item | nu
 }
 
 /** Colores de la marca como variables CSS para la tienda del negocio. */
-/** El color de la demo original (#e9a8ff) era muy claro: se usa el violeta de Luciana. */
+/** Identidad Élite Dark: dorado champagne por defecto. Los violetas de las versiones anteriores pasan a dorado. */
+const LEGACY = ["#e9a8ff", "#b13cf0", "#a855f7", "#c084fc"];
 export function brandColor(primary?: string) {
-  return !primary || primary === "#e9a8ff" ? "#b13cf0" : primary;
+  return !primary || LEGACY.includes(primary.toLowerCase()) ? "#d4af6a" : primary;
 }
 
 export function brandStyle(b: Business): React.CSSProperties {
   return {
     "--brand": brandColor(b.brand.primary),
-    "--brand-accent": b.brand.accent ?? "#f0abfc",
+    "--brand-accent": b.brand.accent ?? "#f3e2b8",
   } as React.CSSProperties;
 }

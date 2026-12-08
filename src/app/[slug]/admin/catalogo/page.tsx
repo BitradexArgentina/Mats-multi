@@ -84,10 +84,10 @@ async function Catalogo({
     const it = editing;
     return (
       <form action={save.bind(null, slug, it?.id ?? null)} className="max-w-xl space-y-4">
-        <h1 className="text-xl font-semibold">{it ? "Editar" : "Nuevo"} servicio o producto</h1>
+        <h1 className="title-grad text-3xl">{it ? "Editar" : "Nuevo"} servicio o producto</h1>
         <label className="block space-y-1 text-sm">
-          <span className="opacity-80">Tipo</span>
-          <select name="kind" defaultValue={it?.kind ?? "service"} className="w-full rounded-lg border border-current/15 bg-transparent p-2.5">
+          <span className="muted">Tipo</span>
+          <select name="kind" defaultValue={it?.kind ?? "service"} className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2.5">
             <option value="service">Servicio con turno</option>
             <option value="product">Producto</option>
           </select>
@@ -96,7 +96,7 @@ async function Catalogo({
         <Field label="Categoría" name="category" defaultValue={it?.category} placeholder="Pestañas, Cejas, Uñas…" />
         <Field label="Frase corta" name="short" defaultValue={it?.short} />
         <Area label="Descripción" name="descr" defaultValue={it?.descr} />
-        <p className="text-xs opacity-60">
+        <p className="text-xs muted">
           Para secciones desplegables escribí una línea que empiece con ## y el título, por ejemplo “## Qué incluye”, “## Antes del turno”, “## Cuidados después”.
         </p>
         <Field label="Foto (URL https)" name="image" defaultValue={it?.media[0]?.url} hint="Subida de fotos: próximamente." />
@@ -111,7 +111,7 @@ async function Catalogo({
         <Check label="Visible en la tienda" name="active" defaultChecked={it?.active ?? true} />
         <div className="flex flex-wrap gap-3">
           <Save>{it ? "Guardar cambios" : "Crear"}</Save>
-          <Link href={`/${slug}/admin/catalogo`} className="rounded-xl border border-current/20 px-5 py-2.5">
+          <Link href={`/${slug}/admin/catalogo`} className="btn btn-outline !w-auto px-5">
             Cancelar
           </Link>
         </div>
@@ -127,26 +127,25 @@ async function Catalogo({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Catálogo</h1>
+        <h1 className="title-grad text-3xl">Catálogo</h1>
         <Link
           href={`/${slug}/admin/catalogo?editar=nuevo`}
-          className="rounded-xl px-4 py-2 text-sm font-semibold text-black"
-          style={{ background: "var(--brand)" }}
+          className="btn btn-primary !w-auto !min-h-9 px-5 !text-sm"
         >
           Agregar
         </Link>
       </div>
-      {(items ?? []).length === 0 && <p className="text-sm opacity-60">Todavía no cargaste servicios.</p>}
+      {(items ?? []).length === 0 && <p className="text-sm muted">Todavía no cargaste servicios.</p>}
       <ul className="space-y-2">
         {(items ?? []).map((i) => (
           <li key={i.id}>
             <Link
               href={`/${slug}/admin/catalogo?editar=${i.id}`}
-              className="flex items-center justify-between gap-3 rounded-xl border border-current/10 p-3 text-sm"
+              className="flex items-center justify-between gap-3 card !rounded-xl p-3 text-sm"
             >
               <span>
-                <b>{i.name}</b> {!i.active && <span className="opacity-50">(oculto)</span>}
-                <span className="block opacity-60">
+                <b>{i.name}</b> {!i.active && <span className="muted">(oculto)</span>}
+                <span className="block muted">
                   {i.category}
                   {i.duration_min ? ` · ${formatDuration(i.duration_min)}` : ""}
                 </span>

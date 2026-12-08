@@ -13,15 +13,15 @@ export function Field({
 >) {
   return (
     <label className="block space-y-1 text-sm">
-      <span className="opacity-80">{label}</span>
+      <span className="muted">{label}</span>
       <input
         name={name}
         type={type}
         defaultValue={defaultValue ?? ""}
-        className="w-full rounded-lg border border-current/15 bg-transparent p-2.5"
+        className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]"
         {...rest}
       />
-      {hint && <small className="block opacity-50">{hint}</small>}
+      {hint && <small className="block muted">{hint}</small>}
     </label>
   );
 }
@@ -29,12 +29,12 @@ export function Field({
 export function Area({ label, name, defaultValue }: { label: string; name: string; defaultValue?: string | null }) {
   return (
     <label className="block space-y-1 text-sm">
-      <span className="opacity-80">{label}</span>
+      <span className="muted">{label}</span>
       <textarea
         name={name}
         defaultValue={defaultValue ?? ""}
         rows={4}
-        className="w-full rounded-lg border border-current/15 bg-transparent p-2.5"
+        className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]"
       />
     </label>
   );
@@ -43,7 +43,7 @@ export function Area({ label, name, defaultValue }: { label: string; name: strin
 export function Check({ label, name, defaultChecked }: { label: string; name: string; defaultChecked?: boolean }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4" />
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4 accent-[var(--pk)]" />
       {label}
     </label>
   );
@@ -51,7 +51,7 @@ export function Check({ label, name, defaultChecked }: { label: string; name: st
 
 export function Save({ children = "Guardar cambios" }: { children?: React.ReactNode }) {
   return (
-    <button className="rounded-xl px-5 py-2.5 font-semibold text-black" style={{ background: "var(--brand)" }}>
+    <button className="btn btn-primary !w-auto px-6">
       {children}
     </button>
   );
@@ -59,7 +59,7 @@ export function Save({ children = "Guardar cambios" }: { children?: React.ReactN
 
 export function NoAccess({ owner }: { owner?: boolean }) {
   return (
-    <p className="text-sm opacity-70">
+    <p className="text-sm muted">
       {owner ? "Solo el dueño del negocio puede cambiar esta sección." : "Tu cuenta no administra este negocio."}
     </p>
   );

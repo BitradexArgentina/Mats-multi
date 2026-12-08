@@ -63,7 +63,7 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
 
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
-      <h1 className="text-xl font-semibold">Agenda</h1>
+      <h1 className="title-grad text-3xl">Agenda</h1>
       <div className="space-y-2">
         {DAYS.map(([k, label]) => {
           const d = c.days[k] ?? { on: false, from: "09:00", to: "18:00" };
@@ -73,8 +73,8 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
                 <input type="checkbox" name={`on${k}`} defaultChecked={d.on} className="h-4 w-4" />
                 {label}
               </label>
-              <input type="time" name={`from${k}`} defaultValue={d.from} className="rounded-lg border border-current/15 bg-transparent p-2" />
-              <input type="time" name={`to${k}`} defaultValue={d.to} className="rounded-lg border border-current/15 bg-transparent p-2" />
+              <input type="time" name={`from${k}`} defaultValue={d.from} className="rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2" />
+              <input type="time" name={`to${k}`} defaultValue={d.to} className="rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2" />
             </div>
           );
         })}
@@ -94,8 +94,8 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
         hint="Fechas AAAA-MM-DD separadas por coma."
       />
       <label className="block space-y-1 text-sm">
-        <span className="opacity-80">Política de turnos (una regla por línea)</span>
-        <textarea name="policy" rows={4} defaultValue={biz.booking.policy ?? ""} className="w-full rounded-lg border border-current/15 bg-transparent p-2.5" />
+        <span className="muted">Política de turnos (una regla por línea)</span>
+        <textarea name="policy" rows={4} defaultValue={biz.booking.policy ?? ""} className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2.5" />
       </label>
       <Save />
     </form>

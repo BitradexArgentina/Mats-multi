@@ -12,7 +12,7 @@ export function StoreHeader({ slug, name, logo, cats = [], contact = {} }: { slu
   // El checkout tiene su propio encabezado (como en Luciana).
   if (path.endsWith("/checkout") || path.includes("/admin")) return null;
   return (
-    <header className="sticky top-0 z-20 bg-[#201030] shadow-[0_1px_0_color-mix(in_srgb,var(--pk)_22%,transparent),0_10px_30px_-18px_color-mix(in_srgb,var(--pk)_60%,transparent)]">
+    <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--pk)_28%,transparent)] bg-[linear-gradient(180deg,#0d0b08,#070605)] shadow-[0_12px_30px_-18px_color-mix(in_srgb,var(--pk)_45%,transparent)]">
       <div className="mx-auto flex h-[64px] max-w-3xl items-center gap-2 px-3.5">
         <Menu slug={slug} name={name} cats={cats} contact={contact} />
         <Link href={`/${slug}`} className="flex min-w-0 shrink-0 items-center gap-2">
@@ -38,14 +38,14 @@ function Search({ slug }: { slug: string }) {
   const [q, setQ] = useState(sp.get("q") ?? "");
   return (
     <form
-      className="ml-auto flex h-[42px] min-w-0 max-w-56 flex-1 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pk)_55%,transparent)] bg-[#201030] px-3 shadow-[0_0_0_1px_color-mix(in_srgb,var(--pk)_60%,transparent),0_0_16px_color-mix(in_srgb,var(--pk)_38%,transparent)]"
+      className="ml-auto flex h-[42px] min-w-0 max-w-56 flex-1 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pk)_50%,transparent)] bg-[#0b0a08] px-3 shadow-[inset_0_1px_0_rgba(255,236,190,.06)]"
       onSubmit={(e) => {
         e.preventDefault();
         router.push(`/${slug}${q.trim() ? `?q=${encodeURIComponent(q.trim())}#servicios` : ""}`);
       }}
     >
-      <IconSearch size={16} className="muted shrink-0" />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar" className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-white/45" />
+      <IconSearch size={16} className="brand shrink-0" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar" className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-[#efe6d2]/40" />
     </form>
   );
 }
@@ -54,10 +54,10 @@ function CartButton({ slug }: { slug: string }) {
   const { lines } = useCart();
   const n = lines.reduce((a, l) => a + l.q, 0);
   return (
-    <Link href={`/${slug}/carrito`} aria-label={`Carrito, ${n} elementos`} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[color-mix(in_srgb,var(--pk)_70%,transparent)] bg-[color-mix(in_srgb,var(--pk)_22%,#0e0614)] text-white shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_60%,transparent)]">
+    <Link href={`/${slug}/carrito`} aria-label={`Carrito, ${n} elementos`} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[color-mix(in_srgb,var(--pk)_60%,transparent)] bg-[linear-gradient(160deg,#1a160f,#070605)] text-[var(--pk-l)] shadow-[0_0_14px_-2px_color-mix(in_srgb,var(--pk)_45%,transparent)]">
       <IconCart size={19} />
       {n > 0 && (
-        <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--pk)] px-1 text-[11px] font-bold">{n}</span>
+        <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[image:var(--gold-grad)] px-1 text-[11px] font-bold text-[#140f06]">{n}</span>
       )}
     </Link>
   );
@@ -74,7 +74,7 @@ function Menu({ slug, name, cats, contact }: { slug: string; name: string; cats:
         onClick={() => setOpen(true)}
         aria-label="Abrir menú"
         aria-expanded={open}
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] border border-white/20 bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] shadow-[0_0_14px_color-mix(in_srgb,var(--pk)_62%,transparent)]"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] border border-[color-mix(in_srgb,var(--pk)_60%,transparent)] bg-[linear-gradient(160deg,#1a160f,#070605)] text-[var(--pk-l)] shadow-[0_0_14px_-2px_color-mix(in_srgb,var(--pk)_45%,transparent)]"
       >
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h16" />
@@ -82,10 +82,10 @@ function Menu({ slug, name, cats, contact }: { slug: string; name: string; cats:
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menú">
-          <nav className="reveal flex h-full w-[82%] max-w-xs flex-col gap-1 overflow-y-auto border-r border-[var(--line)] bg-[#12081b] p-4 shadow-[0_0_40px_color-mix(in_srgb,var(--pk)_35%,transparent)]">
+          <nav className="reveal flex h-full w-[82%] max-w-xs flex-col gap-1 overflow-y-auto border-r border-[var(--line)] bg-[linear-gradient(180deg,#0d0b08,#050505)] p-4 shadow-[0_0_40px_color-mix(in_srgb,var(--pk)_20%,transparent)]">
             <div className="mb-2 flex items-center justify-between">
               <b className="font-head text-lg">{name}</b>
-              <button onClick={close} aria-label="Cerrar menú" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg">
+              <button onClick={close} aria-label="Cerrar menú" className="grid h-9 w-9 place-items-center rounded-full bg-[rgba(212,175,106,.12)] text-lg">
                 ✕
               </button>
             </div>

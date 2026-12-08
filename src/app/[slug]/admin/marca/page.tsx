@@ -52,7 +52,7 @@ async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params"
 
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
-      <h1 className="text-xl font-semibold">Marca</h1>
+      <h1 className="title-grad text-3xl">Marca</h1>
       <Field label="Nombre del negocio" name="name" defaultValue={biz.name} required />
       <Field label="Logo (URL https)" name="logo" defaultValue={b.logo} hint="Subida de imágenes: próximamente." />
       <Field label="Portada (URL https)" name="cover" defaultValue={b.cover} />
@@ -61,8 +61,8 @@ async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params"
         <Field label="Color secundario" name="accent" type="color" defaultValue={b.accent ?? "#f0abfc"} />
       </div>
       <label className="block space-y-1 text-sm">
-        <span className="opacity-80">Tema</span>
-        <select name="theme" defaultValue={b.theme ?? "dark"} className="w-full rounded-lg border border-current/15 bg-transparent p-2.5">
+        <span className="muted">Tema</span>
+        <select name="theme" defaultValue={b.theme ?? "dark"} className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2.5">
           <option value="dark">Oscuro</option>
           <option value="light">Claro</option>
         </select>

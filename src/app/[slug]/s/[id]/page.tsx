@@ -57,7 +57,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
           <img src={image} alt="" className="h-full w-full object-cover" />
         ) : (
           <div className="ph-soft grid h-full w-full place-items-center">
-            <span className="font-display text-8xl text-[var(--pk-d)]/60">{item.name.trim().charAt(0).toUpperCase()}</span>
+            <span className="font-display text-8xl ph-letter">{item.name.trim().charAt(0).toUpperCase()}</span>
           </div>
         )}
       </div>
@@ -68,26 +68,26 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
         </span>
       )}
       {isService && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-[#cdb9ea]">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--soft)]">
           <IconClock size={16} /> Duración: {formatDuration(item.duration_min!)}
         </p>
       )}
-      {intro && <p className="whitespace-pre-line leading-snug text-[#f1e8fb]">{intro}</p>}
+      {intro && <p className="whitespace-pre-line leading-snug text-[#efe6d2]">{intro}</p>}
 
       <div className="card grid grid-cols-[1fr_auto] items-center gap-x-3.5 !rounded-2xl px-3.5 py-2.5">
         <div className="space-y-1">
           <b className="font-head block text-[28px] font-extrabold leading-none text-[var(--pk-l)]">{$(price)}</b>
           {item.old_price > price && (
             <div className="flex items-center gap-2">
-              <s className="text-white/60">{$(Number(item.old_price))}</s>
-              <span className="rounded-full bg-[var(--pk)] px-2.5 py-0.5 text-[15px] font-extrabold">
+              <s className="text-[#efe6d2]/60">{$(Number(item.old_price))}</s>
+              <span className="badge-gold rounded-full px-2.5 py-0.5 text-[15px] font-extrabold">
                 -{Math.round((1 - price / Number(item.old_price)) * 100)}%
               </span>
             </div>
           )}
-          {isService && pct > 0 && price > 0 && <small className="block text-[12.5px] text-[#f3e6ff]">Reservás con {$(deposit(price, pct))} de seña</small>}
+          {isService && pct > 0 && price > 0 && <small className="block text-[12.5px] text-[#efe6d2]">Reservás con {$(deposit(price, pct))} de seña</small>}
         </div>
-        <ul className="space-y-1 border-l border-white/15 pl-3.5 text-[12.5px]">
+        <ul className="space-y-1 border-l border-[rgba(212,175,106,.22)] pl-3.5 text-[12.5px]">
           <li className="flex items-center gap-2">
             <IconAward size={16} className="brand" /> Atención profesional
           </li>
@@ -109,7 +109,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
             <span className="flex-1">{s.title}</span>
             <IconChevron size={18} className="chev muted transition" />
           </summary>
-          <div className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-[#f1e8fb]">{s.body}</div>
+          <div className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-[#efe6d2]">{s.body}</div>
         </details>
       ))}
 

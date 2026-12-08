@@ -56,16 +56,16 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         </div>
       </section>
 
-      <section className="-mx-4 space-y-3 bg-[linear-gradient(180deg,transparent,rgba(43,15,61,.55))] px-4 pb-5 pt-2 text-center">
+      <section className="-mx-4 space-y-3 bg-[linear-gradient(180deg,transparent,rgba(212,175,106,.06))] px-4 pb-5 pt-2 text-center">
         <h1 className="font-head text-[27px] font-bold leading-tight">{biz.brand.headline || biz.name}</h1>
-        {biz.brand.welcome && <p className="text-[15px] leading-snug text-white/85">{biz.brand.welcome}</p>}
+        {biz.brand.welcome && <p className="text-[15px] leading-snug text-[#efe6d2]/85">{biz.brand.welcome}</p>}
         <ul className="grid grid-cols-2 gap-2 text-left">
           {perks.map((x) => (
             <li key={x.t} className="card flex items-center gap-2 !rounded-[14px] px-2 py-1.5">
               <span className="icn h-[34px] w-[34px] shrink-0">{x.i}</span>
               <span className="min-w-0 leading-tight">
                 <b className="font-head block text-[13px] font-semibold">{x.t}</b>
-                <small className="text-[11px] text-[#e2cbf3]">{x.s}</small>
+                <small className="text-[11px] text-[#efe6d2]">{x.s}</small>
               </span>
             </li>
           ))}
@@ -101,7 +101,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       {services > 0 && (
         <div className="card flex items-center gap-2.5 !rounded-[18px] py-2 pl-3.5 pr-2.5">
           <b className="font-display flex-1 text-[21px] leading-tight">¿Lista para tu próximo turno?</b>
-          <a href="#servicios" className="font-head flex h-[34px] items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] px-3 text-[12.5px] font-bold shadow-[0_7px_24px_color-mix(in_srgb,var(--pk)_44%,transparent)]">
+          <a href="#servicios" className="font-head flex h-[34px] items-center gap-1.5 rounded-full bg-[image:var(--gold-grad)] text-[#140f06] px-3 text-[12.5px] font-bold shadow-[0_7px_24px_color-mix(in_srgb,var(--pk)_44%,transparent)]">
             <IconCal size={16} /> Reservar turno
           </a>
         </div>

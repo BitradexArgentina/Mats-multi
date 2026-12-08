@@ -88,10 +88,10 @@ export function CartBadge({ slug }: { slug: string }) {
   const { lines } = useCart();
   const n = lines.reduce((a, l) => a + l.q, 0);
   return (
-    <a href={`/${slug}/carrito`} className="relative rounded-full border border-current/15 px-3 py-1.5 text-sm">
+    <a href={`/${slug}/carrito`} className="relative rounded-full border border-[var(--line)] px-3 py-1.5 text-sm">
       Carrito
       {n > 0 && (
-        <span className="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold text-black" style={{ background: "var(--brand)" }}>
+        <span className="badge-gold ml-2 rounded-full px-2 py-0.5 text-xs font-semibold">
           {n}
         </span>
       )}

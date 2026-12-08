@@ -20,9 +20,9 @@ export default function AdminLayout({ children, params }: LayoutProps<"/[slug]/a
 async function AdminNav({ params }: { params: LayoutProps<"/[slug]/admin">["params"] }) {
   const { slug } = await params;
   return (
-    <nav className="flex gap-2 overflow-x-auto border-b border-current/10 pb-3 text-sm">
+    <nav className="no-scrollbar flex gap-2 overflow-x-auto border-b border-[var(--line)] pb-3 pt-3 text-sm">
       {TABS.map(([path, label]) => (
-        <Link key={path} href={`/${slug}/admin${path}`} className="whitespace-nowrap rounded-full border border-current/15 px-3 py-1.5">
+        <Link key={path} href={`/${slug}/admin${path}`} className="chip !h-9">
           {label}
         </Link>
       ))}

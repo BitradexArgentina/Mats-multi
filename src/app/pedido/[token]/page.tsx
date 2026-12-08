@@ -5,7 +5,7 @@ import { CopyButton, ShareButton } from "@/components/copy-button";
 import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
 import { brandColor } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
-import { whenLabel } from "@/lib/slots";
+import { whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { Brand, Contact, Payments } from "@/types/db";
 
@@ -84,7 +84,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         <ol className="flex justify-between text-sm font-bold">
           {["Tus datos", "Pago", "Confirmación"].map((l) => (
             <li key={l} className="flex flex-1 flex-col items-center gap-2">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-[image:var(--gold-grad)] text-[#140f06] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]">
                 <IconCheck size={20} />
               </span>
               {l}
@@ -100,29 +100,29 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           )}
           <h1 className="font-display text-5xl">{title}</h1>
           <p>{sub}</p>
-          <span className="badge inline-flex items-center gap-2 bg-gradient-to-b from-amber-300 to-amber-500 !px-6 !py-2.5 text-lg text-neutral-900">
+          <span className="badge inline-flex items-center gap-2 badge-gold !px-6 !py-2.5 text-lg">
             <IconDoc size={20} /> Reserva Nº #{o.no}
           </span>
         </div>
 
-        <section className="card divide-y divide-white/10">
-          {o.bookings.map((k) => (
-            <div key={k.s + k.service} className="flex items-center gap-4 px-4 py-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-[var(--line)]">
-                <IconCal />
-              </span>
-              <span>
-                <b className="block">{k.service}</b>
-                {whenLabel(k.s, Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000), b.tz)
-                  .split(" · ")
-                  .map((t) => (
-                    <span key={t} className="block leading-snug">
-                      {t}
-                    </span>
-                  ))}
-              </span>
-            </div>
-          ))}
+        <section className="card divide-y divide-[rgba(212,175,106,.16)]">
+          {o.bookings.map((k) => {
+            const w = whenShort(k.s, Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000), b.tz);
+            return (
+              <div key={k.s + k.service} className="flex items-center gap-3 px-4 py-2">
+                <span className="ibox h-10 w-10 shrink-0 !rounded-xl">
+                  <IconCal size={20} />
+                </span>
+                <span className="min-w-0">
+                  <b className="font-head block truncate font-semibold leading-tight">{k.service}</b>
+                  <span className="flex flex-wrap gap-x-2.5 text-sm tabular-nums text-[var(--soft)]">
+                    <span>{w.day}</span>
+                    <span>{w.time}</span>
+                  </span>
+                </span>
+              </div>
+            );
+          })}
           {b.contact.address && (
             <p className="flex items-center gap-3 px-4 py-2.5">
               <IconPin className="brand shrink-0" /> {b.contact.address}
@@ -131,7 +131,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         </section>
 
         {!paid && !expired && o.pay === "transfer" && (
-          <section className="card divide-y divide-white/10">
+          <section className="card divide-y divide-[rgba(212,175,106,.16)]">
             <h2 className="flex items-center gap-3 px-4 py-2.5 text-xl font-extrabold">
               <span className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--line)]">
                 <IconBank />
@@ -162,7 +162,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         )}
 
         {!paid && !expired && o.pay === "mp" && p.mplink && (
-          <a href={p.mplink} target="_blank" rel="noopener" className="btn !bg-[#00b1ea] text-white">
+          <a href={p.mplink} target="_blank" rel="noopener" className="btn btn-primary">
             Pagar {$(o.due)} con Mercado Pago <IconArrow />
           </a>
         )}
@@ -177,7 +177,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
               </span>
             </div>
             <p className="flex gap-2 text-sm">
-              <IconHourglass size={18} className="shrink-0 text-amber-300" />
+              <IconHourglass size={18} className="brand shrink-0" />
               <span>
                 Tenés <b>{b.hold} horas</b> para enviar el comprobante. Si no, el horario se libera para otra persona.
               </span>
@@ -193,7 +193,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                   [<IconCheck key="c" size={20} className="text-[var(--ok)]" />, "Cuando se acredita, tu turno queda reservado."],
                 ].map(([icon, text], i) => (
                   <li key={i} className="relative flex items-center gap-3">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] text-xs font-bold shadow-[0_0_10px_color-mix(in_srgb,var(--pk)_50%,transparent)]">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[image:var(--gold-grad)] text-[#140f06] text-xs font-bold shadow-[0_0_10px_color-mix(in_srgb,var(--pk)_50%,transparent)]">
                       {i + 1}
                     </span>
                     <span className="shrink-0">{icon}</span>
@@ -237,7 +237,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
                       ) : (
-                        <span className="font-display text-3xl text-[#6d1fa8]">{i.name.charAt(0)}</span>
+                        <span className="font-display text-3xl ph-letter">{i.name.charAt(0)}</span>
                       )}
                     </div>
                     <div className="space-y-1 px-3 pb-2.5 pt-2">

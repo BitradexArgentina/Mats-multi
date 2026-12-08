@@ -11,7 +11,7 @@ export const metadata = { title: "Panel" };
 
 export default function AdminPage({ params }: PageProps<"/[slug]/admin">) {
   return (
-    <Suspense fallback={<p className="text-sm opacity-60">Cargando panel…</p>}>
+    <Suspense fallback={<p className="text-sm muted">Cargando panel…</p>}>
       <Admin params={params} />
     </Suspense>
   );
@@ -41,8 +41,8 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   if (!allowed) {
     return (
       <section className="space-y-2">
-        <h1 className="text-xl font-semibold">Sin acceso</h1>
-        <p className="text-sm opacity-70">Tu cuenta no administra {biz.name}.</p>
+        <h1 className="title-grad text-3xl">Sin acceso</h1>
+        <p className="text-sm muted">Tu cuenta no administra {biz.name}.</p>
       </section>
     );
   }
@@ -65,17 +65,17 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   return (
     <section className="space-y-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Panel de {biz.name}</h1>
+        <h1 className="title-grad text-3xl">Panel de {biz.name}</h1>
         <Link href={`/${slug}`} className="text-sm underline">
           Ver tienda
         </Link>
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-semibold">Pagos por aprobar ({pending.length})</h2>
-        {pending.length === 0 && <p className="text-sm opacity-60">No hay pagos pendientes.</p>}
+        <h2 className="font-head font-semibold text-[var(--pk-l)]">Pagos por aprobar ({pending.length})</h2>
+        {pending.length === 0 && <p className="text-sm muted">No hay pagos pendientes.</p>}
         {pending.map((o) => (
-          <article key={o.id} className="space-y-2 rounded-xl border border-current/10 p-4">
+          <article key={o.id} className="space-y-2 card !rounded-xl p-4">
             <div className="flex flex-wrap justify-between gap-2">
               <b>
                 #{o.no} · {o.customer.n} {o.customer.a}
@@ -84,13 +84,13 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
                 {$(o.due)} por {PAY_LABEL[o.pay]}
               </span>
             </div>
-            <p className="text-sm opacity-70">
+            <p className="text-sm muted">
               Tel. {o.customer.te}
               {o.customer.em ? ` · ${o.customer.em}` : ""}
               {o.customer.nota ? ` · “${o.customer.nota}”` : ""}
             </p>
             <form action={approveOrder.bind(null, slug, o.id)}>
-              <button className="rounded-lg px-4 py-2 text-sm font-semibold text-black" style={{ background: "var(--brand)" }}>
+              <button className="btn btn-primary !w-auto !min-h-9 px-4 !text-sm">
                 Pago recibido: confirmar turnos
               </button>
             </form>
@@ -99,14 +99,14 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-semibold">Próximos turnos</h2>
-        {(bookings ?? []).length === 0 && <p className="text-sm opacity-60">No hay turnos próximos.</p>}
+        <h2 className="font-head font-semibold text-[var(--pk-l)]">Próximos turnos</h2>
+        {(bookings ?? []).length === 0 && <p className="text-sm muted">No hay turnos próximos.</p>}
         <ul className="space-y-2">
           {(bookings ?? []).map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-current/10 p-3 text-sm">
+            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 card !rounded-xl p-3 text-sm">
               <span>
                 <b>{b.service}</b> · {b.customer.n ?? b.note}
-                <span className="block opacity-70">
+                <span className="block muted">
                   {whenLabel(b.starts_at, Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000), biz.tz)} ·{" "}
                   {BK_LABEL[b.status]}
                 </span>
@@ -114,10 +114,10 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
               {b.status === "reservado" && (
                 <span className="flex gap-2">
                   <form action={setBooking.bind(null, slug, b.id, "completado")}>
-                    <button className="rounded-lg border border-current/20 px-3 py-1">Completado</button>
+                    <button className="rounded-lg border border-[var(--line)] px-3 py-1 text-[var(--pk-l)]">Completado</button>
                   </form>
                   <form action={setBooking.bind(null, slug, b.id, "cancelado")}>
-                    <button className="rounded-lg border border-current/20 px-3 py-1">Cancelar</button>
+                    <button className="rounded-lg border border-[var(--line)] px-3 py-1 text-[var(--pk-l)]">Cancelar</button>
                   </form>
                 </span>
               )}
@@ -127,14 +127,14 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-semibold">Últimos pedidos</h2>
+        <h2 className="font-head font-semibold text-[var(--pk-l)]">Últimos pedidos</h2>
         <ul className="space-y-1 text-sm">
           {rest.map((o) => (
             <li key={o.id} className="flex justify-between gap-2">
               <span>
                 #{o.no} · {o.customer.n} {o.customer.a}
               </span>
-              <span className="opacity-70">
+              <span className="muted">
                 {$(o.total)} · {o.pay_status === "pagado" ? "Pagado" : "No pagado"}
               </span>
             </li>
