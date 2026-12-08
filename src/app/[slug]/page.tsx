@@ -3,7 +3,11 @@ import { Catalog } from "@/components/catalog";
 import { BrandLogo } from "@/components/brand-logo";
 import { PhotoWaves } from "@/components/service-art";
 import { IconArrow, IconAward, IconCal, IconCard, IconCart, IconLock, IconPin, IconWhatsApp } from "@/components/icons";
+import { PromoPopup } from "@/components/promo-popup";
 import { getBusiness, listItems } from "@/lib/business";
+import { hasFeature } from "@/lib/features";
+import { dayKey, nowMs } from "@/lib/slots";
+import Link from "next/link";
 import { HEADLINE_MAX, WELCOME_MAX, storeText } from "@/lib/texts";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -25,6 +29,9 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   const services = items.filter((i) => i.kind === "service").length;
   const maps = c.maps || (c.address ? `https://www.google.com/maps/search/${encodeURIComponent(c.address)}` : null);
   const t = (k: string) => storeText(biz, k, services > 0);
+  const p = biz.brand.promo;
+  const promo =
+    hasFeature(biz, "promo") && p?.on && (p.title || p.text) && (!p.until || p.until >= dayKey(nowMs(), biz.tz)) ? p : null;
   const perks = [
     { i: services ? <IconCal size={20} /> : <IconCart size={20} />, t: t("perk1_t"), s: t("perk1_s") },
     { i: <IconCard size={20} />, t: t("perk2_t"), s: t("perk2_s") },
@@ -93,6 +100,24 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         />
       </Suspense>
 
+      {hasFeature(biz, "trabajos") && (biz.brand.works ?? []).length > 0 && (
+        <section className="space-y-2.5">
+          <div>
+            <small className="eyebrow block">Nuestros trabajos</small>
+            <b className="font-display block text-[26px] leading-tight">Resultados reales</b>
+          </div>
+          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+            {(biz.brand.works ?? []).map((w, i) => (
+              <figure key={i} className="card w-[68%] max-w-[260px] shrink-0 snap-center overflow-hidden !rounded-2xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={w.url} alt={w.caption || `Trabajo ${i + 1}`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                {w.caption && <figcaption className="px-3 py-2 text-[13px] text-[var(--soft)]">{w.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
       {maps && (
         <a href={maps} target="_blank" rel="noopener" className="card flex items-center gap-3 px-3.5 py-3 text-sm">
           <span className="icn h-10 w-10 shrink-0">
@@ -119,7 +144,13 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           </div>
         </div>
       )}
+      {promo && <PromoPopup id={`${biz.slug}:${promo.title}:${promo.until}`} title={promo.title ?? ""} text={promo.text ?? ""} img={promo.img} cta={promo.cta} />}
       <div className="flex flex-wrap justify-center gap-2">
+        {hasFeature(biz, "studio") && (
+          <Link className="chip" href={`/${biz.slug}/studio`}>
+            🏛️ Conocé el studio
+          </Link>
+        )}
         {c.whatsapp && (
           <a className="chip gap-2" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">
             <IconWhatsApp size={18} /> WhatsApp

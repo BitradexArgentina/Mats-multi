@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { Field, NoAccess, Save } from "@/components/form";
@@ -26,6 +27,7 @@ async function save(slug: string, form: FormData) {
     .update({
       name: txt(form, "name", 80) || biz.name,
       brand: {
+        ...biz.brand,
         logo: url(form, "logo"),
         cover: url(form, "cover"),
         primary: color(form, "primary"),
@@ -69,6 +71,15 @@ async function Marca({
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <h1 className="title-grad text-3xl">Marca</h1>
+      {["trabajos", "studio", "promo"].some((k) => hasFeature(biz, k as "promo")) && (
+        <Link href={`/${slug}/admin/vidriera`} className="card flex items-center justify-between p-3.5 text-sm">
+          <span>
+            <b className="block">🖼️ Vidriera</b>
+            <span className="muted">Carrusel de trabajos, página del studio y promo emergente</span>
+          </span>
+          <span className="brand">→</span>
+        </Link>
+      )}
       <Field
         label="Nombre del negocio"
         name="name"

@@ -21,6 +21,12 @@ export type Brand = {
   headline?: string;
   /** Textos editables de la tienda (ver lib/texts.ts). */
   texts?: Record<string, string>;
+  /** Carrusel de trabajos (fotos con epígrafe). */
+  works?: { url: string; caption?: string }[];
+  /** Página del studio. */
+  studio?: { about?: string; policies?: string; faq?: { q: string; a: string }[] };
+  /** Promo emergente al entrar a la tienda. */
+  promo?: { on?: boolean; title?: string; text?: string; img?: string; cta?: string; until?: string };
 };
 
 export type Contact = {
