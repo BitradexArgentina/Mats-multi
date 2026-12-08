@@ -6,7 +6,7 @@ import { Field, Save } from "@/components/form";
 import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
-import { FEATURES, PLANS, daysLeft, hasFeature, isLive } from "@/lib/features";
+import { FEATURE_GROUPS, FEATURES, PLANS, daysLeft, hasFeature, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 
@@ -412,26 +412,35 @@ async function Master({
                       defaultValue={b.max_staff ?? 1}
                     />
                   </div>
-                  <fieldset className="grid gap-2 sm:grid-cols-2">
-                    <legend className="eyebrow mb-2">Servicios</legend>
-                    {FEATURES.map((f) => (
-                      <label
-                        key={f.key}
-                        className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          name={`f_${f.key}`}
-                          defaultChecked={hasFeature(b, f.key)}
-                          className="mt-0.5 h-4 w-4 accent-[var(--pk)]"
-                        />
-                        <span>
-                          <b className="block font-semibold">{f.label}</b>
-                          <small className="muted">{f.hint}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </fieldset>
+                  {FEATURE_GROUPS.map((g) => (
+                    <fieldset key={g.key} className="grid gap-2 sm:grid-cols-2">
+                      <legend className="eyebrow mb-2">{g.label}</legend>
+                      {FEATURES.filter((f) => f.group === g.key).map((f) => (
+                        <label
+                          key={f.key}
+                          className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            name={`f_${f.key}`}
+                            defaultChecked={hasFeature(b, f.key)}
+                            className="mt-0.5 h-4 w-4 accent-[var(--pk)]"
+                          />
+                          <span>
+                            <b className="block font-semibold">
+                              {f.label}
+                              {"soon" in f && f.soon && (
+                                <span className="ml-1.5 rounded-full border border-[var(--hair2)] px-1.5 py-px text-[10px] font-medium text-[var(--pk)]">
+                                  en camino
+                                </span>
+                              )}
+                            </b>
+                            <small className="muted">{f.hint}</small>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ))}
                   <Save>Guardar</Save>
                 </form>
                 <form

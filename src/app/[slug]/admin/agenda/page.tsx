@@ -237,6 +237,8 @@ async function save(slug: string, form: FormData) {
     .split(/[\s,]+/)
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
   const booking: BookingConfig = {
+    ...biz.booking,
+    change_hours: num(form, "change_hours", 0, 168, 24),
     step: num(form, "step", 5, 240, 30),
     dep: num(form, "dep", 0, 100, 30),
     hold: num(form, "hold", 0, 168, 24),
@@ -316,6 +318,14 @@ function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
           name="hold"
           type="number"
           defaultValue={c.hold}
+          min={0}
+          max={168}
+        />
+        <Field
+          label="Hasta cuántas horas antes la clienta puede cambiar o cancelar sola"
+          name="change_hours"
+          type="number"
+          defaultValue={Number(biz.booking?.change_hours ?? 24)}
           min={0}
           max={168}
         />

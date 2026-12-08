@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { MatsBrand } from "@/components/mats-brand";
 import { PushButton } from "@/components/push-button";
+import { hasFeature } from "@/lib/features";
 import { getBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { dayKey, nowMs } from "@/lib/slots";
@@ -96,7 +97,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
             <b className="text-[13px]">👑 {master ? "Propietario de la plataforma" : "Dueño/a de la tienda"}</b>
             <small className="muted text-[11.5px]">{email}</small>
           </span>
-          <PushButton />
+          {hasFeature(biz, "push") && <PushButton />}
           <Link href={`/${slug}`} className="chip !h-10 gap-2">
             🏪 Ver tienda
           </Link>

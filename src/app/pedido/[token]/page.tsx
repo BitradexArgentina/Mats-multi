@@ -7,9 +7,10 @@ import { ServiceArt } from "@/components/service-art";
 import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
 import { brandColor, withDemoBrand } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
-import { whenShort } from "@/lib/slots";
+import { nowMs, whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
-import type { Brand, Contact, Payments } from "@/types/db";
+import type { BookingConfig, Brand, Contact, Payments } from "@/types/db";
+import { CambiarTurno } from "./cambiar-turno";
 
 export const metadata = { title: "Tu reserva" };
 
@@ -21,8 +22,8 @@ type View = {
   pay_status: "pendiente" | "pagado" | "no_pago";
   status: string;
   created_at: string;
-  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number };
-  bookings: { service: string; s: string; e: string; status: string }[];
+  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean };
+  bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; moves: number }[];
 };
 
 export default function OrderPage({ params }: PageProps<"/pedido/[token]">) {
@@ -118,7 +119,8 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           {o.bookings.map((k) => {
             const w = whenShort(k.s, Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000), b.tz);
             return (
-              <div key={k.s + k.service} className="flex items-center gap-3 px-4 py-2">
+              <div key={k.id ?? k.s + k.service}>
+              <div className={`flex items-center gap-3 px-4 py-2 ${k.status === "cancelado" ? "opacity-50" : ""}`}>
                 <span className="ibox h-10 w-10 shrink-0">
                   <IconCal size={20} />
                 </span>
@@ -127,8 +129,20 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                   <span className="flex flex-wrap gap-x-2.5 text-sm tabular-nums text-[var(--soft)]">
                     <span>{w.day}</span>
                     <span>{w.time}</span>
+                    {k.status === "cancelado" && <span className="text-red-300">Cancelado</span>}
                   </span>
                 </span>
+              </div>
+              {b.reagendar && !expired && (k.status === "pendiente" || k.status === "reservado") && Date.parse(k.s) - nowMs() > b.change_hours * 36e5 && (
+                <CambiarTurno
+                  token={token}
+                  slug={b.slug}
+                  tz={b.tz}
+                  config={b.booking ?? {}}
+                  changeHours={b.change_hours}
+                  booking={{ id: k.id, s: k.s, e: k.e, staff: k.staff, moves: k.moves ?? 0 }}
+                />
+              )}
               </div>
             );
           })}

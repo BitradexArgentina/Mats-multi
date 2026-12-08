@@ -54,6 +54,7 @@ export type BookingConfig = {
   days?: Partial<Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", DaySchedule>>;
   off?: string[]; // "AAAA-MM-DD"
   policy?: string; // política de turnos que se muestra en el pago
+  change_hours?: number; // hasta cuántas horas antes la clienta reagenda/cancela sola
 };
 
 export type Business = {
@@ -217,6 +218,7 @@ export type Database = {
         Returns: Json;
       };
       order_view: { Args: { p_token: string }; Returns: Json };
+      bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
       order_approve: { Args: { p_order: string }; Returns: boolean };
       bk_block: {

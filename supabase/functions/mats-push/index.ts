@@ -38,6 +38,19 @@ Deno.serve(async (req: Request) => {
       });
       const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", o.business_id);
       userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
+    } else if (b.kind === "cambio") {
+      const { data: k } = await sb.from("bookings").select("business_id, service, starts_at, customer").eq("id", b.booking).single();
+      if (!k) return new Response("sin turno", { status: 404 });
+      const { data: biz } = await sb.from("businesses").select("slug, tz").eq("id", k.business_id).single();
+      const name = k.customer?.n || "Una clienta";
+      payload = JSON.stringify({
+        title: b.action === "cancel" ? "❌ Turno cancelado por la clienta" : "🔄 Turno reprogramado por la clienta",
+        body: `${name} · ${k.service}${b.action === "cancel" ? "" : ` · ahora ${when(k.starts_at, biz?.tz)}`}`,
+        url: biz ? `/${biz.slug}/admin/agenda` : "/",
+        tag: `turno-${b.booking}`,
+      });
+      const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", k.business_id);
+      userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
     } else {
       return new Response("tipo desconocido", { status: 400 });
     }
