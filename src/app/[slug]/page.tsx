@@ -42,7 +42,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         <div className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-40" : "mesh pt-10"}`}>
           {biz.brand.logo && !biz.brand.cover && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={biz.brand.logo} alt="" className="h-14 object-contain" />
+            <img src={biz.brand.logo} alt="" className="h-16 max-w-[70%] object-contain" />
           )}
           <p className="eyebrow">{services ? "Turnos online" : "Tienda online"}</p>
           <h1 className="title-grad text-[2.6rem] leading-[1.02]">{biz.brand.headline || biz.name}</h1>

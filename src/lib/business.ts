@@ -10,8 +10,13 @@ export async function getBusiness(slug: string): Promise<Business> {
   const { data, error } = await supabase.from("businesses").select("*").eq("slug", slug).maybeSingle();
   if (error) throw error;
   if (!data) notFound();
+  // La tienda demo es la muestra de Mats para nuevos clientes: lleva la marca Mats si no cargaron otro logo.
+  if (data.slug === DEMO_SLUG && !data.brand?.logo) data.brand = { ...data.brand, logo: MATS_MARK };
   return data;
 }
+
+export const DEMO_SLUG = "demo";
+export const MATS_MARK = "/brand/mats-mark.png";
 
 /** Catálogo visible de un negocio. La RLS ya filtra por negocio activo. */
 export async function listItems(businessId: string): Promise<Item[]> {
