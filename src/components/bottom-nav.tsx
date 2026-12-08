@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 
 export type NavIcon =
   | "home"
@@ -27,41 +29,62 @@ const PATHS: Record<NavIcon, string> = {
   eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 
-/** Barra de botones fija abajo (panel del negocio y panel maestro). */
-export function BottomNav({
-  items,
-}: {
-  items: { href: string; label: string; icon: NavIcon; exact?: boolean }[];
-}) {
+const noop = () => () => {};
+
+/**
+ * Barra de botones fija abajo (panel del negocio y panel maestro).
+ * Va directo al <body> (portal) para que nada de la página le pase por encima ni por detrás,
+ * con fondo sólido. Es un carrete: se desliza con el dedo y en PC tiene flechas.
+ */
+export function BottomNav({ items }: { items: { href: string; label: string; icon: NavIcon; exact?: boolean }[] }) {
   const path = usePathname();
-  return (
-    <>
-      <div aria-hidden className="h-24" />
-      <nav className="glass fixed inset-x-0 bottom-0 z-40 border-t border-[var(--gold-line)] pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto flex max-w-3xl justify-around px-1">
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const reel = useRef<HTMLUListElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const el = reel.current;
+    if (!el) return;
+    const update = () =>
+      setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [mounted]);
+
+  const move = (dir: number) => reel.current?.scrollBy({ left: dir * 220, behavior: "smooth" });
+  const arrow =
+    "absolute top-1/2 z-[2] hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[var(--gold-line)] bg-[#0d0b08] text-[var(--pk)] md:grid";
+
+  const bar = (
+    <nav
+      aria-label="Menú del panel"
+      className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--gold-line)] bg-[#090807] pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_rgba(0,0,0,.65)]"
+    >
+      <div className="relative mx-auto max-w-3xl">
+        {edges.left && (
+          <button type="button" aria-label="Anterior" onClick={() => move(-1)} className={`${arrow} left-1`}>
+            ‹
+          </button>
+        )}
+        <ul ref={reel} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-1">
           {items.map((it) => {
-            const on = it.exact
-              ? path === it.href
-              : path === it.href || path.startsWith(it.href + "/");
+            const on = it.exact ? path === it.href.split("#")[0] && !it.href.includes("#") : path === it.href || path.startsWith(it.href + "/");
             return (
-              <li key={it.href} className="min-w-0 flex-1">
+              <li key={it.href} className="min-w-[64px] flex-1 shrink-0 snap-start">
                 <Link
                   href={it.href}
                   aria-current={on ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium transition ${on ? "text-[var(--pk)]" : "text-[var(--soft)] hover:text-[var(--ink)]"}`}
+                  className={`flex flex-col items-center gap-1 px-1 py-2.5 text-[10.5px] font-medium transition ${on ? "text-[var(--pk)]" : "text-[var(--soft)] hover:text-[var(--ink)]"}`}
                 >
                   <span
                     className={`grid h-9 w-9 place-items-center rounded-full border transition ${on ? "border-[var(--pk)] bg-[color-mix(in_srgb,var(--pk)_14%,transparent)]" : "border-transparent"}`}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-[21px] w-[21px]"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
+                    <svg viewBox="0 0 24 24" className="h-[21px] w-[21px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                       <path d={PATHS[it.icon]} />
                     </svg>
                   </span>
@@ -71,7 +94,20 @@ export function BottomNav({
             );
           })}
         </ul>
-      </nav>
+        {edges.right && (
+          <button type="button" aria-label="Siguiente" onClick={() => move(1)} className={`${arrow} right-1`}>
+            ›
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+
+  return (
+    <>
+      {/* Espacio para que el final de la página no quede tapado por la barra. */}
+      <div aria-hidden className="h-28" />
+      {mounted ? createPortal(bar, document.body) : null}
     </>
   );
 }

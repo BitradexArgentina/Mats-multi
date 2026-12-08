@@ -1,8 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
-import { Area, Field, NoAccess, Save } from "@/components/form";
+import { Field, NoAccess, Save } from "@/components/form";
 import { ImageUpload } from "@/components/image-upload";
+import { LimitedField } from "@/components/limited-field";
 import { hasFeature } from "@/lib/features";
+import { HEADLINE_MAX, TEXTS, WELCOME_MAX, ctxOf } from "@/lib/texts";
 import { color, requireMember, txt, url } from "@/lib/admin";
 
 export const metadata = { title: "Marca" };
@@ -29,8 +31,11 @@ async function save(slug: string, form: FormData) {
         primary: color(form, "primary"),
         accent: color(form, "accent"),
         theme: form.get("theme") === "light" ? "light" : "dark",
-        headline: txt(form, "headline", 80),
-        welcome: txt(form, "welcome", 400),
+        headline: txt(form, "headline", HEADLINE_MAX),
+        welcome: txt(form, "welcome", WELCOME_MAX),
+        texts: Object.fromEntries(
+          TEXTS.map((d) => [d.key, txt(form, `t_${d.key}`, d.max)]).filter(([, v]) => v),
+        ),
       },
       contact: {
         whatsapp: txt(form, "whatsapp", 20).replace(/\D/g, ""),
@@ -49,9 +54,16 @@ async function Marca({
   params,
 }: Pick<PageProps<"/[slug]/admin/marca">, "params">) {
   const { slug } = await params;
-  const { biz, owner } = await requireMember(slug);
+  const { biz, owner, supabase } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
   const b = biz.brand;
+  const { count } = await supabase
+    .from("items")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", biz.id)
+    .eq("kind", "service");
+  const ctx = ctxOf(biz, (count ?? 0) > 0);
+  const groups = [...new Set(TEXTS.map((d) => d.group))];
   const c = biz.contact;
 
   return (
@@ -119,16 +131,41 @@ async function Marca({
           <option value="light">Claro</option>
         </select>
       </label>
-      <Field
-        label="Frase principal (ej: Tu mirada, nuestro arte)"
+      <h2 className="pt-2 font-semibold">Textos de tu tienda</h2>
+      <p className="muted text-xs">
+        Cada texto tiene un máximo de letras para que tu tienda se vea siempre prolija. Si dejás uno vacío, se usa el
+        texto que ves en gris.
+      </p>
+      <LimitedField
+        label="Título grande (si lo dejás vacío va el nombre)"
         name="headline"
+        max={HEADLINE_MAX}
         defaultValue={b.headline}
+        placeholder={biz.name}
       />
-      <Area
+      <LimitedField
         label="Texto de bienvenida"
         name="welcome"
+        max={WELCOME_MAX}
         defaultValue={b.welcome}
+        placeholder="Belleza y bienestar. Reservá tu turno online en minutos."
+        multiline
       />
+      {groups.map((g) => (
+        <fieldset key={g} className="card space-y-3 p-3">
+          <legend className="eyebrow px-1">{g}</legend>
+          {TEXTS.filter((d) => d.group === g).map((d) => (
+            <LimitedField
+              key={d.key}
+              label={d.label}
+              name={`t_${d.key}`}
+              max={d.max}
+              defaultValue={b.texts?.[d.key]}
+              placeholder={d.def(ctx)}
+            />
+          ))}
+        </fieldset>
+      ))}
       <h2 className="pt-2 font-semibold">Contacto</h2>
       <Field
         label="WhatsApp (con código de país)"

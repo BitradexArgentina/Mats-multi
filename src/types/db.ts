@@ -19,6 +19,8 @@ export type Brand = {
   theme?: "dark" | "light";
   welcome?: string;
   headline?: string;
+  /** Textos editables de la tienda (ver lib/texts.ts). */
+  texts?: Record<string, string>;
 };
 
 export type Contact = {

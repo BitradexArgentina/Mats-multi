@@ -24,7 +24,19 @@ export type CatalogItem = {
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export function Catalog({ slug, currency, items }: { slug: string; currency: string; items: CatalogItem[] }) {
+export function Catalog({
+  slug,
+  currency,
+  items,
+  eyebrow,
+  title,
+}: {
+  slug: string;
+  currency: string;
+  items: CatalogItem[];
+  eyebrow: string;
+  title: string;
+}) {
   const sp = useSearchParams();
   const q = norm(sp.get("q") ?? "");
   const router = useRouter();
@@ -56,8 +68,8 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
       )}
       <div className="flex items-end justify-between gap-3 pt-4">
         <div className="space-y-1.5">
-          <p className="eyebrow">{nServices ? "Reservá online" : "Tienda"}</p>
-          <h2 className="title-grad text-[34px] leading-none">{q ? `“${sp.get("q")}”` : nServices ? "Servicios" : "Productos"}</h2>
+          <p className="eyebrow">{eyebrow}</p>
+          <h2 className="title-grad text-[34px] leading-none">{q ? `“${sp.get("q")}”` : title}</h2>
         </div>
         <div className="pb-1">
           <span className="text-[13px] text-[var(--soft)]">
@@ -66,7 +78,9 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
         </div>
       </div>
 
-      {list.length === 0 && <p className="muted">No encontramos servicios con esa búsqueda.</p>}
+      {list.length === 0 && (
+        <p className="muted">{items.length === 0 ? "Pronto vas a ver acá todo lo que ofrecemos." : "No encontramos nada con esa búsqueda."}</p>
+      )}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {list.map((i, n) => (
           <ItemCard key={i.id} slug={slug} currency={currency} item={i} delay={Math.min(n, 8) * 50} />

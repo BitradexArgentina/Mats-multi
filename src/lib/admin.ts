@@ -28,5 +28,6 @@ export const color = (f: FormData, k: string) => {
 };
 export const url = (f: FormData, k: string) => {
   const v = txt(f, k, 1000);
-  return /^https:\/\//.test(v) ? v : undefined;
+  // https externos o las imágenes propias de Mats (/brand/…) que traen las tiendas nuevas.
+  return /^https:\/\//.test(v) || /^\/brand\/[\w.-]+$/.test(v) ? v : undefined;
 };

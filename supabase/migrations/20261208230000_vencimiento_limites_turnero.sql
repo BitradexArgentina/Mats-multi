@@ -166,7 +166,8 @@ declare lim int; n int;
 begin
   if not public.is_platform_admin() then raise exception 'NO_AUTORIZADO'; end if;
   update public.businesses
-     set brand = jsonb_build_object('logo', '/brand/mats-logo-white.png', 'cover', '/brand/mats-banner.webp', 'primary', '#d4aa55')
+     set brand = jsonb_build_object('logo', '/brand/mats-logo-white.png', 'cover', '/brand/mats-banner.webp', 'primary', '#d4aa55',
+                                    'welcome', 'Belleza y bienestar. Reservá tu turno online en minutos.')
                  || (select coalesce(jsonb_object_agg(e.k, e.v), '{}'::jsonb)
                        from jsonb_each(coalesce(brand, '{}'::jsonb)) e(k, v) where e.v <> '""'::jsonb)
    where id = p_business;

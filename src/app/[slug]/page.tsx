@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { PhotoWaves } from "@/components/service-art";
 import { IconArrow, IconAward, IconCal, IconCard, IconCart, IconLock, IconPin, IconWhatsApp } from "@/components/icons";
 import { getBusiness, listItems } from "@/lib/business";
+import { HEADLINE_MAX, WELCOME_MAX, storeText } from "@/lib/texts";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
   return (
@@ -23,11 +24,12 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   const services = items.filter((i) => i.kind === "service").length;
   const maps = c.maps || (c.address ? `https://www.google.com/maps/search/${encodeURIComponent(c.address)}` : null);
+  const t = (k: string) => storeText(biz, k, services > 0);
   const perks = [
-    services ? { i: <IconCal size={20} />, t: "Turnos online", s: "Rápido y fácil" } : { i: <IconCart size={20} />, t: "Comprá online", s: "Rápido y fácil" },
-    { i: <IconCard size={20} />, t: biz.payments.mp ? "Mercado Pago" : "Transferencia", s: biz.payments.mp && biz.payments.transfer ? "o transferencia" : "Pago seguro" },
-    { i: <IconAward size={20} />, t: "Atención profesional", s: "Personalizada" },
-    c.whatsapp ? { i: <IconWhatsApp size={20} />, t: "WhatsApp", s: "Te respondemos" } : { i: <IconLock size={20} />, t: "Compra segura", s: "Datos protegidos" },
+    { i: services ? <IconCal size={20} /> : <IconCart size={20} />, t: t("perk1_t"), s: t("perk1_s") },
+    { i: <IconCard size={20} />, t: t("perk2_t"), s: t("perk2_s") },
+    { i: <IconAward size={20} />, t: t("perk3_t"), s: t("perk3_s") },
+    { i: c.whatsapp ? <IconWhatsApp size={20} /> : <IconLock size={20} />, t: t("perk4_t"), s: t("perk4_s") },
   ];
 
   return (
@@ -40,17 +42,17 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       <section className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "!mt-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}>
         <div className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-3" : "mesh pt-10"}`}>
           {biz.brand.logo && !biz.brand.cover && <BrandLogo src={biz.brand.logo} alt="" className="h-16 max-w-[70%]" />}
-          <p className="eyebrow">{services ? "Turnos online" : "Tienda online"}</p>
-          <h1 className="title-grad text-[2.6rem] leading-[1.02]">{biz.brand.headline || biz.name}</h1>
-          {biz.brand.welcome && <p className="max-w-md text-[15px] leading-relaxed text-[var(--soft)]">{biz.brand.welcome}</p>}
+          <p className="eyebrow">{t("hero_eyebrow")}</p>
+          <h1 className="title-grad text-[2.6rem] leading-[1.02]">{(biz.brand.headline || biz.name).slice(0, HEADLINE_MAX)}</h1>
+          {biz.brand.welcome && <p className="max-w-md text-[15px] leading-relaxed text-[var(--soft)]">{biz.brand.welcome.slice(0, WELCOME_MAX)}</p>}
           <div className="flex gap-2.5 pt-1">
             {services > 0 && (
               <a href="#servicios" className="btn btn-primary flex-1 whitespace-nowrap !px-3">
-                <IconCal size={18} /> Reservar turno
+                <IconCal size={18} /> {t("btn_book")}
               </a>
             )}
             <a href="#servicios" className="btn btn-outline flex-1 !min-h-12 whitespace-nowrap !px-3">
-              Ver {services ? "servicios" : "productos"}
+              {t("btn_view")}
             </a>
           </div>
         </div>
@@ -58,8 +60,8 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       </section>
 
       <ul className="card grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4">
-        {perks.map((x) => (
-          <li key={x.t} className="flex items-center gap-2.5">
+        {perks.map((x, n) => (
+          <li key={n} className="flex items-center gap-2.5">
             <span className="icn h-9 w-9 shrink-0">{x.i}</span>
             <span className="min-w-0 leading-tight">
               <b className="block text-[13px] font-semibold">{x.t}</b>
@@ -73,6 +75,8 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         <Catalog
           slug={biz.slug}
           currency={biz.currency}
+          eyebrow={t("cat_eyebrow")}
+          title={t("cat_title")}
           items={items.map((i) => ({
             id: i.id,
             kind: i.kind,
@@ -95,7 +99,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
             <IconPin size={19} />
           </span>
           <span className="min-w-0 flex-1 leading-tight">
-            <b className="block text-[14px] font-semibold">Cómo llegar</b>
+            <b className="block text-[14px] font-semibold">{t("map_title")}</b>
             <span className="muted block truncate text-[12.5px]">{c.address || "Ver ubicación en el mapa"}</span>
           </span>
           <IconArrow size={18} className="brand shrink-0" />
@@ -106,11 +110,11 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           <PhotoWaves seed={`${biz.slug}cta`} className="absolute inset-x-0 bottom-0 h-20 w-full opacity-80" />
           <div className="relative flex items-center gap-3">
             <span className="min-w-0 flex-1">
-              <small className="eyebrow block">Agenda abierta</small>
-              <b className="font-display mt-1 block text-[24px] font-semibold leading-[1.1]">¿Lista para tu próximo turno?</b>
+              <small className="eyebrow block">{t("cta_eyebrow")}</small>
+              <b className="font-display mt-1 block text-[24px] font-semibold leading-[1.1]">{t("cta_title")}</b>
             </span>
             <a href="#servicios" className="btn btn-primary !min-h-11 !w-auto shrink-0 !px-4 !text-[13px]">
-              <IconCal size={16} /> Reservar
+              <IconCal size={16} /> {t("cta_btn")}
             </a>
           </div>
         </div>
