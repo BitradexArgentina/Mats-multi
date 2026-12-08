@@ -87,7 +87,7 @@ async function Catalogo({
         <h1 className="title-grad text-3xl">{it ? "Editar" : "Nuevo"} servicio o producto</h1>
         <label className="block space-y-1 text-sm">
           <span className="muted">Tipo</span>
-          <select name="kind" defaultValue={it?.kind ?? "service"} className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2.5">
+          <select name="kind" defaultValue={it?.kind ?? "service"} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5">
             <option value="service">Servicio con turno</option>
             <option value="product">Producto</option>
           </select>

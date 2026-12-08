@@ -14,7 +14,7 @@ export function CopyButton({ value, compact }: { value: string; compact?: boolea
         setOk(true);
         setTimeout(() => setOk(false), 1500);
       }}
-      className={`muted flex shrink-0 items-center gap-2 rounded-xl border border-[rgba(212,175,106,.22)] px-3 text-sm ${compact ? "py-1" : "py-1.5"}`}
+      className={`muted flex shrink-0 items-center gap-2 rounded-xl border border-[var(--hair)] px-3 text-sm ${compact ? "py-1" : "py-1.5"}`}
     >
       {ok ? <IconCheck size={18} /> : <IconCopy size={18} />} {ok ? "Copiado" : "Copiar"}
     </button>

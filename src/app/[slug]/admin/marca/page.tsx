@@ -62,7 +62,7 @@ async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params"
       </div>
       <label className="block space-y-1 text-sm">
         <span className="muted">Tema</span>
-        <select name="theme" defaultValue={b.theme ?? "dark"} className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2.5">
+        <select name="theme" defaultValue={b.theme ?? "dark"} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5">
           <option value="dark">Oscuro</option>
           <option value="light">Claro</option>
         </select>

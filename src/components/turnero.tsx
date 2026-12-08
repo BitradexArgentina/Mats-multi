@@ -155,7 +155,7 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
         </div>
       )}
       {chosen != null && current && (
-        <p className="flex items-center gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--pk)_55%,transparent)] bg-[color-mix(in_srgb,var(--pk)_9%,transparent)] px-2.5 py-1.5 text-[13px] text-[#efe6d2]">
+        <p className="flex items-center gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s2)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]">
           <IconCheck size={18} className="brand" />
           <span>
             <b>{longDay(current)}</b>
@@ -170,7 +170,7 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
         <span className="flex-1">{chosen == null ? "Elegí un horario" : "Reservar turno"}</span>
         <IconArrow />
       </button>
-      <button disabled={chosen == null} onClick={() => add(false)} className="btn !min-h-[38px] border border-[color-mix(in_srgb,var(--pk)_70%,transparent)] !font-sans !text-[15px]">
+      <button disabled={chosen == null} onClick={() => add(false)} className="btn !min-h-[38px] border border-[var(--hair)] !font-sans !text-[15px]">
         <IconCart size={20} /> Agregar al carrito
       </button>
       {waitlist}

@@ -18,7 +18,7 @@ export function Field({
         name={name}
         type={type}
         defaultValue={defaultValue ?? ""}
-        className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]"
+        className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]"
         {...rest}
       />
       {hint && <small className="block muted">{hint}</small>}
@@ -34,7 +34,7 @@ export function Area({ label, name, defaultValue }: { label: string; name: strin
         name={name}
         defaultValue={defaultValue ?? ""}
         rows={4}
-        className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]"
+        className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]"
       />
     </label>
   );

@@ -511,7 +511,7 @@ grant execute on function public.bk_set(uuid, text), public.order_approve(uuid),
 insert into public.businesses (slug, name, brand, contact, payments, booking)
 values (
   'demo', 'Studio Demo',
-  '{"primary": "#d4af6a", "accent": "#f5d0fe", "theme": "dark", "welcome": "Cejas, pestañas y uñas. Reservá tu turno online."}',
+  '{"primary": "#c9b48c", "accent": "#f5d0fe", "theme": "dark", "welcome": "Cejas, pestañas y uñas. Reservá tu turno online."}',
   '{"whatsapp": "5491100000000", "address": "Av. Siempreviva 742, CABA"}',
   '{"transfer": true, "mp": true, "titular": "Studio Demo", "banco": "Banco Demo", "alias": "studio.demo.mp", "cbu": "0000003100000000000000", "mplink": "https://mpago.la/demo"}',
   '{"step": 30, "dep": 30, "hold": 24, "lead": 2, "ahead": 21,

@@ -47,7 +47,7 @@ async function Cobros({ params }: Pick<PageProps<"/[slug]/admin/cobros">, "param
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <h1 className="title-grad text-3xl">Cobros</h1>
-      <h2 className="font-head font-semibold text-[var(--pk-l)]">Transferencia</h2>
+      <h2 className="eyebrow">Transferencia</h2>
       <Check label="Aceptar transferencias" name="transfer" defaultChecked={p.transfer !== false} />
       <Field label="Titular" name="titular" defaultValue={p.titular} />
       <Field label="Banco" name="banco" defaultValue={p.banco} />

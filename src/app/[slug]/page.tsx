@@ -29,48 +29,47 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   ];
 
   return (
-    <div className="space-y-4 pb-4">
-      <section className="-mx-4">
-        {biz.brand.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={biz.brand.cover} alt={biz.name} className="aspect-[8/3] w-full object-cover" />
-        ) : (
-          <div className="mesh grid aspect-[8/3] w-full place-items-center px-6 text-center">
-            {biz.brand.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={biz.brand.logo} alt={biz.name} className="max-h-24 object-contain" />
-            ) : (
-              <span className="title-grad text-[2.6rem] leading-none">{biz.name}</span>
-            )}
-          </div>
+    <div className="space-y-6 pb-6">
+      <section className="relative -mx-4 overflow-hidden border-b border-[var(--hair)]">
+        {biz.brand.cover && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={biz.brand.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="shade absolute inset-0" />
+          </>
         )}
-        <div className="-mt-1 flex gap-2.5 px-3.5 pt-3">
-          <a href="#servicios" className="btn btn-ghost !min-h-11 flex-1 !font-sans !text-base">
-            Ver {services ? "servicios" : "productos"}
-          </a>
-          {services > 0 && (
-            <a href="#servicios" className="btn btn-ghost !min-h-11 flex-1 !font-sans !text-base">
-              <IconCal size={18} /> Reservar turno
-            </a>
+        <div className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-40" : "mesh pt-10"}`}>
+          {biz.brand.logo && !biz.brand.cover && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={biz.brand.logo} alt="" className="h-14 object-contain" />
           )}
+          <p className="eyebrow">{services ? "Turnos online" : "Tienda online"}</p>
+          <h1 className="title-grad text-[2.6rem] leading-[1.02]">{biz.brand.headline || biz.name}</h1>
+          {biz.brand.welcome && <p className="max-w-md text-[15px] leading-relaxed text-[var(--soft)]">{biz.brand.welcome}</p>}
+          <div className="flex gap-2.5 pt-1">
+            {services > 0 && (
+              <a href="#servicios" className="btn btn-primary flex-1">
+                <IconCal size={18} /> Reservar turno
+              </a>
+            )}
+            <a href="#servicios" className="btn btn-outline flex-1 !min-h-12">
+              Ver {services ? "servicios" : "productos"}
+            </a>
+          </div>
         </div>
       </section>
 
-      <section className="-mx-4 space-y-3 bg-[linear-gradient(180deg,transparent,rgba(212,175,106,.06))] px-4 pb-5 pt-2 text-center">
-        <h1 className="font-head text-[27px] font-bold leading-tight">{biz.brand.headline || biz.name}</h1>
-        {biz.brand.welcome && <p className="text-[15px] leading-snug text-[#efe6d2]/85">{biz.brand.welcome}</p>}
-        <ul className="grid grid-cols-2 gap-2 text-left">
-          {perks.map((x) => (
-            <li key={x.t} className="card flex items-center gap-2 !rounded-[14px] px-2 py-1.5">
-              <span className="icn h-[34px] w-[34px] shrink-0">{x.i}</span>
-              <span className="min-w-0 leading-tight">
-                <b className="font-head block text-[13px] font-semibold">{x.t}</b>
-                <small className="text-[11px] text-[#efe6d2]">{x.s}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+        {perks.map((x) => (
+          <li key={x.t} className="flex items-center gap-2.5">
+            <span className="icn h-9 w-9 shrink-0">{x.i}</span>
+            <span className="min-w-0 leading-tight">
+              <b className="block text-[13px] font-semibold">{x.t}</b>
+              <small className="text-[11.5px] text-[var(--soft)]">{x.s}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
       <Suspense>
         <Catalog
           slug={biz.slug}
@@ -92,16 +91,16 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       </Suspense>
 
       {maps && (
-        <a href={maps} target="_blank" rel="noopener" className="card flex items-center gap-2 !rounded-[18px] px-3 py-2 text-sm">
+        <a href={maps} target="_blank" rel="noopener" className="card flex items-center gap-2.5 px-4 py-3 text-sm">
           <IconPin size={18} className="brand shrink-0" />
-          <b className="font-head font-semibold">Cómo llegar</b>
+          <b className="font-semibold">Cómo llegar</b>
           <span className="muted truncate">{c.address}</span>
         </a>
       )}
       {services > 0 && (
-        <div className="card flex items-center gap-2.5 !rounded-[18px] py-2 pl-3.5 pr-2.5">
-          <b className="font-display flex-1 text-[21px] leading-tight">¿Lista para tu próximo turno?</b>
-          <a href="#servicios" className="font-head flex h-[34px] items-center gap-1.5 rounded-full bg-[image:var(--gold-grad)] text-[#140f06] px-3 text-[12.5px] font-bold shadow-[0_7px_24px_color-mix(in_srgb,var(--pk)_44%,transparent)]">
+        <div className="card flex items-center gap-3 px-4 py-4">
+          <b className="font-display flex-1 text-[22px] font-semibold leading-tight">¿Lista para tu próximo turno?</b>
+          <a href="#servicios" className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--pk)] px-3.5 text-[13px] font-semibold text-[#0b0b0c]">
             <IconCal size={16} /> Reservar turno
           </a>
         </div>

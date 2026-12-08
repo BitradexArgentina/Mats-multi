@@ -21,7 +21,7 @@ export function CartView() {
           <IconCal size={28} />
         </span>
         <div>
-          <h1 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">Tus turnos</h1>
+          <h1 className="title-grad text-[30px] leading-tight">Tus turnos</h1>
           <p className="muted">Revisá los servicios y horarios elegidos.</p>
         </div>
       </div>

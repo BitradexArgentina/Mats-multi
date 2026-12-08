@@ -45,7 +45,7 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
   return (
     <section id="servicios" className="scroll-mt-16 space-y-3">
       {cats.length > 2 && (
-        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto bg-[#0b0a08] px-4 pb-2.5 pt-1">
+        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto border-b border-[var(--hair)] bg-[var(--bg)]/95 px-4 py-2.5 backdrop-blur">
           {cats.map((c) => (
             <button key={c} onClick={() => setCat(c)} className={`chip ${c === cat ? "on" : ""}`}>
               {c === "Todo" ? "Todas" : c}
@@ -53,18 +53,20 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
           ))}
         </nav>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 pt-3">
-        <h2 className="title-grad text-[36px] leading-none">{q ? `“${sp.get("q")}”` : nServices ? "Servicios" : "Productos"}</h2>
-        <div className="flex w-full items-center justify-between gap-2.5">
-          <span className="font-head flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pk)_50%,transparent)] bg-[color-mix(in_srgb,var(--pk)_12%,transparent)] px-3.5 py-1.5 text-[13.5px] font-semibold">
-            <i className="h-2 w-2 rounded-full bg-[var(--pk)] shadow-[0_0_8px_var(--pk)]" />
+      <div className="flex items-end justify-between gap-3 pt-4">
+        <div className="space-y-1.5">
+          <p className="eyebrow">{nServices ? "Reservá online" : "Tienda"}</p>
+          <h2 className="title-grad text-[34px] leading-none">{q ? `“${sp.get("q")}”` : nServices ? "Servicios" : "Productos"}</h2>
+        </div>
+        <div className="pb-1">
+          <span className="text-[13px] text-[var(--soft)]">
             {list.length} {nServices ? (list.length === 1 ? "servicio disponible" : "servicios disponibles") : list.length === 1 ? "producto" : "productos"}
           </span>
         </div>
       </div>
 
       {list.length === 0 && <p className="muted">No encontramos servicios con esa búsqueda.</p>}
-      <ul className="grid grid-cols-2 gap-2.5">
+      <ul className="grid grid-cols-2 gap-3">
         {list.map((i, n) => (
           <ItemCard key={i.id} slug={slug} currency={currency} item={i} delay={Math.min(n, 8) * 50} />
         ))}
@@ -105,10 +107,10 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
             </div>
           )}
         </div>
-        <div className="flex flex-1 flex-col gap-0.5 px-2.5 pb-2 pt-[7px]">
-          <h3 className="font-head line-clamp-2 text-[12.5px] font-bold leading-[1.18]">{item.name}</h3>
+        <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5">
+          <h3 className="font-head line-clamp-2 text-[12.5px] font-semibold leading-[1.25] tracking-[-.005em]">{item.name}</h3>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1.5 pt-1">
-            <b className="font-head text-[17px] font-bold text-[var(--pk-l)]">{formatPrice(item.price, currency)}</b>
+            <b className="font-head text-[17px] font-semibold tabular-nums text-[var(--pk)]">{formatPrice(item.price, currency)}</b>
             {item.duration && (
               <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--soft)]">
                 <IconClock size={15} /> {formatDuration(item.duration)}
@@ -117,18 +119,18 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
           </div>
           {off > 0 && (
             <div className="flex items-center justify-between gap-1.5">
-              <s className="text-[12.5px] text-[#efe6d2]/55">{formatPrice(item.oldPrice, currency)}</s>
-              <span className="flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--pk)_55%,transparent)] bg-[color-mix(in_srgb,var(--pk)_14%,transparent)] px-[7px] py-px text-[11px]">
-                <i className="not-italic text-[#efe6d2]/70">Ahorrás</i>
+              <s className="text-[12.5px] text-[var(--soft)]">{formatPrice(item.oldPrice, currency)}</s>
+              <span className="flex items-center gap-1 text-[11px] text-[var(--soft)]">
+                <i className="not-italic">Ahorrás</i>
                 <b>{formatPrice(item.oldPrice - item.price, currency)}</b>
               </span>
             </div>
           )}
           <button
             onClick={add}
-            className="mt-1.5 flex h-9 w-full items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pk)_62%,transparent)] bg-[linear-gradient(color-mix(in_srgb,var(--pk)_26%,transparent),color-mix(in_srgb,var(--pk)_9%,transparent))] text-[12.5px] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,.16),0_0_14px_color-mix(in_srgb,var(--pk)_20%,transparent)]"
+            className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--hair2)] text-[12.5px] font-medium text-[var(--ink)] transition hover:border-[var(--pk)]"
           >
-            <IconCart size={18} /> Agregar al carrito
+            <IconCart size={17} className="brand" /> Agregar al carrito
           </button>
         </div>
       </Link>

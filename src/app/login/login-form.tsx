@@ -31,7 +31,7 @@ export function LoginForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="tu@email.com"
-        className="rounded-xl border border-[var(--line)] bg-[#0b0a08] px-3 py-3 outline-none focus:border-[var(--pk)]"
+        className="rounded-xl border border-[var(--line)] bg-[var(--s1)] px-3 py-3 outline-none focus:border-[var(--pk)]"
       />
       <button disabled={state === "sending"} className="btn btn-primary">
         {state === "sending" ? "Enviando…" : "Recibir link de ingreso"}

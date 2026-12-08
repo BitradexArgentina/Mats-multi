@@ -63,7 +63,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
       className={`store flex min-h-full flex-1 justify-center px-4 pb-16 ${b.brand.theme === "light" ? "light" : ""}`}
       style={{ "--brand": brandColor(b.brand.primary) } as React.CSSProperties}
     >
-      <section className="w-full max-w-xl space-y-5 pt-4">
+      <section className="w-full max-w-xl space-y-4 pt-4">
         <div className="flex items-center justify-between">
           <Link href={`/${b.slug}`} aria-label="Volver a la tienda" className="muted text-sm">
             ←
@@ -81,36 +81,40 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           </span>
         </div>
 
-        <ol className="flex justify-between text-sm font-bold">
+        <ol className="flex justify-between text-[13px] font-medium">
           {["Tus datos", "Pago", "Confirmación"].map((l) => (
-            <li key={l} className="flex flex-1 flex-col items-center gap-2">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-[image:var(--gold-grad)] text-[#140f06] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]">
-                <IconCheck size={20} />
+            <li key={l} className="flex flex-1 flex-col items-center gap-1.5">
+              <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--pk)] text-[var(--pk)]">
+                <IconCheck size={18} />
               </span>
               {l}
             </li>
           ))}
         </ol>
 
-        <div className="space-y-3">
-          {!expired && (
-            <span className="badge inline-flex items-center gap-2 border border-[var(--ok)] text-[var(--ok)]">
-              <IconCheck size={16} /> Listo
+        <div className="space-y-2.5 pt-2">
+          <div className="flex items-center justify-between gap-3">
+            {!expired ? (
+              <span className="eyebrow inline-flex items-center gap-1.5">
+                <IconCheck size={14} /> Listo
+              </span>
+            ) : (
+              <span />
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--hair2)] px-2.5 py-1 text-[13px] font-medium tabular-nums">
+              <IconDoc size={15} className="brand" /> Reserva Nº {o.no}
             </span>
-          )}
-          <h1 className="font-display text-5xl">{title}</h1>
-          <p>{sub}</p>
-          <span className="badge inline-flex items-center gap-2 badge-gold !px-6 !py-2.5 text-lg">
-            <IconDoc size={20} /> Reserva Nº #{o.no}
-          </span>
+          </div>
+          <h1 className="title-grad whitespace-nowrap text-[clamp(1.9rem,9vw,2.6rem)] leading-tight">{title.replace("-", "\u2011")}</h1>
+          <p className="text-[15px] leading-relaxed text-[var(--soft)]">{sub}</p>
         </div>
 
-        <section className="card divide-y divide-[rgba(212,175,106,.16)]">
+        <section className="card divide-y divide-[var(--hair)]">
           {o.bookings.map((k) => {
             const w = whenShort(k.s, Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000), b.tz);
             return (
               <div key={k.s + k.service} className="flex items-center gap-3 px-4 py-2">
-                <span className="ibox h-10 w-10 shrink-0 !rounded-xl">
+                <span className="ibox h-10 w-10 shrink-0">
                   <IconCal size={20} />
                 </span>
                 <span className="min-w-0">
@@ -131,10 +135,10 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         </section>
 
         {!paid && !expired && o.pay === "transfer" && (
-          <section className="card divide-y divide-[rgba(212,175,106,.16)]">
-            <h2 className="flex items-center gap-3 px-4 py-2.5 text-xl font-extrabold">
-              <span className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--line)]">
-                <IconBank />
+          <section className="card divide-y divide-[var(--hair)]">
+            <h2 className="flex items-center gap-3 px-4 py-2.5 text-lg font-semibold">
+              <span className="ibox h-10 w-10">
+                <IconBank size={20} />
               </span>
               Datos para la transferencia
             </h2>
@@ -170,30 +174,30 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         {!paid && !expired && (
           <>
             <div className="card-soft flex items-center gap-4 px-4 py-2.5">
-              <IconCoins className="muted" />
+              <IconCoins className="brand" />
               <span className="leading-tight">
-                <small className="block">Importe a pagar</small>
-                <b className="block text-3xl leading-tight">{$(o.due)}</b>
+                <small className="muted block">Importe a pagar</small>
+                <b className="font-head block text-3xl font-semibold leading-tight tabular-nums">{$(o.due)}</b>
               </span>
             </div>
-            <p className="flex gap-2 text-sm">
+            <p className="flex gap-2 text-sm text-[var(--soft)]">
               <IconHourglass size={18} className="brand shrink-0" />
               <span>
                 Tenés <b>{b.hold} horas</b> para enviar el comprobante. Si no, el horario se libera para otra persona.
               </span>
             </p>
             <section className="card px-4 py-3">
-              <h2 className="mb-2 flex items-center gap-3 text-lg font-extrabold">
-                <IconDoc className="muted" /> ¿Qué sigue ahora?
+              <h2 className="mb-2 flex items-center gap-3 text-lg font-semibold">
+                <IconDoc className="brand" /> ¿Qué sigue ahora?
               </h2>
-              <ol className="relative space-y-2.5 before:absolute before:bottom-4 before:left-[13px] before:top-4 before:w-0.5 before:bg-[color-mix(in_srgb,var(--pk)_45%,transparent)]">
+              <ol className="relative space-y-2.5 before:absolute before:bottom-4 before:left-[13px] before:top-4 before:w-px before:bg-[var(--hair2)]">
                 {[
                   [<IconBank key="b" size={20} className="brand" />, o.pay === "mp" ? "Pagá con Mercado Pago el importe indicado." : "Hacé la transferencia por el importe indicado."],
                   [<IconWhatsApp key="w" size={20} />, "Enviá el comprobante por WhatsApp."],
-                  [<IconCheck key="c" size={20} className="text-[var(--ok)]" />, "Cuando se acredita, tu turno queda reservado."],
+                  [<IconCheck key="c" size={20} className="brand" />, "Cuando se acredita, tu turno queda reservado."],
                 ].map(([icon, text], i) => (
                   <li key={i} className="relative flex items-center gap-3">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[image:var(--gold-grad)] text-[#140f06] text-xs font-bold shadow-[0_0_10px_color-mix(in_srgb,var(--pk)_50%,transparent)]">
+                    <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--pk)] bg-[var(--s1)] text-xs font-semibold text-[var(--pk)]">
                       {i + 1}
                     </span>
                     <span className="shrink-0">{icon}</span>
@@ -225,7 +229,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
 
         {(more ?? []).length > 0 && (
           <section className="card space-y-2.5 px-4 py-3">
-            <h2 className="text-xl font-extrabold">Sumá algo más a tu reserva</h2>
+            <h2 className="font-display text-2xl">Sumá algo más a tu reserva</h2>
             <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
               {(more ?? []).map((i) => {
                 const img = (i.media as { url: string; type: string }[]).find((m) => m.type === "image")?.url;

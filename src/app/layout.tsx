@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Tienda, turnos y pagos para tu negocio, en un solo link.",
 };
 
-export const viewport: Viewport = { themeColor: "#050505" };
+export const viewport: Viewport = { themeColor: "#0b0b0c" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

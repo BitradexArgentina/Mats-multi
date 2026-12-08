@@ -51,7 +51,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
 
   return (
     <article className="space-y-3 pb-4 pt-3.5">
-      <div className="relative aspect-square w-full overflow-hidden rounded-[18px]">
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt="" className="h-full w-full object-cover" />
@@ -61,7 +61,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
           </div>
         )}
       </div>
-      <h1 className="font-head text-[25px] font-extrabold leading-[1.15] tracking-[-.01em]">{item.name}</h1>
+      <h1 className="title-grad text-[30px] leading-[1.1]">{item.name}</h1>
       {item.category && (
         <span className="tagc">
           <IconTag size={16} /> {item.category}
@@ -72,22 +72,22 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
           <IconClock size={16} /> Duración: {formatDuration(item.duration_min!)}
         </p>
       )}
-      {intro && <p className="whitespace-pre-line leading-snug text-[#efe6d2]">{intro}</p>}
+      {intro && <p className="whitespace-pre-line leading-snug text-[var(--ink)]">{intro}</p>}
 
-      <div className="card grid grid-cols-[1fr_auto] items-center gap-x-3.5 !rounded-2xl px-3.5 py-2.5">
+      <div className="card grid grid-cols-[1fr_auto] items-center gap-x-3.5 !rounded-xl px-3.5 py-2.5">
         <div className="space-y-1">
-          <b className="font-head block text-[28px] font-extrabold leading-none text-[var(--pk-l)]">{$(price)}</b>
+          <b className="font-head block text-[28px] font-semibold leading-none tabular-nums text-[var(--pk)]">{$(price)}</b>
           {item.old_price > price && (
             <div className="flex items-center gap-2">
-              <s className="text-[#efe6d2]/60">{$(Number(item.old_price))}</s>
-              <span className="badge-gold rounded-full px-2.5 py-0.5 text-[15px] font-extrabold">
+              <s className="text-[var(--ink)]">{$(Number(item.old_price))}</s>
+              <span className="badge-gold rounded-full px-2.5 py-0.5 text-[15px] font-semibold">
                 -{Math.round((1 - price / Number(item.old_price)) * 100)}%
               </span>
             </div>
           )}
-          {isService && pct > 0 && price > 0 && <small className="block text-[12.5px] text-[#efe6d2]">Reservás con {$(deposit(price, pct))} de seña</small>}
+          {isService && pct > 0 && price > 0 && <small className="block text-[12.5px] text-[var(--ink)]">Reservás con {$(deposit(price, pct))} de seña</small>}
         </div>
-        <ul className="space-y-1 border-l border-[rgba(212,175,106,.22)] pl-3.5 text-[12.5px]">
+        <ul className="space-y-1 border-l border-[var(--hair)] pl-3.5 text-[12.5px]">
           <li className="flex items-center gap-2">
             <IconAward size={16} className="brand" /> Atención profesional
           </li>
@@ -103,13 +103,13 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
       </div>
 
       {sections.map((s, i) => (
-        <details key={s.title} open={i === 0} className="card !rounded-2xl px-3.5 py-3">
+        <details key={s.title} open={i === 0} className="card !rounded-xl px-3.5 py-3">
           <summary className="font-head flex items-center gap-3 text-[15px] font-semibold">
             {sectionIcon(s.title)}
             <span className="flex-1">{s.title}</span>
             <IconChevron size={18} className="chev muted transition" />
           </summary>
-          <div className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-[#efe6d2]">{s.body}</div>
+          <div className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-[var(--ink)]">{s.body}</div>
         </details>
       ))}
 

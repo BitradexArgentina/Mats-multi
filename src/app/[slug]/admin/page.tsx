@@ -72,7 +72,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-head font-semibold text-[var(--pk-l)]">Pagos por aprobar ({pending.length})</h2>
+        <h2 className="eyebrow">Pagos por aprobar ({pending.length})</h2>
         {pending.length === 0 && <p className="text-sm muted">No hay pagos pendientes.</p>}
         {pending.map((o) => (
           <article key={o.id} className="space-y-2 card !rounded-xl p-4">
@@ -99,7 +99,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-head font-semibold text-[var(--pk-l)]">Próximos turnos</h2>
+        <h2 className="eyebrow">Próximos turnos</h2>
         {(bookings ?? []).length === 0 && <p className="text-sm muted">No hay turnos próximos.</p>}
         <ul className="space-y-2">
           {(bookings ?? []).map((b) => (
@@ -114,10 +114,10 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
               {b.status === "reservado" && (
                 <span className="flex gap-2">
                   <form action={setBooking.bind(null, slug, b.id, "completado")}>
-                    <button className="rounded-lg border border-[var(--line)] px-3 py-1 text-[var(--pk-l)]">Completado</button>
+                    <button className="rounded-lg border border-[var(--line)] px-3 py-1 text-[var(--ink)]">Completado</button>
                   </form>
                   <form action={setBooking.bind(null, slug, b.id, "cancelado")}>
-                    <button className="rounded-lg border border-[var(--line)] px-3 py-1 text-[var(--pk-l)]">Cancelar</button>
+                    <button className="rounded-lg border border-[var(--line)] px-3 py-1 text-[var(--ink)]">Cancelar</button>
                   </form>
                 </span>
               )}
@@ -127,7 +127,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-head font-semibold text-[var(--pk-l)]">Últimos pedidos</h2>
+        <h2 className="eyebrow">Últimos pedidos</h2>
         <ul className="space-y-1 text-sm">
           {rest.map((o) => (
             <li key={o.id} className="flex justify-between gap-2">

@@ -73,8 +73,8 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
                 <input type="checkbox" name={`on${k}`} defaultChecked={d.on} className="h-4 w-4" />
                 {label}
               </label>
-              <input type="time" name={`from${k}`} defaultValue={d.from} className="rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2" />
-              <input type="time" name={`to${k}`} defaultValue={d.to} className="rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2" />
+              <input type="time" name={`from${k}`} defaultValue={d.from} className="rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2" />
+              <input type="time" name={`to${k}`} defaultValue={d.to} className="rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2" />
             </div>
           );
         })}
@@ -95,7 +95,7 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
       />
       <label className="block space-y-1 text-sm">
         <span className="muted">Política de turnos (una regla por línea)</span>
-        <textarea name="policy" rows={4} defaultValue={biz.booking.policy ?? ""} className="w-full rounded-xl border border-[var(--line)] bg-[#0b0a08] text-[var(--ink)] p-2.5" />
+        <textarea name="policy" rows={4} defaultValue={biz.booking.policy ?? ""} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5" />
       </label>
       <Save />
     </form>

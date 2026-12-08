@@ -135,7 +135,7 @@ export function Checkout(props: Props) {
     );
 
   const summary = (
-    <section className="card space-y-2.5 !rounded-2xl px-3 py-2.5">
+    <section className="card space-y-2.5 !rounded-xl px-3 py-2.5">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">
           <IconCal className="muted" /> Resumen de tu reserva
@@ -149,7 +149,7 @@ export function Checkout(props: Props) {
           <LineItem key={l.k} line={l} n={n} tz={tz} label={lines.slice(0, n + 1).filter((x) => x.kind === "service").length} />
         ))}
       </ul>
-      <div className="flex items-center justify-between border-t border-[rgba(212,175,106,.22)] pt-3 text-sm">
+      <div className="flex items-center justify-between border-t border-[var(--hair)] pt-3 text-sm">
         <span className="flex items-center gap-2">
           <IconTag size={18} /> Total del servicio
         </span>
@@ -182,10 +182,10 @@ export function Checkout(props: Props) {
       {step === 1 && (
         <>
           <div>
-            <h1 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">Finalizar reserva</h1>
+            <h1 className="title-grad text-[30px] leading-tight">Finalizar reserva</h1>
             <p>Completá tus datos para reservar tu turno.</p>
           </div>
-          <section className="card space-y-2.5 !rounded-2xl px-3 py-2.5">
+          <section className="card space-y-2.5 !rounded-xl px-3 py-2.5">
             <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">
               <IconUser className="muted" /> Tus datos
             </h2>
@@ -203,7 +203,7 @@ export function Checkout(props: Props) {
             </label>
           </section>
           {address && (
-            <div className="flex items-center gap-3 rounded-[14px] bg-[color-mix(in_srgb,var(--pk)_15%,transparent)] px-3.5 py-3 text-[14.5px]">
+            <div className="flex items-center gap-3 rounded-xl bg-[var(--s2)] px-3.5 py-3 text-[14.5px]">
               <IconPin className="brand shrink-0" />
               <span>
                 <b>Dónde te atendemos</b>
@@ -225,14 +225,14 @@ export function Checkout(props: Props) {
           {canSena && (
             <>
               <div>
-                <h1 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">¿Cuánto querés pagar ahora?</h1>
+                <h1 className="title-grad text-[30px] leading-tight">¿Cuánto querés pagar ahora?</h1>
                 <p>Para guardar tu turno elegí una opción.</p>
               </div>
               <div className="space-y-3">
                 <AmountOption
                   on={mode === "sena"}
                   onClick={() => setMode("sena")}
-                  color="#d9dde3"
+                  color="#bfc3c9"
                   icon={<IconCoins />}
                   title={`Seña del ${depositPct}%`}
                   sub={`Asegurás tu turno. El resto (${$(total - due("sena"))}) lo abonás en el local.`}
@@ -258,7 +258,7 @@ export function Checkout(props: Props) {
           {effMode && (
             <>
               <div>
-                <h2 className="font-head text-[26px] font-bold leading-tight tracking-[-.01em]">Elegí tu medio de pago</h2>
+                <h2 className="title-grad text-[30px] leading-tight">Elegí tu medio de pago</h2>
                 <p>Seleccioná cómo vas a pagar {effMode === "sena" ? "la seña" : "el total"}.</p>
               </div>
               {mp && (
@@ -271,9 +271,9 @@ export function Checkout(props: Props) {
                     </span>
                   </div>
                   <p className="font-semibold">Pagá de forma rápida y segura.</p>
-                  <div className="flex flex-wrap gap-1.5 text-[11px] font-extrabold">
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
                     {["VISA", "Mastercard", "AMEX", "Naranja X", "Cabal", "Diners", "Dinero en cuenta"].map((b) => (
-                      <span key={b} className="rounded-md border border-[var(--line)] bg-[#0b0a08] px-2 py-1 text-[var(--ink)]">
+                      <span key={b} className="rounded-md border border-[var(--line)] bg-[var(--s1)] px-2 py-1 text-[var(--ink)]">
                         {b}
                       </span>
                     ))}
@@ -298,7 +298,7 @@ export function Checkout(props: Props) {
 
           {summary}
 
-          <section className="card space-y-2 !rounded-2xl px-3 py-2.5">
+          <section className="card space-y-2 !rounded-xl px-3 py-2.5">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">
                 <IconDoc className="muted" /> Política de turnos
@@ -340,15 +340,15 @@ function Stepper({ step }: { step: 1 | 2 }) {
         return (
           <li key={it.label} className="flex flex-1 flex-col items-center gap-2 text-sm">
             <div className="flex w-full items-center">
-              <span className={`h-0.5 flex-1 ${i ? (on || done ? "bg-[var(--pk)]" : "bg-[rgba(212,175,106,.18)]") : ""}`} />
+              <span className={`h-px flex-1 ${i ? (on || done ? "bg-[var(--pk)]" : "bg-[var(--hair2)]") : ""}`} />
               <span
-                className={`grid h-12 w-12 place-items-center rounded-full border ${on || done ? "border-transparent bg-[image:var(--gold-grad)] text-[#140f06] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]" : "border-[rgba(212,175,106,.22)] bg-white/5"}`}
+                className={`grid h-11 w-11 place-items-center rounded-full border ${done ? "border-[var(--pk)] bg-[var(--pk)] text-[#0b0b0c]" : on ? "border-[var(--pk)] bg-[var(--s1)] text-[var(--pk)]" : "border-[var(--hair2)] bg-[var(--s1)] text-[var(--soft)]"}`}
               >
                 {done ? <IconCheck size={20} /> : it.icon}
               </span>
-              <span className={`h-0.5 flex-1 ${i < 2 ? (done ? "bg-[var(--pk)]" : "bg-[rgba(212,175,106,.18)]") : ""}`} />
+              <span className={`h-px flex-1 ${i < 2 ? (done ? "bg-[var(--pk)]" : "bg-[var(--hair2)]") : ""}`} />
             </div>
-            <span className={on || done ? "font-bold" : "muted"}>{it.label}</span>
+            <span className={`text-[13px] ${on || done ? "font-semibold" : "muted"}`}>{it.label}</span>
           </li>
         );
       })}
@@ -358,8 +358,8 @@ function Stepper({ step }: { step: 1 | 2 }) {
 
 function Radio({ on, color }: { on: boolean; color: string }) {
   return (
-    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2" style={{ borderColor: on ? color : "rgba(255,255,255,.45)", background: on ? color : "transparent" }}>
-      {on && <IconCheck size={14} className="text-[#140f06]" />}
+    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border" style={{ borderColor: on ? color : "rgba(255,255,255,.25)" }}>
+      {on && <i className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />}
     </span>
   );
 }
@@ -379,30 +379,26 @@ function AmountOption(p: {
     <button
       onClick={p.onClick}
       aria-pressed={p.on}
-      className="relative flex w-full items-start gap-3 overflow-hidden rounded-[20px] px-3.5 py-3 text-left transition"
-      style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${p.color} ${p.on ? 22 : 9}%, #050505), #060505)`,
-        border: `${p.on ? 2 : 1}px solid color-mix(in srgb, ${p.color} ${p.on ? 100 : 45}%, transparent)`,
-        boxShadow: p.on ? `0 0 22px color-mix(in srgb, ${p.color} 40%, transparent)` : "none",
-      }}
+      className="relative flex w-full items-start gap-3 overflow-hidden rounded-xl border bg-[var(--s1)] px-4 py-3 text-left transition"
+      style={{ borderColor: p.on ? p.color : "var(--hair)", background: p.on ? "var(--s2)" : undefined }}
     >
-      <i className="absolute inset-y-0 left-0 w-1.5" style={{ background: p.color }} />
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${p.color} 24%, transparent)`, color: p.color }}>
+      <i className="absolute inset-y-3 left-0 w-[2px] rounded-full" style={{ background: p.color }} />
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--hair)]" style={{ color: p.color }}>
         {p.icon}
       </span>
       <span className="min-w-0 flex-1 space-y-1">
         <span className="flex items-start justify-between gap-2">
-          <b className="font-head text-lg leading-tight">{p.title}</b>
-          <b className="font-head text-xl leading-tight" style={{ color: p.color }}>
+          <b className="text-[17px] font-semibold leading-tight">{p.title}</b>
+          <b className="font-head text-[19px] font-semibold leading-tight tabular-nums" style={{ color: p.color }}>
             {p.amount}
           </b>
         </span>
-        <span className="muted block text-sm leading-snug">{p.sub}</span>
+        <span className="muted block text-[13.5px] leading-snug">{p.sub}</span>
         <span className="flex items-center gap-2.5 pt-0.5">
-          <span className="badge inline-flex shrink-0 items-center gap-1.5 !px-2 !py-0.5 text-[10.5px] tracking-wide" style={{ background: `color-mix(in srgb, ${p.color} 20%, transparent)`, color: p.color }}>
-            <i className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} /> {p.chip}
+          <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[.14em]" style={{ color: p.color }}>
+            {p.chip}
           </span>
-          <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(212,175,106,.12)]">
+          <span className="block h-[3px] flex-1 overflow-hidden rounded-full bg-[var(--s3)]">
             <i className="block h-full rounded-full" style={{ width: `${p.pct}%`, background: p.color }} />
           </span>
         </span>
