@@ -187,6 +187,8 @@ export type Database = {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       is_member: { Args: { p_business: string }; Returns: boolean };
       is_owner: { Args: { p_business: string }; Returns: boolean };
+      platform_owners: { Args: Record<string, never>; Returns: { business_id: string; email: string }[] };
+      platform_set_owner_password: { Args: { p_business: string; p_password: string }; Returns: undefined };
       platform_create_business: {
         Args: { p_slug: string; p_name: string; p_email: string; p_password: string; p_plan?: string };
         Returns: string;
