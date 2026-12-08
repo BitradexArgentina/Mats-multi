@@ -6,7 +6,7 @@ import { Field, Save } from "@/components/form";
 import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
-import { FEATURE_GROUPS, FEATURES, PLANS, daysLeft, hasFeature, isLive } from "@/lib/features";
+import { FEATURE_GROUPS, FEATURES, PLANS, planFeatures, daysLeft, hasFeature, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 
@@ -97,11 +97,17 @@ async function update(id: string, form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
   if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
-  const features = Object.fromEntries(
-    FEATURES.map((f) => [f.key, form.get(`f_${f.key}`) === "on"]),
-  );
+  const plan = form.get("plan") === "pro" ? "pro" : "free";
+  // Atajo: según el plan, prender todo, apagar todo, o lo que se tildó a mano.
+  const preset = String(form.get("preset") ?? "");
+  const features =
+    preset === "plan"
+      ? planFeatures(plan)
+      : Object.fromEntries(
+          FEATURES.map((f) => [f.key, preset === "all" ? true : preset === "none" ? false : form.get(`f_${f.key}`) === "on"]),
+        );
   const patch: Partial<Business> = {
-    plan: form.get("plan") === "pro" ? "pro" : "free",
+    plan,
     status: form.get("status") === "suspended" ? "suspended" : "active",
     features,
     max_items: intOrNull(form, "max_items"),
@@ -412,6 +418,20 @@ async function Master({
                       defaultValue={b.max_staff ?? 1}
                     />
                   </div>
+                  <label className="block space-y-1 text-sm">
+                    <span className="eyebrow">Funciones de esta tienda</span>
+                    <select
+                      name="preset"
+                      defaultValue=""
+                      className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]"
+                    >
+                      <option value="">Como las tildo abajo</option>
+                      <option value="plan">Todo según el plan elegido</option>
+                      <option value="all">Prender todo</option>
+                      <option value="none">Apagar todo</option>
+                    </select>
+                    <small className="muted block">Solo cambia esta tienda. Las demás no se tocan.</small>
+                  </label>
                   {FEATURE_GROUPS.map((g) => (
                     <fieldset key={g.key} className="grid gap-2 sm:grid-cols-2">
                       <legend className="eyebrow mb-2">{g.label}</legend>

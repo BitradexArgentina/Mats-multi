@@ -55,6 +55,12 @@ const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
   pro: FEATURES.map((f) => f.key),
 };
 
+/** Interruptores que trae un plan, uno por uno (para el botón "Según el plan"). */
+export function planFeatures(plan: string) {
+  const on = PLAN_DEFAULTS[plan] ?? [];
+  return Object.fromEntries(FEATURES.map((f) => [f.key, on.includes(f.key)])) as Record<FeatureKey, boolean>;
+}
+
 export function hasFeature(biz: Pick<Business, "plan" | "features">, key: FeatureKey) {
   const v = biz.features?.[key];
   return typeof v === "boolean" ? v : (PLAN_DEFAULTS[biz.plan] ?? []).includes(key);
