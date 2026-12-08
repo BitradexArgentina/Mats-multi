@@ -48,6 +48,7 @@ async function save(slug: string, form: FormData) {
     ahead: num(form, "ahead", 1, 120, 30),
     days,
     off: [...new Set(off)].sort(),
+    policy: txt(form, "policy", 1000),
   };
   const { error } = await supabase.from("businesses").update({ booking }).eq("id", biz.id);
   if (error) throw new Error(error.message);
@@ -92,6 +93,10 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
         placeholder="2026-12-25, 2027-01-01"
         hint="Fechas AAAA-MM-DD separadas por coma."
       />
+      <label className="block space-y-1 text-sm">
+        <span className="opacity-80">Política de turnos (una regla por línea)</span>
+        <textarea name="policy" rows={4} defaultValue={biz.booking.policy ?? ""} className="w-full rounded-lg border border-current/15 bg-transparent p-2.5" />
+      </label>
       <Save />
     </form>
   );

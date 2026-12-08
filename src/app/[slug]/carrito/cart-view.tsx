@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCart } from "@/components/cart";
+import { IconArrow, IconCal, IconStore, IconTrash } from "@/components/icons";
 import { formatPrice } from "@/lib/format";
 import { whenLabel } from "@/lib/slots";
 
@@ -14,54 +15,55 @@ export function CartView() {
   const total = lines.reduce((a, l) => a + l.price * l.q, 0);
 
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Tu carrito</h1>
-      {lines.length === 0 ? (
-        <div className="space-y-3">
-          <p className="opacity-70">Todavía no elegiste ningún servicio.</p>
-          <Link href={`/${slug}`} className="inline-block rounded-xl border border-current/20 px-4 py-2">
-            Ver servicios
-          </Link>
+    <section className="space-y-5 pt-4">
+      <div className="flex items-center gap-4">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl border border-[var(--line)]">
+          <IconCal size={30} />
+        </span>
+        <div>
+          <h1 className="text-3xl font-extrabold">Tus turnos</h1>
+          <p className="muted">Revisá los servicios y horarios elegidos.</p>
         </div>
+      </div>
+      {lines.length === 0 ? (
+        <>
+          <p className="card p-6 text-center">Todavía no elegiste ningún turno.</p>
+          <Link href={`/${slug}`} className="btn btn-outline">
+            <IconStore /> Ver servicios
+          </Link>
+        </>
       ) : (
         <>
           <ul className="space-y-3">
             {lines.map((l) => (
-              <li key={l.k} className="flex items-center gap-3 rounded-xl border border-current/10 p-3">
+              <li key={l.k} className="card flex items-center gap-3 p-3">
                 {l.image && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={l.image} alt="" className="h-14 w-14 rounded-lg object-cover" />
+                  <img src={l.image} alt="" className="h-16 w-16 rounded-xl object-cover" />
                 )}
-                <div className="flex-1">
-                  <b>{l.name}</b>
-                  <p className="text-sm opacity-70">
-                    {l.s ? whenLabel(l.s, l.duration ?? 60, tz) : `Cantidad: ${l.q}`}
-                  </p>
+                <div className="min-w-0 flex-1">
+                  <b className="block leading-tight">{l.name}</b>
+                  <span className="muted text-sm">{l.s ? whenLabel(l.s, l.duration ?? 60, tz) : `Cantidad: ${l.q}`}</span>
                 </div>
                 <b>{formatPrice(l.price * l.q)}</b>
-                <button onClick={() => remove(l.k)} className="text-sm opacity-60" aria-label={`Quitar ${l.name}`}>
-                  Quitar
+                <button onClick={() => remove(l.k)} className="muted p-1" aria-label={`Quitar ${l.name}`}>
+                  <IconTrash size={20} />
                 </button>
               </li>
             ))}
           </ul>
-          <div className="flex justify-between border-t border-current/10 pt-3 text-lg">
-            <span>Total</span>
-            <b>{formatPrice(total)}</b>
+          <div className="card-soft flex items-center justify-between px-5 py-4">
+            <b className="text-lg">Total</b>
+            <b className="text-3xl">{formatPrice(total)}</b>
           </div>
-          <Link
-            href={`/${slug}/checkout`}
-            className="block rounded-xl p-3 text-center font-semibold text-black"
-            style={{ background: "var(--brand)" }}
-          >
-            Continuar con la reserva
+          <Link href={`/${slug}/checkout`} className="btn btn-primary">
+            Continuar con la reserva <IconArrow />
           </Link>
-          <Link href={`/${slug}`} className="block rounded-xl border border-current/20 p-3 text-center">
-            Agregar otro servicio
+          <Link href={`/${slug}`} className="btn btn-outline">
+            <IconStore /> Agregar otro servicio
           </Link>
         </>
       )}
     </section>
   );
 }
-

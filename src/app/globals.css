@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #0d0814;
+  --foreground: #f4effa;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
+
+/* ===== Tienda (diseño tomado de Luciana Moyano Studio) ===== */
+.store {
+  --brand: #a855f7;
+  --bg: #0d0814;
+  --card: #170f22;
+  --card2: #1f1530;
+  --line: color-mix(in srgb, var(--brand) 38%, transparent);
+  --soft: #b9aecb;
+  --ok: #22c55e;
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 60%),
+    var(--bg);
+  color: #f4effa;
+}
+.store.light {
+  --bg: #faf7fd;
+  --card: #ffffff;
+  --card2: #f3ecfb;
+  --soft: #6b5d80;
+  color: #1d1428;
+}
+.font-display { font-family: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; }
+.card-soft { background: var(--card2); border: 1px solid color-mix(in srgb, var(--brand) 18%, transparent); border-radius: 18px; }
+.glow { box-shadow: 0 0 0 1px var(--line), 0 10px 40px -12px color-mix(in srgb, var(--brand) 55%, transparent); }
+
+.chip { border: 1px solid color-mix(in srgb, var(--brand) 30%, #ffffff10); border-radius: 999px; padding: .55rem 1.1rem; white-space: nowrap; font-weight: 600; }
+.chip.on { background: linear-gradient(180deg, #4b4552, #2e2934); border-color: transparent; }
+
+.btn { display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; border-radius: 999px; padding: .95rem 1.2rem; font-weight: 700; font-size: 1.05rem; transition: transform .1s, opacity .2s; }
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .45; }
+.btn-primary { background: linear-gradient(180deg, #5b5563, #37323d); color: #fff; box-shadow: inset 0 1px 0 #ffffff22; }
+.btn-brand { background: var(--brand); color: #fff; }
+.btn-outline { border: 1.5px solid var(--line); }
+.btn-dashed { border: 1.5px dashed var(--line); font-weight: 500; font-size: .95rem; }
+
+.field { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--line); border-radius: 16px; padding: .85rem 1rem; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.field input, .field textarea { background: transparent; outline: none; width: 100%; min-width: 0; }
+.field input::placeholder { color: var(--soft); }
+
+.badge { border-radius: 999px; padding: .25rem .7rem; font-size: .8rem; font-weight: 700; }
+.muted { color: var(--soft); }
+.brand { color: var(--brand); }
+
+.slot { border: 1.5px solid #ffffff2a; border-radius: 14px; padding: .65rem 0; font-weight: 700; text-align: center; }
+.slot.on { background: var(--brand); border-color: transparent; box-shadow: 0 0 18px -2px var(--brand); }
+.day { min-width: 4.1rem; border: 1.5px dashed #ffffff22; border-radius: 16px; padding: .5rem .2rem; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.day.free { border-style: solid; border-color: var(--line); }
+.day.on { background: var(--brand); border-color: transparent; box-shadow: 0 0 22px -4px var(--brand); }
+.day:disabled { opacity: .35; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .chev { transform: rotate(180deg); }

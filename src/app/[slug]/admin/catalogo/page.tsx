@@ -96,6 +96,9 @@ async function Catalogo({
         <Field label="Categoría" name="category" defaultValue={it?.category} placeholder="Pestañas, Cejas, Uñas…" />
         <Field label="Frase corta" name="short" defaultValue={it?.short} />
         <Area label="Descripción" name="descr" defaultValue={it?.descr} />
+        <p className="text-xs opacity-60">
+          Para secciones desplegables escribí una línea que empiece con ## y el título, por ejemplo “## Qué incluye”, “## Antes del turno”, “## Cuidados después”.
+        </p>
         <Field label="Foto (URL https)" name="image" defaultValue={it?.media[0]?.url} hint="Subida de fotos: próximamente." />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Precio" name="price" type="number" defaultValue={it?.price} min={0} required />

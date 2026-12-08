@@ -6,16 +6,18 @@ import { createClient } from "@/lib/supabase/client";
 import { dayParts, freeSlots, hm, longDay, visibleDays, zonedMs, type Busy } from "@/lib/slots";
 import type { BookingConfig } from "@/types/db";
 import { useCart } from "./cart";
+import { IconArrow, IconCal, IconCart, IconCheck } from "./icons";
 
 type Props = {
   slug: string;
+  whatsapp?: string;
   tz: string;
   config: BookingConfig;
   item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string };
 };
 
 /** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
-export function Turnero({ slug, tz, config, item }: Props) {
+export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
   const router = useRouter();
   const cart = useCart();
   const [busy, setBusy] = useState<Busy[] | null>(null);
@@ -78,9 +80,25 @@ export function Turnero({ slug, tz, config, item }: Props) {
     router.push(`/${slug}/${goCheckout ? "checkout" : "carrito"}`);
   }
 
+  const waitlist = whatsapp ? (
+    <a
+      className="btn btn-dashed"
+      target="_blank"
+      rel="noopener"
+      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola! Quiero anotarme en la lista de espera para ${item.name}.`)}`}
+    >
+      ⏳ ¿No encontrás horario? Anotate en la lista de espera
+    </a>
+  ) : null;
+
   if (!busy) return <Box>Buscando horarios disponibles…</Box>;
   if (!days.some((d) => d.n))
-    return <Box>No hay horarios libres en los próximos días. Escribinos por WhatsApp y te avisamos cuando se libere uno.</Box>;
+    return (
+      <>
+        <Box>No hay horarios libres en los próximos días.</Box>
+        {waitlist}
+      </>
+    );
 
   const am = slots.filter((m) => m < 13 * 60);
   const pm = slots.filter((m) => m >= 13 * 60);
@@ -91,17 +109,18 @@ export function Turnero({ slug, tz, config, item }: Props) {
         setSlot(m);
         setMsg(null);
       }}
-      className={`rounded-lg border px-3 py-2 text-sm ${m === chosen ? "border-transparent font-semibold text-black" : "border-current/15"}`}
-      style={m === chosen ? { background: "var(--brand)" } : undefined}
+      className={`slot ${m === chosen ? "on" : ""}`}
     >
       {hm(m)}
     </button>
   );
 
   return (
-    <section id="turnero" className="space-y-4 rounded-2xl border border-current/10 p-4">
-      <h2 className="font-semibold">Elegí día y horario</h2>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+    <section id="turnero" className="card glow scroll-mt-20 space-y-4 p-4 sm:p-5">
+      <h2 className="flex items-center gap-3 text-lg font-extrabold">
+        <IconCal /> Elegí día y horario
+      </h2>
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         {days.map((d) => {
           const p = dayParts(d.k);
           const on = d.k === current;
@@ -113,56 +132,54 @@ export function Turnero({ slug, tz, config, item }: Props) {
                 setDay(d.k);
                 setSlot(null);
               }}
-              className={`flex min-w-14 flex-col items-center rounded-xl border px-2 py-2 text-xs disabled:opacity-30 ${on ? "border-transparent text-black" : "border-current/15"}`}
-              style={on ? { background: "var(--brand)" } : undefined}
+              className={`day ${d.n ? "free" : ""} ${on ? "on" : ""}`}
             >
-              <span>{p.dow}</span>
-              <b className="text-lg">{p.day}</b>
-              <span>{p.month}</span>
+              <span className="text-xs uppercase">{p.dow}</span>
+              <b className="text-2xl">{p.day}</b>
+              <span className="text-xs uppercase">{p.month}</span>
             </button>
           );
         })}
       </div>
-      {current && <p className="text-sm font-medium">{longDay(current)}</p>}
+      {current && <p className="text-lg font-extrabold">{longDay(current)}</p>}
       {am.length > 0 && (
         <div className="space-y-2">
-          <small className="opacity-60">Mañana</small>
-          <div className="flex flex-wrap gap-2">{am.map(btn)}</div>
+          <small className="muted uppercase tracking-wide">Mañana</small>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">{am.map(btn)}</div>
         </div>
       )}
       {pm.length > 0 && (
         <div className="space-y-2">
-          <small className="opacity-60">Tarde</small>
-          <div className="flex flex-wrap gap-2">{pm.map(btn)}</div>
+          <small className="muted uppercase tracking-wide">Tarde</small>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">{pm.map(btn)}</div>
         </div>
       )}
       {chosen != null && current && (
-        <p className="rounded-lg bg-current/5 p-3 text-sm">
-          <b>{longDay(current)}</b>
-          <br />
-          {hm(chosen)} a {hm(chosen + item.duration)} h
+        <p className="flex items-center gap-4 rounded-2xl border border-[color-mix(in_srgb,var(--ok)_45%,transparent)] bg-[color-mix(in_srgb,var(--ok)_10%,transparent)] p-4">
+          <IconCheck className="text-[var(--ok)]" />
+          <span>
+            <b>{longDay(current)}</b>
+            <br />
+            {hm(chosen)} a {hm(chosen + item.duration)} h
+          </span>
         </p>
       )}
       {msg && <p className="text-sm text-red-400">{msg}</p>}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <button
-          disabled={chosen == null}
-          onClick={() => add(true)}
-          className="rounded-xl p-3 font-semibold text-black disabled:opacity-40"
-          style={{ background: "var(--brand)" }}
-        >
-          {chosen == null ? "Elegí un horario" : "Reservar turno"}
-        </button>
-        <button disabled={chosen == null} onClick={() => add(false)} className="rounded-xl border border-current/20 p-3 disabled:opacity-40">
-          Agregar al carrito
-        </button>
-      </div>
+      <button disabled={chosen == null} onClick={() => add(true)} className="btn btn-primary">
+        <IconCal />
+        <span className="flex-1">{chosen == null ? "Elegí un horario" : "Reservar turno"}</span>
+        <IconArrow />
+      </button>
+      <button disabled={chosen == null} onClick={() => add(false)} className="btn btn-outline">
+        <IconCart /> Agregar al carrito
+      </button>
+      {waitlist}
     </section>
   );
 }
 
 function Box({ children }: { children: React.ReactNode }) {
-  return <section className="rounded-2xl border border-current/10 p-4 text-sm opacity-80">{children}</section>;
+  return <section className="card p-4 text-sm muted">{children}</section>;
 }
 
 /** Botón para productos (sin turno). */
@@ -181,10 +198,9 @@ export function AddProduct({
         cart.add({ ...item, kind: "product", duration: null, depositPct: null });
         router.push(`/${slug}/carrito`);
       }}
-      className="w-full rounded-xl p-3 font-semibold text-black"
-      style={{ background: "var(--brand)" }}
+      className="btn btn-primary"
     >
-      Agregar al carrito
+      <IconCart /> Agregar al carrito
     </button>
   );
 }
