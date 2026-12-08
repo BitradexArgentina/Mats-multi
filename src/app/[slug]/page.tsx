@@ -18,7 +18,33 @@ async function Catalog({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   return (
     <section className="space-y-6">
+      {biz.brand.cover && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={biz.brand.cover} alt="" className="aspect-[3/1] w-full rounded-2xl object-cover" />
+      )}
       {biz.brand.welcome && <p className="opacity-80">{biz.brand.welcome}</p>}
+      <div className="flex flex-wrap gap-2 text-sm">
+        {biz.contact.whatsapp && (
+          <a href={`https://wa.me/${biz.contact.whatsapp}`} target="_blank" rel="noopener" className="rounded-full border border-current/15 px-3 py-1.5">
+            WhatsApp
+          </a>
+        )}
+        {biz.contact.instagram && (
+          <a href={`https://instagram.com/${biz.contact.instagram}`} target="_blank" rel="noopener" className="rounded-full border border-current/15 px-3 py-1.5">
+            Instagram
+          </a>
+        )}
+        {(biz.contact.maps || biz.contact.address) && (
+          <a
+            href={biz.contact.maps ?? `https://www.google.com/maps/search/${encodeURIComponent(biz.contact.address ?? "")}`}
+            target="_blank"
+            rel="noopener"
+            className="rounded-full border border-current/15 px-3 py-1.5"
+          >
+            Ubicación
+          </a>
+        )}
+      </div>
       {items.length === 0 && <p className="text-sm opacity-60">Todavía no hay servicios cargados.</p>}
       <ul className="grid gap-4 sm:grid-cols-2">
         {items.map((it) => (
