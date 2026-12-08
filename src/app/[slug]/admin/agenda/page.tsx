@@ -8,6 +8,8 @@ import type { Booking, BookingConfig, Business, DaySchedule, Staff } from "@/typ
 import { BlockForm } from "../block-form";
 import { BookingList } from "../booking-card";
 import { bookingViews } from "../turnos-data";
+import { hasFeature } from "@/lib/features";
+import { Caja, Semana, Stats } from "./extra";
 
 export const metadata = { title: "Turnos" };
 
@@ -32,9 +34,11 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 }
 
 const SECTIONS = [
-  ["agenda", "📅 Agenda"],
-  ["resumen", "📊 Resumen"],
-  ["config", "⚙️ Configuración"],
+  ["agenda", "📅 Agenda", null],
+  ["semana", "🗓️ Semana", "semana"],
+  ["caja", "💵 Caja del día", "cobros"],
+  ["resumen", "📊 Estadísticas", null],
+  ["config", "⚙️ Configuración", null],
 ] as const;
 
 async function Turnos({
@@ -114,7 +118,7 @@ async function Turnos({
       <div className="card space-y-3 p-4">
         <p className="eyebrow">Secciones de turnos</p>
         <div className="grid grid-cols-3 gap-2">
-          {SECTIONS.map(([k, label]) => (
+          {SECTIONS.filter(([, , f]) => !f || hasFeature(biz, f)).map(([k, label]) => (
             <Link
               key={k}
               href={`/${slug}/admin/agenda?s=${k}`}
@@ -134,8 +138,16 @@ async function Turnos({
         ) : (
           <NoAccess owner />
         )
+      ) : s === "semana" && hasFeature(biz, "semana") ? (
+        <Semana slug={slug} biz={biz} supabase={supabase} w={Number(sp.w) || 0} now={now} />
+      ) : s === "caja" && hasFeature(biz, "cobros") ? (
+        <Caja slug={slug} biz={biz} supabase={supabase} d={typeof sp.d === "string" ? sp.d : ""} now={now} />
       ) : s === "resumen" ? (
-        <Resumen biz={biz} all={all} />
+        hasFeature(biz, "stats") ? (
+          <Stats slug={slug} biz={biz} supabase={supabase} p={Number(sp.p) || 30} now={now} />
+        ) : (
+          <Resumen biz={biz} all={all} />
+        )
       ) : (
         <>
           <div className="card space-y-3 p-4">

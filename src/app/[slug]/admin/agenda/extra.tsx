@@ -1,0 +1,290 @@
+// Agenda semanal, caja del día y estadísticas (cada una con su interruptor por tienda).
+import Link from "next/link";
+import { formatPrice } from "@/lib/format";
+import { dayKey, dayParts, longDay, whenShort, zonedMs } from "@/lib/slots";
+import type { createClient } from "@/lib/supabase/server";
+import type { Booking, Business, Order, Staff } from "@/types/db";
+
+type Sb = Awaited<ReturnType<typeof createClient>>;
+
+const DOT: Record<string, string> = {
+  reservado: "border-l-emerald-400",
+  pendiente: "border-l-amber-400",
+  completado: "border-l-sky-400",
+  bloqueado: "border-l-zinc-400",
+};
+const PAY: Record<string, string> = { transfer: "Transferencia", mp: "Mercado Pago", vip: "VIP", local: "En el local" };
+const shiftKey = (key: string, days: number, tz: string) => dayKey(zonedMs(key, 12 * 60, tz) + days * 864e5, tz);
+const navBtn = "rounded-full border border-[var(--gold-line)] px-3.5 py-1.5 text-[13px] font-semibold";
+
+/** Semana: de lunes a domingo, con los turnos de cada día. */
+export async function Semana({ slug, biz, supabase, w, now }: { slug: string; biz: Business; supabase: Sb; w: number; now: number }) {
+  const today = dayKey(now, biz.tz);
+  const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = lunes
+  const monday = shiftKey(today, -dow + w * 7, biz.tz);
+  const days = Array.from({ length: 7 }, (_, i) => shiftKey(monday, i, biz.tz));
+  const from = new Date(zonedMs(days[0], 0, biz.tz)).toISOString();
+  const to = new Date(zonedMs(days[6], 24 * 60, biz.tz)).toISOString();
+  const { data } = await supabase
+    .from("bookings")
+    .select("*")
+    .eq("business_id", biz.id)
+    .gte("starts_at", from)
+    .lt("starts_at", to)
+    .in("status", ["pendiente", "reservado", "completado", "bloqueado"])
+    .order("starts_at");
+  const all = (data ?? []) as Booking[];
+  const href = (n: number) => `/${slug}/admin/agenda?s=semana&w=${n}`;
+  const p0 = dayParts(days[0]);
+  const p6 = dayParts(days[6]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <Link href={href(w - 1)} className={navBtn}>
+          ← Anterior
+        </Link>
+        <b className="text-center text-sm">
+          {p0.day} {p0.month} – {p6.day} {p6.month}
+        </b>
+        <Link href={href(w + 1)} className={navBtn}>
+          Siguiente →
+        </Link>
+      </div>
+      {w !== 0 && (
+        <Link href={href(0)} className="muted block text-center text-xs underline">
+          Volver a esta semana
+        </Link>
+      )}
+      <div className="grid gap-2 md:grid-cols-7">
+        {days.map((k) => {
+          const list = all.filter((b) => dayKey(Date.parse(b.starts_at), biz.tz) === k);
+          const p = dayParts(k);
+          return (
+            <section key={k} className={`card !rounded-xl p-2.5 ${k === today ? "ring-1 ring-[var(--pk)]" : ""}`}>
+              <h3 className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px]">
+                <b className="uppercase tracking-wide">
+                  {p.dow} {p.day}
+                </b>
+                <span className="muted text-[11px]">{list.filter((b) => b.status !== "bloqueado").length} turnos</span>
+              </h3>
+              {list.length === 0 && <p className="muted text-[12px]">Libre</p>}
+              <div className="space-y-1">
+                {list.map((b) => {
+                  const t = whenShort(b.starts_at, Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000), biz.tz).time;
+                  return (
+                    <div key={b.id} className={`rounded-md border-l-[3px] bg-[var(--s2)] px-2 py-1 text-[12px] leading-tight ${DOT[b.status] ?? ""}`}>
+                      <b className="tabular-nums">{t.split(" a ")[0]}</b>{" "}
+                      <span className={b.noshow ? "text-red-300 line-through" : ""}>
+                        {b.status === "bloqueado" ? b.note || "Bloqueado" : b.customer.n || "Cliente"}
+                      </span>
+                      {b.status !== "bloqueado" && <span className="muted block truncate">{b.service}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <p className="muted flex flex-wrap gap-3 text-[11px]">
+        <span>🟢 Reservado</span>
+        <span>🟡 Por confirmar</span>
+        <span>🔵 Atendido</span>
+        <span>⚪ Bloqueado</span>
+      </p>
+    </div>
+  );
+}
+
+/** Caja del día: lo atendido y cobrado, separado por medio de pago. */
+export async function Caja({ slug, biz, supabase, d, now }: { slug: string; biz: Business; supabase: Sb; d: string; now: number }) {
+  const today = dayKey(now, biz.tz);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today;
+  const from = new Date(zonedMs(day, 0, biz.tz)).toISOString();
+  const to = new Date(zonedMs(day, 24 * 60, biz.tz)).toISOString();
+  const { data } = await supabase
+    .from("bookings")
+    .select("*")
+    .eq("business_id", biz.id)
+    .gte("starts_at", from)
+    .lt("starts_at", to)
+    .in("status", ["reservado", "completado"])
+    .order("starts_at");
+  const list = ((data ?? []) as Booking[]).filter((b) => !b.noshow);
+  const ids = [...new Set(list.map((b) => b.order_id).filter(Boolean))] as string[];
+  const { data: od } = ids.length ? await supabase.from("orders").select("*").in("id", ids) : { data: [] };
+  const orderOf = new Map(((od ?? []) as Order[]).map((o) => [o.id, o]));
+  const $ = (n: number) => formatPrice(Number(n), biz.currency);
+
+  const rows = list.map((b) => {
+    const o = b.order_id ? orderOf.get(b.order_id) : undefined;
+    const paidOnline = o?.pay_status === "pagado" ? Number(b.due) : 0;
+    return { b, medium: o?.pay ?? "local", online: paidOnline, rest: Math.max(0, Number(b.price) - paidOnline), done: b.status === "completado" };
+  });
+  const byMedium = new Map<string, number>();
+  for (const r of rows) {
+    if (r.online) byMedium.set(r.medium, (byMedium.get(r.medium) ?? 0) + r.online);
+    if (r.done && r.rest) byMedium.set("local", (byMedium.get("local") ?? 0) + r.rest);
+  }
+  const cobrado = [...byMedium.values()].reduce((a, n) => a + n, 0);
+  const pendiente = rows.filter((r) => !r.done).reduce((a, r) => a + r.rest, 0);
+  const href = (k: string) => `/${slug}/admin/agenda?s=caja&d=${k}`;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <Link href={href(shiftKey(day, -1, biz.tz))} className={navBtn}>
+          ← Día anterior
+        </Link>
+        <b className="text-center text-sm">{day === today ? "Hoy" : longDay(day)}</b>
+        <Link href={href(shiftKey(day, 1, biz.tz))} className={navBtn}>
+          Siguiente →
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="card !rounded-xl border-emerald-400/40 px-2 py-3 text-center">
+          <b className="block text-[22px] leading-tight text-emerald-200">{$(cobrado)}</b>
+          <span className="muted text-[11.5px]">Cobrado</span>
+        </div>
+        <div className="card !rounded-xl border-amber-400/40 px-2 py-3 text-center">
+          <b className="block text-[22px] leading-tight text-amber-300">{$(pendiente)}</b>
+          <span className="muted text-[11.5px]">Falta cobrar</span>
+        </div>
+      </div>
+      <div className="card space-y-1.5 p-4">
+        <p className="eyebrow">Por medio de pago</p>
+        {byMedium.size === 0 && <p className="muted text-sm">Todavía no hay cobros este día.</p>}
+        {[...byMedium.entries()].map(([k, n]) => (
+          <div key={k} className="flex justify-between gap-3 text-sm">
+            <span>{PAY[k] ?? k}</span>
+            <b>{$(n)}</b>
+          </div>
+        ))}
+      </div>
+      <div className="card divide-y divide-[var(--hair)]">
+        {rows.length === 0 && <p className="muted p-4 text-sm">No hay turnos este día.</p>}
+        {rows.map(({ b, done, rest, medium }) => (
+          <div key={b.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+            <span className="min-w-0">
+              <b className="block truncate">
+                {whenShort(b.starts_at, 0, biz.tz).time.split(" a ")[0]} · {b.customer.n || "Cliente"}
+              </b>
+              <span className="muted block truncate text-[12.5px]">
+                {b.service} · {PAY[medium] ?? medium}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              <b>{$(b.price)}</b>
+              <br />
+              <small className={done ? "text-emerald-300" : "text-amber-300"}>{done ? "✓ Cobrado" : `Resta ${$(rest)}`}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Estadísticas completas por período. */
+export async function Stats({ slug, biz, supabase, p, now }: { slug: string; biz: Business; supabase: Sb; p: number; now: number }) {
+  const period = [7, 30, 90, 365].includes(p) ? p : 30;
+  const since = new Date(now - period * 864e5).toISOString();
+  const [{ data }, { data: staffRows }, { data: before }] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select("*")
+      .eq("business_id", biz.id)
+      .gte("starts_at", since)
+      .lte("starts_at", new Date(now).toISOString())
+      .neq("status", "bloqueado")
+      .limit(5000),
+    supabase.from("staff").select("*").eq("business_id", biz.id),
+    supabase.from("bookings").select("customer").eq("business_id", biz.id).lt("starts_at", since).neq("status", "bloqueado").limit(5000),
+  ]);
+  const all = (data ?? []) as Booking[];
+  const staffOf = new Map(((staffRows ?? []) as Staff[]).map((x) => [x.id, x.name]));
+  const key = (b: { customer: Booking["customer"] }) => (b.customer?.te ?? "").replace(/\D/g, "").slice(-10);
+  const done = all.filter((b) => (b.status === "completado" || b.status === "reservado") && !b.noshow);
+  const total = done.reduce((a, b) => a + Number(b.price), 0);
+  const cancel = all.filter((b) => b.status === "cancelado").length;
+  const noshow = all.filter((b) => b.noshow).length;
+  const old = new Set(((before ?? []) as Pick<Booking, "customer">[]).map(key));
+  const clients = new Set(done.map(key).filter(Boolean));
+  const nuevas = [...clients].filter((k) => !old.has(k)).length;
+  const $ = (n: number) => formatPrice(Number(n), biz.currency);
+  const pct = (n: number) => (all.length ? `${Math.round((n / all.length) * 100)}%` : "0%");
+
+  const count = (f: (b: Booking) => string, money = false) => {
+    const m = new Map<string, number>();
+    done.forEach((b) => m.set(f(b), (m.get(f(b)) ?? 0) + (money ? Number(b.price) : 1)));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const byDow = DOW.map((l, i) => [l, done.filter((b) => new Date(zonedMs(dayKey(Date.parse(b.starts_at), biz.tz), 12 * 60, biz.tz)).getUTCDay() === i).length] as [string, number]);
+  const byHour = count((b) => `${whenShort(b.starts_at, 0, biz.tz).time.slice(0, 2)} h`).sort((a, b) => a[0].localeCompare(b[0]));
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-4 gap-1.5">
+        {[7, 30, 90, 365].map((n) => (
+          <Link
+            key={n}
+            href={`/${slug}/admin/agenda?s=resumen&p=${n}`}
+            className={`rounded-xl border px-1 py-2 text-center text-[12.5px] font-semibold ${
+              n === period ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--gold-line)]"
+            }`}
+          >
+            {n === 365 ? "1 año" : `${n} días`}
+          </Link>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Kpi n={$(total)} l="Facturado" tone="text-[var(--pk)]" />
+        <Kpi n={String(done.length)} l="Turnos atendidos" />
+        <Kpi n={$(done.length ? total / done.length : 0)} l="Ticket promedio" />
+        <Kpi n={`${clients.size}`} l={`Clientas (${nuevas} nuevas)`} />
+        <Kpi n={pct(cancel)} l={`Cancelados (${cancel})`} tone="text-red-300" />
+        <Kpi n={pct(noshow)} l={`No vino (${noshow})`} tone="text-red-300" />
+        <Kpi n={`${clients.size ? Math.round(((clients.size - nuevas) / clients.size) * 100) : 0}%`} l="Clientas que vuelven" tone="text-emerald-300" />
+        <Kpi n={$(period ? total / period : 0)} l="Promedio por día" />
+      </div>
+      <Bars title="Servicios más pedidos" rows={count((b) => b.service).slice(0, 8)} />
+      <Bars title="Lo que más factura" rows={count((b) => b.service, true).slice(0, 8)} fmt={$} />
+      <Bars title="Días con más turnos" rows={byDow} />
+      <Bars title="Horarios más pedidos" rows={byHour} />
+      {staffOf.size > 0 && <Bars title="Por profesional" rows={count((b) => (b.staff_id ? (staffOf.get(b.staff_id) ?? "—") : "Agenda general"), true)} fmt={$} />}
+    </div>
+  );
+}
+
+function Kpi({ n, l, tone = "" }: { n: string; l: string; tone?: string }) {
+  return (
+    <div className="card !rounded-xl px-2 py-3 text-center">
+      <b className={`block text-[19px] leading-tight ${tone}`}>{n}</b>
+      <span className="muted text-[11.5px] leading-tight">{l}</span>
+    </div>
+  );
+}
+
+function Bars({ title, rows, fmt }: { title: string; rows: [string, number][]; fmt?: (n: number) => string }) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  return (
+    <div className="card space-y-2 p-4">
+      <p className="eyebrow">{title}</p>
+      {rows.every((r) => !r[1]) && <p className="muted text-sm">Todavía no hay datos en este período.</p>}
+      {rows.some((r) => r[1]) &&
+        rows.map(([label, n]) => (
+          <div key={label} className="space-y-0.5 text-[13px]">
+            <div className="flex justify-between gap-3">
+              <span className="truncate">{label}</span>
+              <b>{fmt ? fmt(n) : n}</b>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--s2)]">
+              <div className="h-full rounded-full bg-[var(--metal)]" style={{ width: `${(n / max) * 100}%` }} />
+            </div>
+          </div>
+        ))}
+    </div>
+  );
+}
