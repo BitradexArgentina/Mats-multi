@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton, ShareButton } from "@/components/copy-button";
 import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
+import { brandColor } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { whenLabel } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -30,8 +31,6 @@ export default function OrderPage({ params }: PageProps<"/pedido/[token]">) {
   );
 }
 
-const gcal = (d: string) => d.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-
 async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
   const { token } = await params;
   const supabase = await createClient();
@@ -43,7 +42,6 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
   const p = b.payments;
   const wa = b.contact.whatsapp?.replace(/\D/g, "");
   const waText = encodeURIComponent(`Hola! Te envío el comprobante de la reserva #${o.no} (${$(o.due)}).`);
-  const first = o.bookings[0];
 
   // Sumar algo más (como en Luciana)
   const { data: biz } = await supabase.from("businesses").select("id").eq("slug", b.slug).maybeSingle();
@@ -60,33 +58,10 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
       ? "No registramos el pago a tiempo y el horario se liberó."
       : "Te guardamos el horario mientras se acredita el pago.";
 
-  const calUrl = first
-    ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`${first.service} · ${b.name}`)}&dates=${gcal(new Date(first.s).toISOString())}/${gcal(new Date(first.e).toISOString())}&location=${encodeURIComponent(b.contact.address ?? "")}`
-    : null;
-  const ics = first
-    ? `data:text/calendar;charset=utf-8,${encodeURIComponent(
-        [
-          "BEGIN:VCALENDAR",
-          "VERSION:2.0",
-          "BEGIN:VEVENT",
-          `DTSTART:${gcal(new Date(first.s).toISOString())}`,
-          `DTEND:${gcal(new Date(first.e).toISOString())}`,
-          `SUMMARY:${first.service} · ${b.name}`,
-          `LOCATION:${b.contact.address ?? ""}`,
-          "BEGIN:VALARM",
-          "TRIGGER:-PT3H",
-          "ACTION:DISPLAY",
-          "END:VALARM",
-          "END:VEVENT",
-          "END:VCALENDAR",
-        ].join("\r\n"),
-      )}`
-    : null;
-
   return (
     <div
       className={`store flex min-h-full flex-1 justify-center px-4 pb-16 ${b.brand.theme === "light" ? "light" : ""}`}
-      style={{ "--brand": b.brand.primary ?? "#a855f7" } as React.CSSProperties}
+      style={{ "--brand": brandColor(b.brand.primary) } as React.CSSProperties}
     >
       <section className="w-full max-w-xl space-y-5 pt-4">
         <div className="flex items-center justify-between">
@@ -109,7 +84,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         <ol className="flex justify-between text-sm font-bold">
           {["Tus datos", "Pago", "Confirmación"].map((l) => (
             <li key={l} className="flex flex-1 flex-col items-center gap-2">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-b from-neutral-500 to-neutral-700">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] shadow-[0_0_16px_color-mix(in_srgb,var(--pk)_55%,transparent)]">
                 <IconCheck size={20} />
               </span>
               {l}
@@ -132,18 +107,24 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
 
         <section className="card divide-y divide-white/10">
           {o.bookings.map((k) => (
-            <div key={k.s + k.service} className="flex items-center gap-4 p-4">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-[var(--line)]">
+            <div key={k.s + k.service} className="flex items-center gap-4 px-4 py-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-[var(--line)]">
                 <IconCal />
               </span>
               <span>
                 <b className="block">{k.service}</b>
-                {whenLabel(k.s, Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000), b.tz)}
+                {whenLabel(k.s, Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000), b.tz)
+                  .split(" · ")
+                  .map((t) => (
+                    <span key={t} className="block leading-snug">
+                      {t}
+                    </span>
+                  ))}
               </span>
             </div>
           ))}
           {b.contact.address && (
-            <p className="flex items-center gap-3 p-4">
+            <p className="flex items-center gap-3 px-4 py-2.5">
               <IconPin className="brand shrink-0" /> {b.contact.address}
             </p>
           )}
@@ -151,8 +132,8 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
 
         {!paid && !expired && o.pay === "transfer" && (
           <section className="card divide-y divide-white/10">
-            <h2 className="flex items-center gap-4 p-4 text-xl font-extrabold">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl border border-[var(--line)]">
+            <h2 className="flex items-center gap-3 px-4 py-2.5 text-xl font-extrabold">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--line)]">
                 <IconBank />
               </span>
               Datos para la transferencia
@@ -168,12 +149,12 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
             )
               .filter(([, v]) => v)
               .map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between gap-3 p-4">
-                  <span className="min-w-0">
+                <div key={k} className="flex items-center justify-between gap-3 px-4 py-1.5">
+                  <span className="min-w-0 leading-tight">
                     <small className="muted block">{k}</small>
-                    <b className="break-all text-lg">{v}</b>
+                    <b className="break-all text-lg leading-tight">{v}</b>
                   </span>
-                  <CopyButton value={v!} />
+                  <CopyButton value={v!} compact />
                 </div>
               ))}
             {p.instrucciones && <p className="muted p-4 text-sm">{p.instrucciones}</p>}
@@ -188,11 +169,11 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
 
         {!paid && !expired && (
           <>
-            <div className="card-soft flex items-center gap-4 p-4">
+            <div className="card-soft flex items-center gap-4 px-4 py-2.5">
               <IconCoins className="muted" />
-              <span>
+              <span className="leading-tight">
                 <small className="block">Importe a pagar</small>
-                <b className="text-3xl">{$(o.due)}</b>
+                <b className="block text-3xl leading-tight">{$(o.due)}</b>
               </span>
             </div>
             <p className="flex gap-2 text-sm">
@@ -201,42 +182,27 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                 Tenés <b>{b.hold} horas</b> para enviar el comprobante. Si no, el horario se libera para otra persona.
               </span>
             </p>
-            <section className="card p-4">
-              <h2 className="mb-3 flex items-center gap-3 text-lg font-extrabold">
+            <section className="card px-4 py-3">
+              <h2 className="mb-2 flex items-center gap-3 text-lg font-extrabold">
                 <IconDoc className="muted" /> ¿Qué sigue ahora?
               </h2>
-              <ol className="grid grid-cols-3 divide-x divide-white/10 text-center text-sm">
+              <ol className="relative space-y-2.5 before:absolute before:bottom-4 before:left-[13px] before:top-4 before:w-0.5 before:bg-[color-mix(in_srgb,var(--pk)_45%,transparent)]">
                 {[
-                  [<IconBank key="b" className="muted" />, o.pay === "mp" ? "Pagá con Mercado Pago el importe indicado." : "Hacé la transferencia por el importe indicado."],
-                  [<IconWhatsApp key="w" />, "Enviá el comprobante por WhatsApp."],
-                  [<IconCheck key="c" className="muted" />, "Cuando se acredita, tu turno queda reservado."],
+                  [<IconBank key="b" size={20} className="brand" />, o.pay === "mp" ? "Pagá con Mercado Pago el importe indicado." : "Hacé la transferencia por el importe indicado."],
+                  [<IconWhatsApp key="w" size={20} />, "Enviá el comprobante por WhatsApp."],
+                  [<IconCheck key="c" size={20} className="text-[var(--ok)]" />, "Cuando se acredita, tu turno queda reservado."],
                 ].map(([icon, text], i) => (
-                  <li key={i} className="flex flex-col items-center gap-2 px-2">
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-neutral-600 text-xs font-bold">{i + 1}</span>
-                    {icon}
-                    {text}
+                  <li key={i} className="relative flex items-center gap-3">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--pk),var(--pk-d))] text-xs font-bold shadow-[0_0_10px_color-mix(in_srgb,var(--pk)_50%,transparent)]">
+                      {i + 1}
+                    </span>
+                    <span className="shrink-0">{icon}</span>
+                    <span className="leading-snug">{text}</span>
                   </li>
                 ))}
               </ol>
             </section>
           </>
-        )}
-
-        {first && !expired && (
-          <section className="card space-y-3 p-4">
-            <h2 className="flex items-center gap-3 text-lg font-extrabold">
-              <IconCal className="muted" /> Agendá tu turno
-            </h2>
-            <div className="grid grid-cols-2 gap-3">
-              <a href={calUrl!} target="_blank" rel="noopener" className="btn btn-primary !py-2.5 !text-sm">
-                Google Calendar
-              </a>
-              <a href={ics!} download="turno.ics" className="btn btn-outline !py-2.5 !text-sm">
-                iPhone / otro calendario
-              </a>
-            </div>
-            <p className="muted text-sm">Te avisa 3 horas antes.</p>
-          </section>
         )}
 
         <div className="flex flex-wrap justify-center gap-3">
@@ -258,7 +224,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
         </Link>
 
         {(more ?? []).length > 0 && (
-          <section className="card space-y-3 p-4">
+          <section className="card space-y-2.5 px-4 py-3">
             <h2 className="text-xl font-extrabold">Sumá algo más a tu reserva</h2>
             <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
               {(more ?? []).map((i) => {
@@ -266,18 +232,20 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                 const off = Number(i.old_price) > Number(i.price) ? Math.round((1 - Number(i.price) / Number(i.old_price)) * 100) : 0;
                 return (
                   <Link key={i.id} href={`/${b.slug}/s/${i.id}`} className="card-soft w-40 shrink-0 overflow-hidden">
-                    <div className="aspect-square bg-black/20">
-                      {img && (
+                    <div className="ph-soft grid aspect-[16/10] place-items-center">
+                      {img ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      ) : (
+                        <span className="font-display text-3xl text-[#6d1fa8]">{i.name.charAt(0)}</span>
                       )}
                     </div>
-                    <div className="space-y-1 p-3">
-                      <b className="block text-sm leading-tight">{i.name}</b>
+                    <div className="space-y-1 px-3 pb-2.5 pt-2">
+                      <b className="block truncate text-sm leading-tight">{i.name}</b>
                       <span className="text-sm">
                         {$(Number(i.price))} {off > 0 && <span className="brand">-{off}%</span>}
                       </span>
-                      <span className="btn btn-primary !py-1.5 !text-sm">+ Sumar</span>
+                      <span className="btn btn-primary !min-h-8 !text-sm">+ Sumar</span>
                     </div>
                   </Link>
                 );

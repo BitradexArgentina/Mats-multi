@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { useCart } from "./cart";
 import { IconCart, IconClock } from "./icons";
@@ -26,16 +26,20 @@ const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 export function Catalog({ slug, currency, items }: { slug: string; currency: string; items: CatalogItem[] }) {
   const sp = useSearchParams();
   const q = norm(sp.get("q") ?? "");
-  const [cat, setCat] = useState("Todo");
-  const [order, setOrder] = useState<"rel" | "asc" | "desc">("rel");
-  const cats = ["Todo", ...new Set(items.map((i) => i.category))];
+  const router = useRouter();
+  const cat = sp.get("cat") ?? "Todo";
+  const setCat = (c: string) => {
+    const u = new URLSearchParams(sp);
+    if (c === "Todo") u.delete("cat");
+    else u.set("cat", c);
+    router.replace(`?${u}`, { scroll: false });
+  };
+    const cats = ["Todo", ...new Set(items.map((i) => i.category))];
 
   const list = useMemo(() => {
-    let l = items.filter((i) => (cat === "Todo" || i.category === cat) && (!q || norm(`${i.name} ${i.category}`).includes(q)));
-    if (order === "asc") l = [...l].sort((a, b) => a.price - b.price);
-    if (order === "desc") l = [...l].sort((a, b) => b.price - a.price);
+    const l = items.filter((i) => (cat === "Todo" || i.category === cat) && (!q || norm(`${i.name} ${i.category}`).includes(q)));
     return l;
-  }, [items, cat, q, order]);
+  }, [items, cat, q]);
 
   const nServices = items.filter((i) => i.kind === "service").length;
   return (
@@ -54,18 +58,8 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
         <div className="flex w-full items-center justify-between gap-2.5">
           <span className="font-head flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--pk)_50%,transparent)] bg-[color-mix(in_srgb,var(--pk)_12%,transparent)] px-3.5 py-1.5 text-[13.5px] font-semibold">
             <i className="h-2 w-2 rounded-full bg-[#25d366] shadow-[0_0_8px_#25d366]" />
-            {list.length} {nServices ? "servicios disponibles" : "productos"}
+            {list.length} {nServices ? (list.length === 1 ? "servicio disponible" : "servicios disponibles") : list.length === 1 ? "producto" : "productos"}
           </span>
-          <select
-            value={order}
-            onChange={(e) => setOrder(e.target.value as typeof order)}
-            className="h-11 rounded-xl border border-[#3d2556] bg-[#201030] px-3"
-            aria-label="Ordenar"
-          >
-            <option value="rel">Relevancia</option>
-            <option value="asc">Menor precio</option>
-            <option value="desc">Mayor precio</option>
-          </select>
         </div>
       </div>
 

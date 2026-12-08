@@ -21,8 +21,9 @@ import {
   IconTag,
   IconUser,
 } from "@/components/icons";
+import { LineItem } from "@/components/line-item";
 import { formatPrice } from "@/lib/format";
-import { deposit, whenLabel } from "@/lib/slots";
+import { deposit } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -140,24 +141,14 @@ export function Checkout(props: Props) {
           <IconCal className="muted" /> Resumen de tu reserva
         </h2>
         <span className="muted text-sm">
-          {services > 0 ? `${services} ${services === 1 ? "turno" : "turnos"}` : `${lines.length} productos`}
+          {[services && `${services} ${services === 1 ? "turno" : "turnos"}`, lines.length - services && `${lines.length - services} ${lines.length - services === 1 ? "producto" : "productos"}`].filter(Boolean).join(" + ")}
         </span>
       </div>
-      {lines.map((l) => (
-        <div key={l.k} className="flex items-center gap-3 border-t border-white/10 pt-3">
-          {l.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.image} alt="" className="h-[52px] w-[52px] shrink-0 rounded-xl object-cover" />
-          ) : (
-            <span className="ph-soft font-display grid h-[52px] w-[52px] shrink-0 rounded-xl shrink-0 place-items-center text-xl text-[#6d1fa8]">{l.name.charAt(0)}</span>
-          )}
-          <div className="min-w-0 flex-1">
-            <b className="font-head block text-[13px] font-semibold leading-tight text-[var(--pk-l)]">{l.name}</b>
-            <span className="text-[13px] text-white/90">{l.s ? whenLabel(l.s, l.duration ?? 60, tz) : `Cantidad: ${l.q}`}</span>
-          </div>
-          <b>{$(l.price * l.q)}</b>
-        </div>
-      ))}
+      <ul className="space-y-2">
+        {lines.map((l, n) => (
+          <LineItem key={l.k} line={l} n={n} tz={tz} label={lines.slice(0, n + 1).filter((x) => x.kind === "service").length} />
+        ))}
+      </ul>
       <div className="flex items-center justify-between border-t border-white/10 pt-3 text-sm">
         <span className="flex items-center gap-2">
           <IconTag size={18} /> Total del servicio
@@ -241,7 +232,7 @@ export function Checkout(props: Props) {
                 <AmountOption
                   on={mode === "sena"}
                   onClick={() => setMode("sena")}
-                  color="var(--brand)"
+                  color="var(--pk)"
                   icon={<IconCoins />}
                   title={`Seña del ${depositPct}%`}
                   sub={`Asegurás tu turno. El resto (${$(total - due("sena"))}) lo abonás en el local.`}
@@ -273,7 +264,7 @@ export function Checkout(props: Props) {
               {mp && (
                 <button onClick={() => setPay("mp")} className={`card w-full space-y-3 p-4 text-left ${pay === "mp" ? "glow !border-2 !border-[var(--brand)]" : ""}`}>
                   <div className="flex items-center gap-3">
-                    <Radio on={pay === "mp"} />
+                    <Radio on={pay === "mp"} color="var(--pk)" />
                     <span className="rounded-lg bg-[#00b1ea] px-3 py-1 font-head text-[15px] font-semibold text-white">mercado pago</span>
                     <span className="muted ml-auto flex items-center gap-1 text-xs">
                       <IconLock size={16} /> Pago 100% seguro
@@ -294,7 +285,7 @@ export function Checkout(props: Props) {
                   onClick={() => setPay("transfer")}
                   className={`card-soft flex w-full items-center gap-4 p-4 text-left ${pay === "transfer" ? "glow !border-2 !border-[var(--brand)]" : ""}`}
                 >
-                  <Radio on={pay === "transfer"} />
+                  <Radio on={pay === "transfer"} color="var(--pk)" />
                   <IconBank size={30} className="muted" />
                   <span>
                     <b className="block text-lg">Transferencia bancaria</b>
@@ -365,10 +356,10 @@ function Stepper({ step }: { step: 1 | 2 }) {
   );
 }
 
-function Radio({ on }: { on: boolean }) {
+function Radio({ on, color }: { on: boolean; color: string }) {
   return (
-    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-[var(--brand)]" : "border-white/50"}`}>
-      {on && <i className="h-3 w-3 rounded-full bg-[var(--brand)]" />}
+    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2" style={{ borderColor: on ? color : "rgba(255,255,255,.45)", background: on ? color : "transparent" }}>
+      {on && <IconCheck size={14} className="text-white" />}
     </span>
   );
 }
@@ -387,26 +378,36 @@ function AmountOption(p: {
   return (
     <button
       onClick={p.onClick}
-      className={`card flex w-full items-start gap-3 border-l-4 p-4 text-left ${p.on ? "glow" : ""}`}
-      style={{ borderLeftColor: p.color, ...(p.on ? { borderColor: p.color } : {}) }}
+      aria-pressed={p.on}
+      className="relative flex w-full items-start gap-3 overflow-hidden rounded-[20px] px-3.5 py-3 text-left transition"
+      style={{
+        background: `linear-gradient(135deg, color-mix(in srgb, ${p.color} ${p.on ? 22 : 9}%, #0e0614), #0b0410)`,
+        border: `${p.on ? 2 : 1}px solid color-mix(in srgb, ${p.color} ${p.on ? 100 : 45}%, transparent)`,
+        boxShadow: p.on ? `0 0 22px color-mix(in srgb, ${p.color} 40%, transparent)` : "none",
+      }}
     >
-      <Radio on={p.on} />
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${p.color} 22%, transparent)`, color: p.color }}>
+      <i className="absolute inset-y-0 left-0 w-1.5" style={{ background: p.color }} />
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${p.color} 24%, transparent)`, color: p.color }}>
         {p.icon}
       </span>
-      <span className="min-w-0 flex-1 space-y-1.5">
-        <b className="block text-lg">{p.title}</b>
-        <span className="muted block text-sm">{p.sub}</span>
-        <span className="badge inline-flex items-center gap-1.5 text-[11px]" style={{ background: `color-mix(in srgb, ${p.color} 20%, transparent)`, color: p.color }}>
-          <i className="h-2 w-2 rounded-full" style={{ background: p.color }} /> {p.chip}
+      <span className="min-w-0 flex-1 space-y-1">
+        <span className="flex items-start justify-between gap-2">
+          <b className="font-head text-lg leading-tight">{p.title}</b>
+          <b className="font-head text-xl leading-tight" style={{ color: p.color }}>
+            {p.amount}
+          </b>
         </span>
-        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-          <i className="block h-full rounded-full" style={{ width: `${p.pct}%`, background: p.color }} />
+        <span className="muted block text-sm leading-snug">{p.sub}</span>
+        <span className="flex items-center gap-2.5 pt-0.5">
+          <span className="badge inline-flex shrink-0 items-center gap-1.5 !px-2 !py-0.5 text-[10.5px] tracking-wide" style={{ background: `color-mix(in srgb, ${p.color} 20%, transparent)`, color: p.color }}>
+            <i className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} /> {p.chip}
+          </span>
+          <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            <i className="block h-full rounded-full" style={{ width: `${p.pct}%`, background: p.color }} />
+          </span>
         </span>
       </span>
-      <b className="text-xl" style={{ color: p.color }}>
-        {p.amount}
-      </b>
+      <Radio on={p.on} color={p.color} />
     </button>
   );
 }

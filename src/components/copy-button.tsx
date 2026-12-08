@@ -5,7 +5,7 @@ import { IconShare } from "./icons";
 import { useState } from "react";
 import { IconCheck, IconCopy } from "./icons";
 
-export function CopyButton({ value }: { value: string }) {
+export function CopyButton({ value, compact }: { value: string; compact?: boolean }) {
   const [ok, setOk] = useState(false);
   return (
     <button
@@ -14,7 +14,7 @@ export function CopyButton({ value }: { value: string }) {
         setOk(true);
         setTimeout(() => setOk(false), 1500);
       }}
-      className="muted flex shrink-0 items-center gap-2 rounded-xl border border-white/20 px-3 py-1.5 text-sm"
+      className={`muted flex shrink-0 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm ${compact ? "py-1" : "py-1.5"}`}
     >
       {ok ? <IconCheck size={18} /> : <IconCopy size={18} />} {ok ? "Copiado" : "Copiar"}
     </button>

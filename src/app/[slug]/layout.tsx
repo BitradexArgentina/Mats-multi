@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CartProvider } from "@/components/cart";
 import { StoreHeader } from "@/components/store-header";
-import { brandStyle, getBusiness } from "@/lib/business";
+import { brandStyle, getBusiness, listItems } from "@/lib/business";
 
 export default function StoreLayout({ children, params }: LayoutProps<"/[slug]">) {
   return (
@@ -16,11 +16,12 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
   const { slug } = await params;
   const biz = await getBusiness(slug);
   const light = biz.brand.theme === "light";
+  const cats = [...new Set((await listItems(biz.id)).map((i) => i.category).filter(Boolean))];
 
   return (
     <CartProvider slug={biz.slug} tz={biz.tz}>
       <div style={brandStyle(biz)} className={`store flex min-h-full flex-1 flex-col ${light ? "light" : ""}`}>
-        <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} />
+        <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} cats={cats} contact={biz.contact} />
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16">{children}</main>
         <footer className="muted py-6 text-center text-xs">
           {biz.name} · Hecho con <Link href="/" className="underline">Mats</Link>
