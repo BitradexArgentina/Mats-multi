@@ -176,3 +176,4 @@ select option { background: var(--s1); color: var(--ink); }
 /* Logos subidos por cada negocio: fondo oscuro fundido con la página y bordes difuminados. */
 .logo-blend { mix-blend-mode: lighten; -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; }
 .store.light .logo-blend { mix-blend-mode: normal; }
+.store:not(.light) img.feather { mix-blend-mode: lighten; }
