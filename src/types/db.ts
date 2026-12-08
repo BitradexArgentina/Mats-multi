@@ -66,6 +66,8 @@ export type Business = {
   contact: Contact;
   payments: Payments;
   booking: BookingConfig;
+  /** Servicios prendidos por la plataforma: {mp_auto: true, cupones: false, ...} */
+  features?: Partial<Record<string, boolean>>;
   order_seq: number;
   created_at: string;
 };
@@ -185,6 +187,10 @@ export type Database = {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       is_member: { Args: { p_business: string }; Returns: boolean };
       is_owner: { Args: { p_business: string }; Returns: boolean };
+      platform_create_business: {
+        Args: { p_slug: string; p_name: string; p_email: string; p_password: string; p_plan?: string };
+        Returns: string;
+      };
       bk_busy: {
         Args: { p_slug: string; p_from: string; p_to: string };
         Returns: { staff_id: string | null; s: string; e: string }[];

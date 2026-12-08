@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Area, Check, Field, NoAccess, Save } from "@/components/form";
 import { ImageUpload } from "@/components/image-upload";
+import { hasFeature } from "@/lib/features";
 import { num, requireMember, txt, url } from "@/lib/admin";
 import { formatDuration, formatPrice } from "@/lib/format";
 import type { Item } from "@/types/db";
@@ -100,7 +101,11 @@ async function Catalogo({
         <p className="text-xs muted">
           Para secciones desplegables escribí una línea que empiece con ## y el título, por ejemplo “## Qué incluye”, “## Antes del turno”, “## Cuidados después”.
         </p>
-        <ImageUpload label="Foto del servicio o producto" name="image" businessId={biz.id} folder="items" defaultValue={it?.media[0]?.url} />
+        {hasFeature(biz, "fotos") ? (
+          <ImageUpload label="Foto del servicio o producto" name="image" businessId={biz.id} folder="items" defaultValue={it?.media[0]?.url} />
+        ) : (
+          <Field label="Foto (URL https)" name="image" defaultValue={it?.media[0]?.url} />
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Precio" name="price" type="number" defaultValue={it?.price} min={0} required />
           <Field label="Precio anterior (tachado)" name="old_price" type="number" defaultValue={it?.old_price || ""} min={0} />

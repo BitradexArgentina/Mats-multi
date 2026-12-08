@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { Area, Field, NoAccess, Save } from "@/components/form";
 import { ImageUpload } from "@/components/image-upload";
+import { hasFeature } from "@/lib/features";
 import { color, requireMember, txt, url } from "@/lib/admin";
 
 export const metadata = { title: "Marca" };
@@ -55,8 +56,17 @@ async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params"
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <h1 className="title-grad text-3xl">Marca</h1>
       <Field label="Nombre del negocio" name="name" defaultValue={biz.name} required />
-      <ImageUpload label="Logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
-      <ImageUpload label="Banner de portada (horizontal, se funde con el fondo)" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
+      {hasFeature(biz, "fotos") ? (
+        <>
+          <ImageUpload label="Logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
+          <ImageUpload label="Banner de portada (horizontal, se funde con el fondo)" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
+        </>
+      ) : (
+        <>
+          <Field label="Logo (URL https)" name="logo" defaultValue={b.logo} />
+          <Field label="Banner de portada (URL https)" name="cover" defaultValue={b.cover} />
+        </>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Color principal" name="primary" type="color" defaultValue={b.primary ?? "#c084fc"} />
         <Field label="Color secundario" name="accent" type="color" defaultValue={b.accent ?? "#f0abfc"} />
