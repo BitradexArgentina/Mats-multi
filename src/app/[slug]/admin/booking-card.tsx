@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { waLink } from "@/lib/whatsapp";
-import { bookingStatus } from "./actions";
+import { bookingStatus, markNoshow } from "./actions";
 
 export type BookingView = {
   id: string;
@@ -24,6 +24,8 @@ export type BookingView = {
   rest: string;
   no: string;
   past: boolean;
+  noshow: boolean;
+  canNoshow: boolean;
 };
 
 type Kind = "aceptar" | "rechazar" | "cobrar" | "confirmado" | "recordar" | "demora" | "libre" | "reprogramar" | "cancelar";
@@ -136,7 +138,9 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <b className="text-[15.5px] leading-snug">{b.service}</b>
-            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${tone.pill}`}>{b.statusLabel}</span>
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${b.noshow ? "bg-red-500 text-white" : tone.pill}`}>
+              {b.noshow ? "No vino" : b.statusLabel}
+            </span>
           </div>
           {b.client && <span className="block text-[14px] text-[var(--soft)]">{b.client}</span>}
           {b.phone && (
@@ -179,7 +183,26 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
           {isPending ? btn("rechazar", "red", "Rechazar") : btn("cancelar", "red", "Cancelar")}
         </div>
       )}
-      {isBooked && b.past && <div className="mt-3 flex flex-wrap gap-2">{btn("cobrar", "gold", "💵 Marcar como cobrado")}</div>}
+      {(b.canNoshow || (isBooked && b.past)) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {isBooked && b.past && !b.noshow && btn("cobrar", "gold", "💵 Marcar como cobrado")}
+          {b.canNoshow && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const r = await markNoshow(slug, b.id, !b.noshow);
+                  if (!r.ok) setErr(r.error ?? "Error");
+                })
+              }
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition hover:brightness-125 disabled:opacity-40 ${b.noshow ? TONE.gold : TONE.red}`}
+            >
+              {b.noshow ? "↩️ Sí vino (deshacer)" : "🚫 No vino"}
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }

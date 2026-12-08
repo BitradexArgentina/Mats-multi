@@ -39,6 +39,14 @@ export async function bookingStatus(
   };
 }
 
+/** Marcar o desmarcar «No vino». */
+export async function markNoshow(slug: string, bookingId: string, val: boolean): Promise<{ ok: boolean; error?: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("bk_noshow", { p_id: bookingId, p_val: val });
+  revalidatePath(`/${slug}/admin`, "layout");
+  return error ? { ok: false, error: "No se pudo marcar. Probá de nuevo." } : { ok: true };
+}
+
 /** Bloquear un horario a elegir (nadie puede reservar ahí). */
 export async function blockSlot(slug: string, _prev: unknown, form: FormData): Promise<{ ok: boolean; error?: string }> {
   const biz = await getBusiness(slug);

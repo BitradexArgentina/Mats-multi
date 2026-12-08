@@ -37,6 +37,7 @@ type Props = {
   transfer: boolean;
   mp: boolean;
   policy: string;
+  askBirthday?: boolean;
 };
 type Mode = "sena" | "total";
 type Pay = "transfer" | "mp";
@@ -56,7 +57,7 @@ export function Checkout(props: Props) {
   const router = useRouter();
   const { lines, ready, clear, tz } = useCart();
   const [step, setStep] = useState<1 | 2>(1);
-  const [data, setData] = useState({ n: "", a: "", em: "", te: "", nota: "" });
+  const [data, setData] = useState({ n: "", a: "", em: "", te: "", nota: "", bd: "", bm: "" });
   const [mode, setMode] = useState<Mode | null>(null);
   const [pay, setPay] = useState<Pay | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function Checkout(props: Props) {
       p_slug: slug,
       p_pay: pay,
       p_mode: effMode,
-      p_customer: { n: data.n.trim(), a: data.a.trim(), em: data.em.trim(), te: data.te.trim(), nota: data.nota.trim() },
+      p_customer: { n: data.n.trim(), a: data.a.trim(), em: data.em.trim(), te: data.te.trim(), nota: data.nota.trim(), ...(data.bd && data.bm ? { cu: `${data.bm.padStart(2, "0")}-${data.bd.padStart(2, "0")}` } : {}) },
       p_items: lines.map((l) => (l.kind === "service" ? { id: l.id, s: l.s } : { id: l.id, q: l.q })),
     });
     setSending(false);
@@ -203,6 +204,33 @@ export function Checkout(props: Props) {
             <label className="field">
               <input placeholder="Ej: es mi primera vez, tengo alergia a…" value={data.nota} onChange={(e) => setData({ ...data, nota: e.target.value })} />
             </label>
+            {props.askBirthday && (
+              <>
+                <h3 className="font-head pt-1 text-[15px] font-semibold">🎂 Tu cumpleaños (opcional)</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="field">
+                    <select value={data.bd} onChange={(e) => setData({ ...data, bd: e.target.value })} className="w-full bg-transparent">
+                      <option value="">Día</option>
+                      {Array.from({ length: 31 }, (_, i) => (
+                        <option key={i} value={String(i + 1)}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <select value={data.bm} onChange={(e) => setData({ ...data, bm: e.target.value })} className="w-full bg-transparent">
+                      <option value="">Mes</option>
+                      {["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"].map((m, i) => (
+                        <option key={m} value={String(i + 1)}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </>
+            )}
           </section>
           {address && (
             <div className="flex items-center gap-3 rounded-xl bg-[var(--s2)] px-3.5 py-3 text-[14.5px]">

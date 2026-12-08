@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getBusiness } from "@/lib/business";
+import { hasFeature } from "@/lib/features";
 import { Checkout } from "./checkout";
 
 export const metadata = { title: "Finalizar reserva" };
@@ -29,6 +30,7 @@ async function CheckoutLoader({ params }: Pick<PageProps<"/[slug]/checkout">, "p
       transfer={biz.payments.transfer !== false}
       mp={Boolean(biz.payments.mp)}
       policy={biz.booking.policy || DEFAULT_POLICY}
+      askBirthday={hasFeature(biz, "cumple")}
     />
   );
 }

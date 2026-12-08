@@ -1,3 +1,4 @@
+import { hasFeature } from "@/lib/features";
 import { formatPrice } from "@/lib/format";
 import { dayKey, whenShort } from "@/lib/slots";
 import type { createClient } from "@/lib/supabase/server";
@@ -26,6 +27,7 @@ export async function bookingViews(supabase: Sb, biz: Business, bookings: Bookin
   const orderOf = new Map(((orders ?? []) as Order[]).map((o) => [o.id, o]));
   const staffOf = new Map(((staff ?? []) as Staff[]).map((x) => [x.id, x.name]));
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
+  const canNo = hasFeature(biz, "noshow");
   const longDay = new Intl.DateTimeFormat("es-AR", { timeZone: biz.tz, weekday: "long", day: "numeric", month: "long" });
 
   return bookings.map((b) => {
@@ -55,6 +57,8 @@ export async function bookingViews(supabase: Sb, biz: Business, bookings: Bookin
       rest: rest > 0 ? $(rest) : "",
       no: o ? `#${o.no}` : "",
       past: Date.parse(b.ends_at) < Date.now(),
+      noshow: Boolean(b.noshow),
+      canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };
   });
 }

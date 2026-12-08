@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
-import { daysLeft, isLive } from "@/lib/features";
+import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 
 const TABS: [string, string, NavIcon][] = [
   ["", "Inicio", "home"],
   ["/agenda", "Turnos", "cal"],
+  ["/clientas", "Clientas", "people"],
   ["/catalogo", "Servicios", "list"],
   ["/cobros", "Cobros", "cash"],
   ["/marca", "Marca", "brush"],
@@ -36,7 +37,7 @@ async function AdminNav({
     supabase.rpc("is_platform_admin"),
     supabase
       .from("businesses")
-      .select("status, active_until")
+      .select("status, active_until, plan, features")
       .eq("slug", slug)
       .maybeSingle(),
   ]);
@@ -70,7 +71,7 @@ async function AdminNav({
         </p>
       )}
       <BottomNav
-        items={TABS.map(([path, label, icon]) => ({
+        items={TABS.filter(([path]) => path !== "/clientas" || (biz && hasFeature(biz, "clientes"))).map(([path, label, icon]) => ({
           href: `/${slug}/admin${path}`,
           label,
           icon,

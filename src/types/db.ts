@@ -166,6 +166,16 @@ export type Booking = {
   note: string;
   created_at: string;
   confirmed_at: string | null;
+  noshow: boolean;
+};
+
+export type Client = {
+  business_id: string;
+  phone: string;
+  name: string;
+  birthday: string | null;
+  notes: string;
+  updated_at: string;
 };
 
 export type Review = {
@@ -191,6 +201,7 @@ export type Database = {
       staff_items: Table<StaffItem, "staff_id" | "item_id">;
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
+      clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
     };
     Views: { [_ in never]: never };
@@ -218,6 +229,8 @@ export type Database = {
         Returns: Json;
       };
       order_view: { Args: { p_token: string }; Returns: Json };
+      clients_summary: { Args: { p_business: string }; Returns: Json };
+      bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
       order_approve: { Args: { p_order: string }; Returns: boolean };
