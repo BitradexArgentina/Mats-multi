@@ -106,6 +106,16 @@ function Defs({ id }: { id: string }) {
         <stop offset=".25" stopColor="#e8bf6a" stopOpacity=".28" />
         <stop offset="1" stopColor="#e8bf6a" stopOpacity="0" />
       </radialGradient>
+      <radialGradient id={`${id}key`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor="#f0c878" stopOpacity=".34" />
+        <stop offset=".45" stopColor="#c9963f" stopOpacity=".1" />
+        <stop offset="1" stopColor="#c9963f" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}pool`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor="#ffe3a3" stopOpacity=".45" />
+        <stop offset=".5" stopColor="#d8a650" stopOpacity=".12" />
+        <stop offset="1" stopColor="#d8a650" stopOpacity="0" />
+      </radialGradient>
       <radialGradient id={`${id}pearl`} cx="38%" cy="32%" r="70%">
         <stop offset="0" stopColor="#fff6d8" />
         <stop offset=".3" stopColor="#e7c374" />
@@ -120,16 +130,21 @@ function Waves({ id, seed, light = false }: { id: string; seed: number; light?: 
   const r = rng(seed);
   const ph = r() * Math.PI * 2;
   const ph2 = r() * Math.PI * 2;
+  const k1 = 1.6 + r() * 1.1, k2 = 1.3 + r() * 0.9;
+  const a1 = 11 + r() * 9, a2 = 8 + r() * 7;
+  const b1 = 240 + r() * 12, b2 = 254 + r() * 8;
+  const left = r() < 0.5;
+  const sw = (x0: number, y1: number) => (left ? `M${400 - x0} -4 C ${400 - x0 - 30} ${y1 * 0.7}, ${30} ${y1}, -4 ${y1}` : `M${x0} -4 C ${x0 + 30} ${y1 * 0.7}, ${370} ${y1}, 404 ${y1}`);
   return (
     <g>
-      {!light && <path d={ribbon(246, 16, 2.2, ph, 34)} fill={`url(#${id}rib)`} opacity=".55" />}
-      <path d={ribbon(258, 12, 1.8, ph2, 16)} fill={`url(#${id}g)`} opacity={light ? 0.55 : 0.9} />
-      <path d={wave(254, 14, 2.2, ph + 0.4)} fill="none" stroke={`url(#${id}gh)`} strokeWidth="1.4" opacity=".9" />
-      <path d={wave(276, 10, 1.6, ph2 + 1)} fill="none" stroke={`url(#${id}gh)`} strokeWidth=".9" opacity=".6" />
-      {!light && (
+      {!light && <path d={ribbon(b1, a1, k1, ph, 30 + r() * 10)} fill={`url(#${id}rib)`} opacity=".5" />}
+      <path d={ribbon(b2, a2, k2, ph2, 13 + r() * 6)} fill={`url(#${id}g)`} opacity={light ? 0.5 : 0.82} />
+      <path d={wave(b1 + 8, a1 * 0.9, k1, ph + 0.4)} fill="none" stroke={`url(#${id}gh)`} strokeWidth="1.3" opacity=".85" />
+      <path d={wave(b2 + 20, a2, k2, ph2 + 1)} fill="none" stroke={`url(#${id}gh)`} strokeWidth=".8" opacity=".5" />
+      {!light && r() < 0.7 && (
         <>
-          <path d={`M300 -4 C 330 40, 372 60, 404 58`} fill="none" stroke={`url(#${id}gh)`} strokeWidth="1.2" opacity=".75" />
-          <path d={`M330 -4 C 352 26, 380 36, 404 34`} fill="none" stroke={`url(#${id}gh)`} strokeWidth=".7" opacity=".5" />
+          <path d={sw(300 + r() * 30, 50 + r() * 16)} fill="none" stroke={`url(#${id}gh)`} strokeWidth="1" opacity=".55" />
+          <path d={sw(336, 30 + r() * 8)} fill="none" stroke={`url(#${id}gh)`} strokeWidth=".6" opacity=".35" />
         </>
       )}
     </g>
@@ -296,23 +311,30 @@ export function ServiceArt({
   category = "",
   seed,
   className = "",
+  compact = false,
 }: {
   name: string;
   category?: string;
   seed?: string;
   className?: string;
+  /** Miniatura (carrito/resumen): acerca la cámara al motivo. */
+  compact?: boolean;
 }) {
   const motif = motifFor(name, category);
   const h = hash(`${seed ?? ""}${name}`);
   const id = `sa${h.toString(36)}`;
   const r = rng(h);
-  const flare = { x: 280 + r() * 70, y: 30 + r() * 26 };
+  // Luz principal desde un costado distinto en cada servicio, más luz de fondo detrás del motivo.
+  const key = { x: r() < 0.5 ? 40 + r() * 90 : 270 + r() * 90, y: 10 + r() * 50, rx: 170 + r() * 60 };
+  const dust = Array.from({ length: 5 + Math.floor(r() * 5) }, () => ({ x: 30 + r() * 340, y: 18 + r() * 170, r: 0.5 + r() * 0.9, o: 0.15 + r() * 0.4 }));
   return (
-    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={name}>
+    <svg viewBox={compact ? "70 30 260 250" : "0 0 400 300"} preserveAspectRatio="xMidYMid slice" className={className} role="img" aria-label={name}>
       <Defs id={id} />
       <rect width="400" height="300" fill={`url(#${id}bg)`} />
-      <ellipse cx={flare.x} cy={flare.y} rx="120" ry="70" fill={`url(#${id}fl)`} opacity=".55" />
+      <ellipse cx={key.x} cy={key.y} rx={key.rx} ry={key.rx * 0.62} fill={`url(#${id}key)`} />
+      <ellipse cx="200" cy="140" rx="150" ry="96" fill={`url(#${id}key)`} opacity=".7" />
       <Waves id={id} seed={h + 3} />
+      <ellipse cx="200" cy="232" rx="110" ry="16" fill={`url(#${id}pool)`} />
       <g transform={MOTIF_T[motif]}>
         {motif === "lashes" && <Lashes id={id} seed={h + 7} />}
         {motif === "brows" && <Brows id={id} seed={h + 7} />}
@@ -323,8 +345,9 @@ export function ServiceArt({
         {motif === "lips" && <Lips id={id} />}
         {motif === "skin" && <Skin id={id} />}
       </g>
-      <circle cx={flare.x} cy={flare.y} r="2.2" fill="#fff7de" />
-      <path d={`M${f(flare.x - 26)} ${f(flare.y)} H${f(flare.x + 26)} M${f(flare.x)} ${f(flare.y - 12)} V${f(flare.y + 12)}`} stroke="#fff3cc" strokeWidth=".7" opacity=".7" />
+      {dust.map((d, i) => (
+        <circle key={i} cx={f(d.x)} cy={f(d.y)} r={f(d.r)} fill="#ffe8b0" opacity={f(d.o)} />
+      ))}
     </svg>
   );
 }

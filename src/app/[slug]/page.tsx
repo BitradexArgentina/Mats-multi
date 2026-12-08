@@ -49,11 +49,11 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           {biz.brand.welcome && <p className="max-w-md text-[15px] leading-relaxed text-[var(--soft)]">{biz.brand.welcome}</p>}
           <div className="flex gap-2.5 pt-1">
             {services > 0 && (
-              <a href="#servicios" className="btn btn-primary flex-1">
+              <a href="#servicios" className="btn btn-primary flex-1 whitespace-nowrap !px-3">
                 <IconCal size={18} /> Reservar turno
               </a>
             )}
-            <a href="#servicios" className="btn btn-outline flex-1 !min-h-12">
+            <a href="#servicios" className="btn btn-outline flex-1 !min-h-12 whitespace-nowrap !px-3">
               Ver {services ? "servicios" : "productos"}
             </a>
           </div>

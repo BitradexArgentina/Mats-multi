@@ -109,28 +109,27 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
             <ServiceArt name={item.name} category={item.category} seed={item.id} className="h-full w-full" />
           )}
         </div>
-        <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5">
-          <h3 className="font-head line-clamp-2 text-[12.5px] font-semibold leading-[1.25] tracking-[-.005em]">{item.name}</h3>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1.5 pt-1">
-            <b className="price text-[17px]">{formatPrice(item.price, currency)}</b>
-            {item.duration && (
-              <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--soft)]">
-                <IconClock size={15} /> {formatDuration(item.duration)}
-              </span>
-            )}
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
+          <h3 className="font-head line-clamp-2 min-h-[2.5em] text-[13.5px] font-semibold leading-[1.25] tracking-[-.005em] text-[var(--ink)]">{item.name}</h3>
+          <span className="mt-1 flex h-4 items-center gap-1 text-[11.5px] font-medium text-[var(--soft)]">
+            {item.duration ? (
+              <>
+                <IconClock size={13} className="brand" /> {formatDuration(item.duration)}
+              </>
+            ) : null}
+          </span>
+          <div className="mt-auto flex items-baseline justify-between gap-1.5 pt-2">
+            <b className="price text-[19px] leading-none">{formatPrice(item.price, currency)}</b>
+            {off > 0 && <s className="text-[11.5px] text-[var(--soft)]">{formatPrice(item.oldPrice, currency)}</s>}
           </div>
           {off > 0 && (
-            <div className="flex items-center justify-between gap-1.5">
-              <s className="text-[12.5px] text-[var(--soft)]">{formatPrice(item.oldPrice, currency)}</s>
-              <span className="flex items-center gap-1 text-[11px] text-[var(--soft)]">
-                <i className="not-italic">Ahorrás</i>
-                <b>{formatPrice(item.oldPrice - item.price, currency)}</b>
-              </span>
-            </div>
+            <span className="mt-1 text-[11px] text-[var(--soft)]">
+              Ahorrás <b className="text-[var(--pk-l)]">{formatPrice(item.oldPrice - item.price, currency)}</b>
+            </span>
           )}
           <button
             onClick={add}
-            className="btn-cart mt-2"
+            className="btn-cart mt-2.5"
           >
             <IconCart size={16} /> Agregar al carrito
           </button>
