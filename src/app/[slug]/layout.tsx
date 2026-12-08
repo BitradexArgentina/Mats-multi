@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { CartBadge, CartProvider } from "@/components/cart";
 import { brandStyle, getBusiness } from "@/lib/business";
 
 export default function StoreLayout({ children, params }: LayoutProps<"/[slug]">) {
@@ -22,6 +23,7 @@ async function StoreShell({
   const dark = (biz.brand.theme ?? "dark") === "dark";
 
   return (
+    <CartProvider slug={biz.slug} tz={biz.tz}>
     <div
       style={brandStyle(biz)}
       className={`flex min-h-full flex-1 flex-col ${dark ? "bg-neutral-950 text-neutral-100" : "bg-white text-neutral-900"}`}
@@ -35,10 +37,11 @@ async function StoreShell({
             )}
             {biz.name}
           </Link>
-          {/* PENDIENTE (fase 2): ícono del carrito con cantidad. */}
+          <CartBadge slug={biz.slug} />
         </nav>
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 p-4">{children}</main>
     </div>
+    </CartProvider>
   );
 }
