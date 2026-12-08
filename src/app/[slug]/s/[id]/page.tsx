@@ -16,6 +16,8 @@ import {
 import { ShareButton } from "@/components/copy-button";
 import { AddProduct, Turnero } from "@/components/turnero";
 import { getBusiness, getItem } from "@/lib/business";
+import { hasFeature } from "@/lib/features";
+import { createClient } from "@/lib/supabase/server";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { splitSections } from "@/lib/sections";
 import { deposit } from "@/lib/slots";
@@ -43,6 +45,11 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
   const item = await getItem(biz.id, id);
   if (!item) notFound();
 
+  // Profesional fijo del servicio (solo si está activo; si no, agenda general como en la base).
+  const pro = item.staff_id
+    ? (await (await createClient()).from("staff").select("id, name").eq("id", item.staff_id).eq("active", true).maybeSingle()).data
+    : null;
+  const turnero = hasFeature(biz, "turnero");
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
   const image = item.media.find((m) => m.type === "image")?.url;
   const isService = item.kind === "service" && item.duration_min;
@@ -115,13 +122,22 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
         </details>
       ))}
 
-      {isService ? (
+      {isService && pro && (
+        <p className="muted text-sm">
+          Te atiende: <b className="brand">{pro.name}</b>
+        </p>
+      )}
+      {isService && !turnero ? (
+        <p className="card p-4 text-center text-sm">
+          Las reservas online están pausadas. Escribinos por WhatsApp para coordinar tu turno.
+        </p>
+      ) : isService ? (
         <Turnero
           slug={biz.slug}
           tz={biz.tz}
           config={biz.booking}
           whatsapp={biz.contact.whatsapp}
-          item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image }}
+          item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image, staff: pro?.id ?? null }}
         />
       ) : (
         <AddProduct slug={biz.slug} item={{ id: item.id, name: item.name, price, image }} />

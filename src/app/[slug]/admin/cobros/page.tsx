@@ -38,7 +38,9 @@ async function save(slug: string, form: FormData) {
   revalidatePath(`/${slug}`, "layout");
 }
 
-async function Cobros({ params }: Pick<PageProps<"/[slug]/admin/cobros">, "params">) {
+async function Cobros({
+  params,
+}: Pick<PageProps<"/[slug]/admin/cobros">, "params">) {
   const { slug } = await params;
   const { biz, owner } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
@@ -48,15 +50,33 @@ async function Cobros({ params }: Pick<PageProps<"/[slug]/admin/cobros">, "param
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <h1 className="title-grad text-3xl">Cobros</h1>
       <h2 className="eyebrow">Transferencia</h2>
-      <Check label="Aceptar transferencias" name="transfer" defaultChecked={p.transfer !== false} />
+      <Check
+        label="Aceptar transferencias"
+        name="transfer"
+        defaultChecked={p.transfer !== false}
+      />
       <Field label="Titular" name="titular" defaultValue={p.titular} />
       <Field label="Banco" name="banco" defaultValue={p.banco} />
       <Field label="Alias" name="alias" defaultValue={p.alias} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="CBU" name="cbu" defaultValue={p.cbu} inputMode="numeric" />
-        <Field label="CVU" name="cvu" defaultValue={p.cvu} inputMode="numeric" />
+        <Field
+          label="CBU"
+          name="cbu"
+          defaultValue={p.cbu}
+          inputMode="numeric"
+        />
+        <Field
+          label="CVU"
+          name="cvu"
+          defaultValue={p.cvu}
+          inputMode="numeric"
+        />
       </div>
-      <Field label="Instrucciones (opcional)" name="instrucciones" defaultValue={p.instrucciones} />
+      <Field
+        label="Instrucciones (opcional)"
+        name="instrucciones"
+        defaultValue={p.instrucciones}
+      />
       <h2 className="pt-2 font-semibold">Mercado Pago</h2>
       <Check label="Aceptar Mercado Pago" name="mp" defaultChecked={p.mp} />
       <Field

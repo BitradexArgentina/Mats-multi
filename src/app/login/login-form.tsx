@@ -9,7 +9,7 @@ export function LoginForm() {
   const router = useRouter();
   const next = useSearchParams().get("next") ?? "/";
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  const [mode, setMode] = useState<"password" | "link">("password");
+  const [mode, setMode] = useState<"password" | "link" | "reset">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -25,6 +25,13 @@ export function LoginForm() {
       router.refresh();
       return;
     }
+    if (mode === "reset") {
+      // Olvidé mi contraseña: llega un link que abre /restablecer con la sesión iniciada.
+      const { error } = await auth.resetPasswordForEmail(email, {
+        redirectTo: `${location.origin}/auth/confirm?next=/restablecer`,
+      });
+      return setState(error ? "error" : "sent");
+    }
     const { error } = await auth.signInWithOtp({
       email,
       options: { emailRedirectTo: `${location.origin}/auth/confirm?next=${encodeURIComponent(safeNext)}` },
@@ -32,7 +39,14 @@ export function LoginForm() {
     setState(error ? "error" : "sent");
   }
 
-  if (state === "sent") return <p>Te mandamos un link a {email}. Abrilo desde este dispositivo.</p>;
+  if (state === "sent")
+    return (
+      <p>
+        Te mandamos un link a <b>{email}</b>
+        {mode === "reset" ? " para crear una contraseña nueva" : ""}. Abrilo desde este dispositivo. Si no lo ves, revisá
+        la carpeta de spam.
+      </p>
+    );
 
   const field = "rounded-xl border border-[var(--line)] bg-[var(--s1)] px-3 py-3 outline-none focus:border-[var(--pk)]";
   return (
@@ -50,12 +64,35 @@ export function LoginForm() {
         />
       )}
       <button disabled={state === "sending"} className="btn btn-primary">
-        {state === "sending" ? "Entrando…" : mode === "password" ? "Entrar al panel" : "Recibir link de ingreso"}
+        {state === "sending"
+          ? "Enviando…"
+          : mode === "password"
+            ? "Entrar al panel"
+            : mode === "reset"
+              ? "Enviarme un link para cambiarla"
+              : "Recibir link de ingreso"}
       </button>
       {state === "error" && (
         <p className="text-sm text-red-400">
-          {mode === "password" ? "Email o contraseña incorrectos." : "No pudimos enviar el link. Probá de nuevo."}
+          {mode === "password"
+            ? "Email o contraseña incorrectos."
+            : "No pudimos enviar el mail. Esperá un minuto y probá de nuevo."}
         </p>
+      )}
+      {mode === "reset" && (
+        <p className="muted text-sm">Escribí el email con el que entrás y te mandamos un link para crear una contraseña nueva.</p>
+      )}
+      {mode === "password" && (
+        <button
+          type="button"
+          onClick={() => {
+            setMode("reset");
+            setState("idle");
+          }}
+          className="brand text-center text-sm underline"
+        >
+          ¿Olvidaste tu contraseña?
+        </button>
       )}
       <button
         type="button"

@@ -1,15 +1,17 @@
 import Link from "next/link";
+import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
+import { daysLeft, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 
-const TABS = [
-  ["", "Pedidos y turnos"],
-  ["/catalogo", "Catálogo"],
-  ["/agenda", "Agenda"],
-  ["/cobros", "Cobros"],
-  ["/marca", "Marca"],
-  ["/cuenta", "Mi cuenta"],
-] as const;
+const TABS: [string, string, NavIcon][] = [
+  ["", "Inicio", "home"],
+  ["/agenda", "Turnos", "cal"],
+  ["/catalogo", "Servicios", "list"],
+  ["/cobros", "Cobros", "cash"],
+  ["/marca", "Marca", "brush"],
+  ["/cuenta", "Cuenta", "user"],
+];
 
 export default function AdminLayout({
   children,
@@ -30,26 +32,51 @@ async function AdminNav({
 }) {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: master } = await supabase.rpc("is_platform_admin");
+  const [{ data: master }, { data: biz }] = await Promise.all([
+    supabase.rpc("is_platform_admin"),
+    supabase
+      .from("businesses")
+      .select("status, active_until")
+      .eq("slug", slug)
+      .maybeSingle(),
+  ]);
+  const left = biz ? daysLeft(biz) : null;
   return (
     <>
       <div className="flex items-center justify-between pt-4">
         <MatsBrand link className="w-24" />
         {master ? (
-        <Link href="/plataforma" className="chip !h-9 text-sm">
-          Panel maestro
-        </Link>
-      ) : (
-        <span className="eyebrow">Panel del negocio</span>
-      )}
-      </div>
-      <nav className="no-scrollbar flex gap-2 overflow-x-auto border-b border-[var(--line)] pb-3 pt-3 text-sm">
-        {TABS.map(([path, label]) => (
-          <Link key={path} href={`/${slug}/admin${path}`} className="chip !h-9">
-            {label}
+          <Link href="/plataforma" className="chip !h-9 text-sm">
+            Panel maestro
           </Link>
-        ))}
-      </nav>
+        ) : (
+          <span className="eyebrow">Panel del negocio</span>
+        )}
+      </div>
+      {biz && !isLive(biz) && (
+        <p className="card mt-3 border-red-400/40 p-3 text-sm text-red-200">
+          Tu tienda está <b>pausada</b>: los clientes ven &quot;no disponible
+          por el momento&quot;. Tus datos están guardados. Escribile a Mats para
+          renovar y se vuelve a ver al instante.
+        </p>
+      )}
+      {biz && isLive(biz) && left != null && left <= 5 && (
+        <p className="card mt-3 p-3 text-sm">
+          Tu plan vence en{" "}
+          <b className="brand">
+            {left} {left === 1 ? "día" : "días"}
+          </b>
+          . Escribile a Mats para renovar.
+        </p>
+      )}
+      <BottomNav
+        items={TABS.map(([path, label, icon]) => ({
+          href: `/${slug}/admin${path}`,
+          label,
+          icon,
+          exact: path === "",
+        }))}
+      />
     </>
   );
 }

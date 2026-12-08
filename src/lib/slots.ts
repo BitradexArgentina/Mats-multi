@@ -76,7 +76,8 @@ export function freeSlots(opts: {
   const to = toMin(day.to);
   const min = now + c.lead * 36e5;
   const staff = opts.staff ?? null;
-  const occ = opts.busy.filter((b) => b.staff === staff);
+  // Misma regla que la base (bk_guard): sin profesional choca con todos; distintos profesionales conviven.
+  const occ = opts.busy.filter((b) => staff == null || b.staff == null || b.staff === staff);
 
   const out: number[] = [];
   for (let m = from; m + opts.duration <= to; m += c.step) {

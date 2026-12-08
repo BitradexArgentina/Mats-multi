@@ -45,7 +45,9 @@ async function save(slug: string, form: FormData) {
   revalidatePath(`/${slug}`, "layout");
 }
 
-async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params">) {
+async function Marca({
+  params,
+}: Pick<PageProps<"/[slug]/admin/marca">, "params">) {
   const { slug } = await params;
   const { biz, owner } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
@@ -55,33 +57,85 @@ async function Marca({ params }: Pick<PageProps<"/[slug]/admin/marca">, "params"
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <h1 className="title-grad text-3xl">Marca</h1>
-      <Field label="Nombre del negocio" name="name" defaultValue={biz.name} required />
+      <Field
+        label="Nombre del negocio"
+        name="name"
+        defaultValue={biz.name}
+        required
+      />
       {hasFeature(biz, "fotos") ? (
         <>
-          <ImageUpload label="Logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
-          <ImageUpload label="Banner de portada (horizontal, se funde con el fondo)" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
+          <ImageUpload
+            label="Logo"
+            name="logo"
+            businessId={biz.id}
+            folder="marca"
+            defaultValue={b.logo}
+            max={900}
+            wide
+          />
+          <ImageUpload
+            label="Banner de portada (horizontal, se funde con el fondo)"
+            name="cover"
+            businessId={biz.id}
+            folder="marca"
+            defaultValue={b.cover}
+            max={2200}
+            wide
+          />
         </>
       ) : (
         <>
           <Field label="Logo (URL https)" name="logo" defaultValue={b.logo} />
-          <Field label="Banner de portada (URL https)" name="cover" defaultValue={b.cover} />
+          <Field
+            label="Banner de portada (URL https)"
+            name="cover"
+            defaultValue={b.cover}
+          />
         </>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Color principal" name="primary" type="color" defaultValue={b.primary ?? "#c084fc"} />
-        <Field label="Color secundario" name="accent" type="color" defaultValue={b.accent ?? "#f0abfc"} />
+        <Field
+          label="Color principal"
+          name="primary"
+          type="color"
+          defaultValue={b.primary ?? "#c084fc"}
+        />
+        <Field
+          label="Color secundario"
+          name="accent"
+          type="color"
+          defaultValue={b.accent ?? "#f0abfc"}
+        />
       </div>
       <label className="block space-y-1 text-sm">
         <span className="muted">Tema</span>
-        <select name="theme" defaultValue={b.theme ?? "dark"} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5">
+        <select
+          name="theme"
+          defaultValue={b.theme ?? "dark"}
+          className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5"
+        >
           <option value="dark">Oscuro</option>
           <option value="light">Claro</option>
         </select>
       </label>
-      <Field label="Frase principal (ej: Tu mirada, nuestro arte)" name="headline" defaultValue={b.headline} />
-      <Area label="Texto de bienvenida" name="welcome" defaultValue={b.welcome} />
+      <Field
+        label="Frase principal (ej: Tu mirada, nuestro arte)"
+        name="headline"
+        defaultValue={b.headline}
+      />
+      <Area
+        label="Texto de bienvenida"
+        name="welcome"
+        defaultValue={b.welcome}
+      />
       <h2 className="pt-2 font-semibold">Contacto</h2>
-      <Field label="WhatsApp (con código de país)" name="whatsapp" defaultValue={c.whatsapp} placeholder="5491122334455" />
+      <Field
+        label="WhatsApp (con código de país)"
+        name="whatsapp"
+        defaultValue={c.whatsapp}
+        placeholder="5491122334455"
+      />
       <Field label="Dirección" name="address" defaultValue={c.address} />
       <Field label="Link de Google Maps" name="maps" defaultValue={c.maps} />
       <div className="grid grid-cols-2 gap-3">

@@ -50,12 +50,17 @@ async function save(slug: string, form: FormData) {
     off: [...new Set(off)].sort(),
     policy: txt(form, "policy", 1000),
   };
-  const { error } = await supabase.from("businesses").update({ booking }).eq("id", biz.id);
+  const { error } = await supabase
+    .from("businesses")
+    .update({ booking })
+    .eq("id", biz.id);
   if (error) throw new Error(error.message);
   revalidatePath(`/${slug}`, "layout");
 }
 
-async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "params">) {
+async function Agenda({
+  params,
+}: Pick<PageProps<"/[slug]/admin/agenda">, "params">) {
   const { slug } = await params;
   const { biz, owner } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
@@ -68,23 +73,77 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
         {DAYS.map(([k, label]) => {
           const d = c.days[k] ?? { on: false, from: "09:00", to: "18:00" };
           return (
-            <div key={k} className="grid grid-cols-[7rem_1fr_1fr] items-center gap-3 text-sm">
+            <div
+              key={k}
+              className="grid grid-cols-[7rem_1fr_1fr] items-center gap-3 text-sm"
+            >
               <label className="flex items-center gap-2">
-                <input type="checkbox" name={`on${k}`} defaultChecked={d.on} className="h-4 w-4" />
+                <input
+                  type="checkbox"
+                  name={`on${k}`}
+                  defaultChecked={d.on}
+                  className="h-4 w-4"
+                />
                 {label}
               </label>
-              <input type="time" name={`from${k}`} defaultValue={d.from} className="rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2" />
-              <input type="time" name={`to${k}`} defaultValue={d.to} className="rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2" />
+              <input
+                type="time"
+                name={`from${k}`}
+                defaultValue={d.from}
+                className="rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2"
+              />
+              <input
+                type="time"
+                name={`to${k}`}
+                defaultValue={d.to}
+                className="rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2"
+              />
             </div>
           );
         })}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Minutos entre turnos" name="step" type="number" defaultValue={c.step} min={5} max={240} />
-        <Field label="Seña (%)" name="dep" type="number" defaultValue={c.dep} min={0} max={100} hint="0 = sin seña, se paga el total." />
-        <Field label="Horas para pagar antes de liberar el turno" name="hold" type="number" defaultValue={c.hold} min={0} max={168} />
-        <Field label="Anticipación mínima (horas)" name="lead" type="number" defaultValue={c.lead} min={0} max={720} />
-        <Field label="Días visibles hacia adelante" name="ahead" type="number" defaultValue={c.ahead} min={1} max={120} />
+        <Field
+          label="Minutos entre turnos"
+          name="step"
+          type="number"
+          defaultValue={c.step}
+          min={5}
+          max={240}
+        />
+        <Field
+          label="Seña (%)"
+          name="dep"
+          type="number"
+          defaultValue={c.dep}
+          min={0}
+          max={100}
+          hint="0 = sin seña, se paga el total."
+        />
+        <Field
+          label="Horas para pagar antes de liberar el turno"
+          name="hold"
+          type="number"
+          defaultValue={c.hold}
+          min={0}
+          max={168}
+        />
+        <Field
+          label="Anticipación mínima (horas)"
+          name="lead"
+          type="number"
+          defaultValue={c.lead}
+          min={0}
+          max={720}
+        />
+        <Field
+          label="Días visibles hacia adelante"
+          name="ahead"
+          type="number"
+          defaultValue={c.ahead}
+          min={1}
+          max={120}
+        />
       </div>
       <Field
         label="Días cerrados (feriados, vacaciones)"
@@ -95,7 +154,12 @@ async function Agenda({ params }: Pick<PageProps<"/[slug]/admin/agenda">, "param
       />
       <label className="block space-y-1 text-sm">
         <span className="muted">Política de turnos (una regla por línea)</span>
-        <textarea name="policy" rows={4} defaultValue={biz.booking.policy ?? ""} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5" />
+        <textarea
+          name="policy"
+          rows={4}
+          defaultValue={biz.booking.policy ?? ""}
+          className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5"
+        />
       </label>
       <Save />
     </form>

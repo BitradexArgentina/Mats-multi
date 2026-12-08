@@ -3,9 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Field, Save } from "@/components/form";
+import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
-import { FEATURES, PLANS, hasFeature } from "@/lib/features";
+import { FEATURES, PLANS, daysLeft, hasFeature, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 
@@ -26,6 +27,28 @@ async function requirePlatform() {
   return { supabase, ok: Boolean(ok) };
 }
 
+/** Lee un entero del form (vacío = null). */
+function intOrNull(form: FormData, key: string, max = 999) {
+  const raw = String(form.get(key) ?? "").trim();
+  if (!raw) return null;
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : null;
+}
+
+/** Días de vigencia → fecha de vencimiento (fin del día, hora Argentina aprox). */
+function untilFromDays(days: number | null) {
+  if (days == null || days <= 0) return null;
+  return new Date(Date.now() + days * 864e5).toISOString();
+}
+
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-AR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+
 async function create(form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
@@ -36,13 +59,16 @@ async function create(form: FormData) {
     .replace(/\p{M}/gu, "")
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  const { error } = await supabase.rpc("platform_create_business", {
-    p_slug: slug,
-    p_name: txt(form, "name", 80),
-    p_email: txt(form, "email", 200),
-    p_password: String(form.get("password") ?? ""),
-    p_plan: form.get("plan") === "pro" ? "pro" : "free",
-  });
+  const { data: newId, error } = await supabase.rpc(
+    "platform_create_business",
+    {
+      p_slug: slug,
+      p_name: txt(form, "name", 80),
+      p_email: txt(form, "email", 200),
+      p_password: String(form.get("password") ?? ""),
+      p_plan: form.get("plan") === "pro" ? "pro" : "free",
+    },
+  );
   if (error) {
     const code =
       Object.keys(ERR).find((k) => error.message.includes(k)) ??
@@ -51,6 +77,18 @@ async function create(form: FormData) {
       `/plataforma?error=${code || encodeURIComponent(error.message.slice(0, 120))}`,
     );
   }
+  const days = intOrNull(form, "days", 3650);
+  await supabase
+    .from("businesses")
+    .update({
+      active_until: untilFromDays(days),
+      max_items: intOrNull(form, "max_items"),
+      max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
+    })
+    .eq("slug", slug);
+  // Logo blanco y banner de Mats + 4 servicios de ejemplo (respeta el máximo de servicios).
+  if (newId)
+    await supabase.rpc("platform_seed_business", { p_business: newId });
   revalidatePath("/plataforma");
   redirect(`/plataforma?ok=${slug}`);
 }
@@ -62,13 +100,26 @@ async function update(id: string, form: FormData) {
   const features = Object.fromEntries(
     FEATURES.map((f) => [f.key, form.get(`f_${f.key}`) === "on"]),
   );
+  const patch: Partial<Business> = {
+    plan: form.get("plan") === "pro" ? "pro" : "free",
+    status: form.get("status") === "suspended" ? "suspended" : "active",
+    features,
+    max_items: intOrNull(form, "max_items"),
+    max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
+  };
+  // Vigencia: "Sin vencimiento" borra la fecha; N días renueva desde hoy (y reactiva).
+  const vig = String(form.get("vigencia") ?? "keep");
+  if (vig === "none") patch.active_until = null;
+  else if (vig !== "keep") {
+    const d = intOrNull(form, "vigencia", 3650);
+    if (d) {
+      patch.active_until = untilFromDays(d);
+      patch.status = "active";
+    }
+  }
   const { error } = await supabase
     .from("businesses")
-    .update({
-      plan: form.get("plan") === "pro" ? "pro" : "free",
-      status: form.get("status") === "suspended" ? "suspended" : "active",
-      features,
-    })
+    .update(patch)
     .eq("id", id);
   if (error)
     redirect(
@@ -76,6 +127,7 @@ async function update(id: string, form: FormData) {
     );
   revalidatePath("/plataforma");
   revalidatePath("/", "layout");
+  redirect(`/plataforma?saved=${id}#t-${id}`);
 }
 
 async function setPassword(id: string, form: FormData) {
@@ -103,6 +155,19 @@ export default function Page({ searchParams }: PageProps<"/plataforma">) {
       <Suspense fallback={<p className="muted text-sm">Cargando…</p>}>
         <Master searchParams={searchParams} />
       </Suspense>
+      <BottomNav
+        items={[
+          { href: "/plataforma", label: "Tiendas", icon: "store", exact: true },
+          {
+            href: "/plataforma#nueva",
+            label: "Nueva",
+            icon: "plus",
+            exact: true,
+          },
+          { href: "/demo", label: "Ver demo", icon: "eye" },
+          { href: "/demo/admin", label: "Mi panel", icon: "home" },
+        ]}
+      />
     </main>
   );
 }
@@ -159,7 +224,7 @@ async function Master({
         </p>
       )}
 
-      <section className="card space-y-4 p-4">
+      <section id="nueva" className="card scroll-mt-4 space-y-4 p-4">
         <h1 className="title-grad text-3xl">Nueva tienda</h1>
         <form action={create} className="space-y-3">
           <Field
@@ -195,6 +260,31 @@ async function Master({
               ))}
             </select>
           </label>
+          <div className="grid grid-cols-3 gap-3">
+            <Field
+              label="Días de prueba"
+              name="days"
+              type="number"
+              min={0}
+              defaultValue="15"
+              hint="0 = sin vencimiento"
+            />
+            <Field
+              label="Máx. servicios"
+              name="max_items"
+              type="number"
+              min={0}
+              defaultValue="10"
+              hint="vacío = sin límite"
+            />
+            <Field
+              label="Profesionales"
+              name="max_staff"
+              type="number"
+              min={1}
+              defaultValue="1"
+            />
+          </div>
           <Save>Crear tienda</Save>
         </form>
       </section>
@@ -204,100 +294,169 @@ async function Master({
           <h2 className="title-grad text-3xl">Tiendas</h2>
           <span className="muted text-sm">{list.length} en total</span>
         </div>
-        {list.map((b) => (
-          <div key={b.id} className="card space-y-3 p-4">
-            <form action={update.bind(null, b.id)} className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
+        {list.map((b) => {
+          const live = isLive(b);
+          const left = daysLeft(b);
+          return (
+            <details
+              key={b.id}
+              id={`t-${b.id}`}
+              open={sp.saved === b.id}
+              className="card group overflow-hidden"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                <span
+                  aria-label={live ? "Activa" : "Inactiva"}
+                  className={`h-3 w-3 shrink-0 rounded-full ${live ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.18)]" : "bg-red-500 shadow-[0_0_0_3px_rgba(239,68,68,.18)]"}`}
+                />
+                <span className="min-w-0 flex-1">
                   <b className="font-head block truncate text-[16px]">
                     {b.name}
                   </b>
-                  <span className="muted text-xs">/{b.slug}</span>
+                  <span className="muted block truncate text-xs">
+                    /{b.slug}
+                    {b.active_until
+                      ? ` · ${left != null && left > 0 ? `vence ${fmtDate(b.active_until)} (${left} d)` : `venció ${fmtDate(b.active_until)}`}`
+                      : " · sin vencimiento"}
+                  </span>
+                </span>
+                <span
+                  className={`text-xs font-semibold ${live ? "text-emerald-300" : "text-red-300"}`}
+                >
+                  {live ? "ACTIVA" : "INACTIVA"}
+                </span>
+                <span className="muted text-lg transition group-open:rotate-180">
+                  ⌄
+                </span>
+              </summary>
+              <div className="space-y-3 border-t border-[var(--hair)] p-4">
+                {sp.saved === b.id && (
+                  <p className="text-sm text-emerald-300">Cambios guardados.</p>
+                )}
+                <form action={update.bind(null, b.id)} className="space-y-3">
                   <span className="block text-[13px]">
                     Dueño:{" "}
                     <b className="brand">{ownerOf(b.id) || "sin dueño"}</b>
                   </span>
-                </div>
-                <span
-                  className={`badge ${b.status === "active" ? "badge-gold" : "badge-new"}`}
-                >
-                  {b.status === "active" ? "ACTIVA" : "PAUSADA"}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2 text-sm">
-                <Link href={`/${b.slug}`} className="chip !h-9">
-                  Ver tienda
-                </Link>
-                <Link href={`/${b.slug}/admin`} className="chip !h-9">
-                  Entrar a su panel
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1 text-sm">
-                  <span className="muted">Plan</span>
-                  <select name="plan" defaultValue={b.plan} className={field}>
-                    {PLANS.map((p) => (
-                      <option key={p.key} value={p.key}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block space-y-1 text-sm">
-                  <span className="muted">Estado</span>
-                  <select
-                    name="status"
-                    defaultValue={b.status}
-                    className={field}
-                  >
-                    <option value="active">Activa</option>
-                    <option value="suspended">Pausada (no se ve)</option>
-                  </select>
-                </label>
-              </div>
-              <fieldset className="grid gap-2 sm:grid-cols-2">
-                <legend className="eyebrow mb-2">Servicios</legend>
-                {FEATURES.map((f) => (
-                  <label
-                    key={f.key}
-                    className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm"
-                  >
-                    <input
-                      type="checkbox"
-                      name={`f_${f.key}`}
-                      defaultChecked={hasFeature(b, f.key)}
-                      className="mt-0.5 h-4 w-4 accent-[var(--pk)]"
-                    />
-                    <span>
-                      <b className="block font-semibold">{f.label}</b>
-                      <small className="muted">{f.hint}</small>
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    <Link href={`/${b.slug}`} className="chip !h-9">
+                      Ver tienda
+                    </Link>
+                    <Link href={`/${b.slug}/admin`} className="chip !h-9">
+                      Entrar a su panel
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block space-y-1 text-sm">
+                      <span className="muted">Plan</span>
+                      <select
+                        name="plan"
+                        defaultValue={b.plan}
+                        className={field}
+                      >
+                        {PLANS.map((p) => (
+                          <option key={p.key} value={p.key}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1 text-sm">
+                      <span className="muted">Estado</span>
+                      <select
+                        name="status"
+                        defaultValue={b.status}
+                        className={field}
+                      >
+                        <option value="active">Activa</option>
+                        <option value="suspended">Pausada (no se ve)</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="block space-y-1 text-sm">
+                    <span className="muted">
+                      Vigencia (se pausa sola al vencer, no se borra nada)
                     </span>
+                    <select
+                      name="vigencia"
+                      defaultValue="keep"
+                      className={field}
+                    >
+                      <option value="keep">
+                        {b.active_until
+                          ? `Dejar como está (vence ${fmtDate(b.active_until)})`
+                          : "Dejar como está (sin vencimiento)"}
+                      </option>
+                      <option value="15">15 días desde hoy</option>
+                      <option value="30">30 días desde hoy</option>
+                      <option value="60">60 días desde hoy</option>
+                      <option value="90">90 días desde hoy</option>
+                      <option value="365">1 año desde hoy</option>
+                      <option value="none">Sin vencimiento</option>
+                    </select>
                   </label>
-                ))}
-              </fieldset>
-              <Save>Guardar</Save>
-            </form>
-            <form
-              action={setPassword.bind(null, b.id)}
-              className="flex flex-wrap items-end gap-2 border-t border-[var(--hair)] pt-3"
-            >
-              <label className="min-w-0 flex-1 space-y-1 text-sm">
-                <span className="muted">Nueva contraseña del dueño</span>
-                <input
-                  name="password"
-                  type="text"
-                  minLength={8}
-                  required
-                  placeholder="mínimo 8 caracteres"
-                  className={field}
-                />
-              </label>
-              <button className="btn btn-outline !min-h-11 !w-auto !px-4 !text-[13px]">
-                Cambiar contraseña
-              </button>
-            </form>
-          </div>
-        ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field
+                      label="Máx. servicios"
+                      name="max_items"
+                      type="number"
+                      min={0}
+                      defaultValue={b.max_items ?? ""}
+                      hint="vacío = sin límite"
+                    />
+                    <Field
+                      label="Profesionales del turnero"
+                      name="max_staff"
+                      type="number"
+                      min={1}
+                      defaultValue={b.max_staff ?? 1}
+                    />
+                  </div>
+                  <fieldset className="grid gap-2 sm:grid-cols-2">
+                    <legend className="eyebrow mb-2">Servicios</legend>
+                    {FEATURES.map((f) => (
+                      <label
+                        key={f.key}
+                        className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          name={`f_${f.key}`}
+                          defaultChecked={hasFeature(b, f.key)}
+                          className="mt-0.5 h-4 w-4 accent-[var(--pk)]"
+                        />
+                        <span>
+                          <b className="block font-semibold">{f.label}</b>
+                          <small className="muted">{f.hint}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <Save>Guardar</Save>
+                </form>
+                <form
+                  action={setPassword.bind(null, b.id)}
+                  className="flex flex-wrap items-end gap-2 border-t border-[var(--hair)] pt-3"
+                >
+                  <label className="min-w-0 flex-1 space-y-1 text-sm">
+                    <span className="muted">Nueva contraseña del dueño</span>
+                    <input
+                      name="password"
+                      type="text"
+                      minLength={8}
+                      required
+                      placeholder="mínimo 8 caracteres"
+                      className={field}
+                    />
+                  </label>
+                  <button className="btn btn-outline !min-h-11 !w-auto !px-4 !text-[13px]">
+                    Cambiar contraseña
+                  </button>
+                </form>
+              </div>
+            </details>
+          );
+        })}
       </section>
     </>
   );

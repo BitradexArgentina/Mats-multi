@@ -13,7 +13,7 @@ type Props = {
   whatsapp?: string;
   tz: string;
   config: BookingConfig;
-  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string };
+  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null };
 };
 
 /** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
@@ -33,7 +33,7 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
     // Lo que ya está en el carrito también ocupa lugar.
     const inCart: Busy[] = cart.lines
       .filter((l) => l.s && l.duration)
-      .map((l) => ({ s: Date.parse(l.s!), e: Date.parse(l.s!) + l.duration! * 60000, staff: null }));
+      .map((l) => ({ s: Date.parse(l.s!), e: Date.parse(l.s!) + l.duration! * 60000, staff: l.staff ?? null }));
     return [...fromDb, ...inCart];
   }, [slug, config.ahead, cart.lines]);
 
@@ -50,19 +50,19 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
     if (!busy) return [];
     return visibleDays(config, tz).map((k) => ({
       k,
-      n: freeSlots({ config, tz, key: k, duration: item.duration, busy }).length,
+      n: freeSlots({ config, tz, key: k, duration: item.duration, busy, staff: item.staff }).length,
     }));
-  }, [busy, config, tz, item.duration]);
+  }, [busy, config, tz, item.duration, item.staff]);
 
   const current = day && days.some((d) => d.k === day && d.n) ? day : (days.find((d) => d.n)?.k ?? null);
-  const slots = current && busy ? freeSlots({ config, tz, key: current, duration: item.duration, busy }) : [];
+  const slots = current && busy ? freeSlots({ config, tz, key: current, duration: item.duration, busy, staff: item.staff }) : [];
   const chosen = slot != null && slots.includes(slot) ? slot : null;
 
   async function add(goCheckout: boolean) {
     if (!current || chosen == null) return;
     const fresh = await fetchBusy();
     setBusy(fresh);
-    if (!freeSlots({ config, tz, key: current, duration: item.duration, busy: fresh }).includes(chosen)) {
+    if (!freeSlots({ config, tz, key: current, duration: item.duration, busy: fresh, staff: item.staff }).includes(chosen)) {
       setMsg("Ese horario se acaba de ocupar. Elegí otro.");
       setSlot(null);
       return;
@@ -76,6 +76,7 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
       depositPct: item.depositPct,
       image: item.image,
       s: new Date(zonedMs(current, chosen, tz)).toISOString(),
+      staff: item.staff ?? null,
     });
     router.push(`/${slug}/${goCheckout ? "checkout" : "carrito"}`);
   }

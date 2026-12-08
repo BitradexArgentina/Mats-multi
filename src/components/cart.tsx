@@ -12,6 +12,7 @@ export type CartLine = {
   depositPct: number | null;
   image?: string;
   s?: string; // inicio del turno (ISO)
+  staff?: string | null; // profesional del servicio
   q: number;
 };
 
