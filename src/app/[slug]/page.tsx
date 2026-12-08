@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Catalog } from "@/components/catalog";
+import { BrandLogo } from "@/components/brand-logo";
 import { PhotoWaves } from "@/components/service-art";
 import { IconArrow, IconAward, IconCal, IconCard, IconCart, IconLock, IconPin, IconWhatsApp } from "@/components/icons";
 import { getBusiness, listItems } from "@/lib/business";
@@ -31,19 +32,14 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   return (
     <div className="space-y-6 pb-6">
-      <section className={`relative -mx-4 overflow-hidden sm:mx-0 sm:mt-4 ${biz.brand.cover ? "" : "border-b border-[var(--gold-soft)] sm:rounded-2xl sm:border"}`}>
-        {biz.brand.cover && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={biz.brand.cover} alt="" className="feather absolute inset-0 h-full w-full object-cover" />
-            <div className="feather shade absolute inset-0" />
-          </>
-        )}
-        <div className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-40" : "mesh pt-10"}`}>
-          {biz.brand.logo && !biz.brand.cover && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={biz.brand.logo} alt="" className="h-16 max-w-[70%] object-contain" />
-          )}
+      {biz.brand.cover && (
+        // Banner que sube el negocio: se respeta su diseño y se funde con el fondo en los 4 bordes.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={biz.brand.cover} alt={biz.name} className="feather -mx-4 block aspect-[3/1] w-[calc(100%+2rem)] max-w-none object-cover sm:mx-0 sm:mt-2 sm:w-full" />
+      )}
+      <section className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "!mt-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}>
+        <div className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-3" : "mesh pt-10"}`}>
+          {biz.brand.logo && !biz.brand.cover && <BrandLogo src={biz.brand.logo} alt="" className="h-16 max-w-[70%]" />}
           <p className="eyebrow">{services ? "Turnos online" : "Tienda online"}</p>
           <h1 className="title-grad text-[2.6rem] leading-[1.02]">{biz.brand.headline || biz.name}</h1>
           {biz.brand.welcome && <p className="max-w-md text-[15px] leading-relaxed text-[var(--soft)]">{biz.brand.welcome}</p>}

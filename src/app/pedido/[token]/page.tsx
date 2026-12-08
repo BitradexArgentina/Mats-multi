@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton, ShareButton } from "@/components/copy-button";
+import { BrandLogo } from "@/components/brand-logo";
 import { ServiceArt } from "@/components/service-art";
 import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
-import { brandColor } from "@/lib/business";
+import { brandColor, withDemoBrand } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -39,6 +40,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
   if (!data) notFound();
   const o = data as unknown as View;
   const b = o.business;
+  const logo = withDemoBrand(b.slug, b.brand ?? {}).logo;
   const $ = (n: number) => formatPrice(Number(n), b.currency);
   const p = b.payments;
   const wa = b.contact.whatsapp?.replace(/\D/g, "");
@@ -65,20 +67,22 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
       style={{ "--brand": brandColor(b.brand.primary) } as React.CSSProperties}
     >
       <section className="w-full max-w-xl space-y-4 pt-4">
-        <div className="flex items-center justify-between">
-          <Link href={`/${b.slug}`} aria-label="Volver a la tienda" className="muted text-sm">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <Link href={`/${b.slug}`} aria-label="Volver a la tienda" className="muted justify-self-start text-sm">
             ←
           </Link>
-          {b.brand.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.brand.logo} alt={b.name} className="h-12 max-w-44 object-contain" />
+          {logo ? (
+            <BrandLogo src={logo} alt={b.name} className="h-[68px] w-auto max-w-[48vw] sm:max-w-60" />
           ) : (
-            <span className="font-display text-2xl">{b.name}</span>
+            <span className="font-display text-center text-2xl">{b.name}</span>
           )}
-          <span className="muted flex items-center gap-2 text-xs leading-tight">
-            <IconLock size={22} /> Compra
-            <br />
-            100% segura
+          <span className="muted flex items-center gap-1.5 justify-self-end text-[11px] leading-tight">
+            <IconLock size={18} className="shrink-0" />
+            <span className="whitespace-nowrap">
+              Compra
+              <br />
+              100% segura
+            </span>
           </span>
         </div>
 

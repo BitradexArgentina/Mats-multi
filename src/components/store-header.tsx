@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { BrandLogo } from "./brand-logo";
 import { useCart } from "./cart";
 import type { Contact } from "@/types/db";
 import { IconCal, IconCart, IconPin, IconSearch, IconStore, IconWhatsApp } from "./icons";
@@ -17,8 +18,7 @@ export function StoreHeader({ slug, name, logo, cats = [], contact = {} }: { slu
         <Menu slug={slug} name={name} cats={cats} contact={contact} />
         <Link href={`/${slug}`} className="flex min-w-0 shrink-0 items-center gap-2">
           {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt={name} className="h-9 max-w-32 object-contain" />
+            <BrandLogo src={logo} alt={name} className="h-12 w-auto max-w-[34vw] sm:max-w-44" />
           ) : (
             <span className="font-display title-metal max-w-36 text-[20px] font-semibold leading-[1.05] tracking-[.01em] line-clamp-2">{name}</span>
           )}

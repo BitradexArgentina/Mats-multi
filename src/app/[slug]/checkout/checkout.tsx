@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -102,21 +103,22 @@ export function Checkout(props: Props) {
 
   const header = (
     <div className="space-y-6 pt-3">
-      <div className="flex items-center justify-between gap-3">
-        <button onClick={() => (step === 2 ? setStep(1) : router.back())} aria-label="Volver" className="p-1">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <button onClick={() => (step === 2 ? setStep(1) : router.back())} aria-label="Volver" className="justify-self-start p-1">
           <IconBack size={30} />
         </button>
         {props.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={props.logo} alt={props.name} className="h-12 max-w-44 object-contain" />
+          <BrandLogo src={props.logo} alt={props.name} className="h-[68px] w-auto max-w-[48vw] sm:max-w-60" />
         ) : (
-          <span className="font-display text-2xl">{props.name}</span>
+          <span className="font-display text-center text-2xl">{props.name}</span>
         )}
-        <span className="muted flex items-center gap-2 text-xs leading-tight">
-          <IconLock size={22} />
-          Compra
-          <br />
-          100% segura
+        <span className="muted flex items-center gap-1.5 justify-self-end text-[11px] leading-tight">
+          <IconLock size={18} className="shrink-0" />
+          <span className="whitespace-nowrap">
+            Compra
+            <br />
+            100% segura
+          </span>
         </span>
       </div>
       <Stepper step={step} />

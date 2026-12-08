@@ -3,7 +3,7 @@
 insert into public.businesses (slug, name, brand, contact, payments, booking)
 values (
   'demo', 'Studio Demo',
-  '{"primary": "#d4aa55", "accent": "#f5d0fe", "theme": "dark", "logo": "https://mats-multi.onrender.com/brand/mats-mark.png", "welcome": "Cejas, pestañas y uñas. Reservá tu turno online."}',
+  '{"primary": "#d4aa55", "accent": "#f5d0fe", "theme": "dark", "logo": "https://mats-multi.onrender.com/brand/mats-logo.png", "cover": "https://mats-multi.onrender.com/brand/mats-banner.webp", "welcome": "Cejas, pestañas y uñas. Reservá tu turno online."}',
   '{"whatsapp": "5491100000000", "address": "Av. Siempreviva 742, CABA"}',
   '{"transfer": true, "mp": true, "titular": "Studio Demo", "banco": "Banco Demo", "alias": "studio.demo.mp", "cbu": "0000003100000000000000", "mplink": "https://mpago.la/demo"}',
   '{"step": 30, "dep": 30, "hold": 24, "lead": 2, "ahead": 21,
