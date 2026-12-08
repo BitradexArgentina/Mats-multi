@@ -8,6 +8,9 @@ llevado de "una base por tienda" a "una base para todas las tiendas".
 Stack (todo en capas gratis): Next.js 16 (App Router, TypeScript, Tailwind) +
 Supabase (Postgres, Auth, Storage). Publicación sugerida: Cloudflare Workers.
 
+Luciana Moyano Studio sigue en su propio repo y su propio Supabase: este proyecto
+solo copia sus ideas (sobre todo el turnero) y no toca nada de ese negocio.
+
 ## Rutas
 
 | Ruta | Qué es |
@@ -68,4 +71,4 @@ Marcados con `SUPUESTO:` en el SQL. Ver también el documento de análisis.
 3. Panel /admin completo: marca, cobros, agenda, catálogo, pedidos, equipo.
 4. Mercado Pago automático, emails, cupones, gift cards, lista de espera, VIP, academia, push.
 5. Métricas, Google Calendar, conector para Claude, dominio propio, registro de negocios.
-6. Migrar Luciana Moyano Studio y lanzar.
+6. Landing de Mats, planes y primeros negocios nuevos.
