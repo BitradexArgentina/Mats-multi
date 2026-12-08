@@ -40,9 +40,15 @@ export async function getItem(businessId: string, id: string): Promise<Item | nu
 }
 
 /** Colores de la marca como variables CSS para la tienda del negocio. */
+/** Identidad Élite Dark: dorado champagne por defecto. Los violetas de las versiones anteriores pasan a dorado. */
+const LEGACY = ["#e9a8ff", "#b13cf0", "#a855f7", "#c084fc", "#d4af6a", "#c9b48c"];
+export function brandColor(primary?: string) {
+  return !primary || LEGACY.includes(primary.toLowerCase()) ? "#d4aa55" : primary;
+}
+
 export function brandStyle(b: Business): React.CSSProperties {
   return {
-    "--brand": b.brand.primary ?? "#c084fc",
-    "--brand-accent": b.brand.accent ?? "#f0abfc",
+    "--brand": brandColor(b.brand.primary),
+    "--brand-accent": b.brand.accent ?? "#e6dcc6",
   } as React.CSSProperties;
 }

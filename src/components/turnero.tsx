@@ -1,0 +1,206 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { dayParts, freeSlots, hm, longDay, visibleDays, zonedMs, type Busy } from "@/lib/slots";
+import type { BookingConfig } from "@/types/db";
+import { useCart } from "./cart";
+import { IconArrow, IconCal, IconCart, IconCheck } from "./icons";
+
+type Props = {
+  slug: string;
+  whatsapp?: string;
+  tz: string;
+  config: BookingConfig;
+  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string };
+};
+
+/** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
+export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
+  const router = useRouter();
+  const cart = useCart();
+  const [busy, setBusy] = useState<Busy[] | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const fetchBusy = useCallback(async (): Promise<Busy[]> => {
+    const from = new Date().toISOString();
+    const to = new Date(Date.now() + (Number(config.ahead ?? 30) + 2) * 864e5).toISOString();
+    const { data } = await createClient().rpc("bk_busy", { p_slug: slug, p_from: from, p_to: to });
+    const fromDb: Busy[] = (data ?? []).map((b) => ({ s: Date.parse(b.s), e: Date.parse(b.e), staff: b.staff_id }));
+    // Lo que ya está en el carrito también ocupa lugar.
+    const inCart: Busy[] = cart.lines
+      .filter((l) => l.s && l.duration)
+      .map((l) => ({ s: Date.parse(l.s!), e: Date.parse(l.s!) + l.duration! * 60000, staff: null }));
+    return [...fromDb, ...inCart];
+  }, [slug, config.ahead, cart.lines]);
+
+  useEffect(() => {
+    if (!cart.ready) return;
+    let alive = true;
+    fetchBusy().then((b) => alive && setBusy(b));
+    return () => {
+      alive = false;
+    };
+  }, [cart.ready, fetchBusy]);
+
+  const days = useMemo(() => {
+    if (!busy) return [];
+    return visibleDays(config, tz).map((k) => ({
+      k,
+      n: freeSlots({ config, tz, key: k, duration: item.duration, busy }).length,
+    }));
+  }, [busy, config, tz, item.duration]);
+
+  const current = day && days.some((d) => d.k === day && d.n) ? day : (days.find((d) => d.n)?.k ?? null);
+  const slots = current && busy ? freeSlots({ config, tz, key: current, duration: item.duration, busy }) : [];
+  const chosen = slot != null && slots.includes(slot) ? slot : null;
+
+  async function add(goCheckout: boolean) {
+    if (!current || chosen == null) return;
+    const fresh = await fetchBusy();
+    setBusy(fresh);
+    if (!freeSlots({ config, tz, key: current, duration: item.duration, busy: fresh }).includes(chosen)) {
+      setMsg("Ese horario se acaba de ocupar. Elegí otro.");
+      setSlot(null);
+      return;
+    }
+    cart.add({
+      id: item.id,
+      name: item.name,
+      kind: "service",
+      price: item.price,
+      duration: item.duration,
+      depositPct: item.depositPct,
+      image: item.image,
+      s: new Date(zonedMs(current, chosen, tz)).toISOString(),
+    });
+    router.push(`/${slug}/${goCheckout ? "checkout" : "carrito"}`);
+  }
+
+  const waitlist = whatsapp ? (
+    <a
+      className="btn btn-dashed"
+      target="_blank"
+      rel="noopener"
+      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola! Quiero anotarme en la lista de espera para ${item.name}.`)}`}
+    >
+      ⏳ ¿No encontrás horario? Anotate en la lista de espera
+    </a>
+  ) : null;
+
+  if (!busy) return <Box>Buscando horarios disponibles…</Box>;
+  if (!days.some((d) => d.n))
+    return (
+      <>
+        <Box>No hay horarios libres en los próximos días.</Box>
+        {waitlist}
+      </>
+    );
+
+  const am = slots.filter((m) => m < 13 * 60);
+  const pm = slots.filter((m) => m >= 13 * 60);
+  const btn = (m: number) => (
+    <button
+      key={m}
+      onClick={() => {
+        setSlot(m);
+        setMsg(null);
+      }}
+      className={`slot ${m === chosen ? "on" : ""}`}
+    >
+      {hm(m)}
+    </button>
+  );
+
+  return (
+    <section id="turnero" className="card scroll-mt-20 space-y-2.5 px-2.5 pb-3 pt-2.5">
+      <h2 className="font-head flex items-center gap-2 text-[15px] font-semibold">
+        <IconCal size={20} /> Elegí día y horario
+      </h2>
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-0.5 pb-1.5 pt-0.5">
+        {days.map((d) => {
+          const p = dayParts(d.k);
+          const on = d.k === current;
+          return (
+            <button
+              key={d.k}
+              disabled={!d.n}
+              onClick={() => {
+                setDay(d.k);
+                setSlot(null);
+              }}
+              className={`day ${on ? "on" : ""}`}
+            >
+              <small>{p.dow}</small>
+              <b className="text-[22px] font-semibold leading-none">{p.day}</b>
+              <small>{p.month}</small>
+            </button>
+          );
+        })}
+      </div>
+      {current && <p className="text-sm font-semibold">{longDay(current)}</p>}
+      {am.length > 0 && (
+        <div className="space-y-1.5">
+          <small className="muted text-xs uppercase tracking-wide">Mañana</small>
+          <div className="grid grid-cols-5 gap-1.5">{am.map(btn)}</div>
+        </div>
+      )}
+      {pm.length > 0 && (
+        <div className="space-y-1.5">
+          <small className="muted text-xs uppercase tracking-wide">Tarde</small>
+          <div className="grid grid-cols-5 gap-1.5">{pm.map(btn)}</div>
+        </div>
+      )}
+      {chosen != null && current && (
+        <p className="flex items-center gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s2)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]">
+          <IconCheck size={18} className="brand" />
+          <span>
+            <b>{longDay(current)}</b>
+            <br />
+            {hm(chosen)} a {hm(chosen + item.duration)} h
+          </span>
+        </p>
+      )}
+      {msg && <p className="text-sm text-red-400">{msg}</p>}
+      <button disabled={chosen == null} onClick={() => add(true)} className="btn btn-primary !min-h-[42px] !font-sans !font-bold !text-[15px]">
+        <IconCal size={20} />
+        <span className="flex-1">{chosen == null ? "Elegí un horario" : "Reservar turno"}</span>
+        <IconArrow />
+      </button>
+      <button disabled={chosen == null} onClick={() => add(false)} className="btn !min-h-[38px] border border-[var(--hair)] !font-sans !text-[15px]">
+        <IconCart size={20} /> Agregar al carrito
+      </button>
+      {waitlist}
+    </section>
+  );
+}
+
+function Box({ children }: { children: React.ReactNode }) {
+  return <section className="card p-4 text-sm muted">{children}</section>;
+}
+
+/** Botón para productos (sin turno). */
+export function AddProduct({
+  slug,
+  item,
+}: {
+  slug: string;
+  item: { id: string; name: string; price: number; image?: string };
+}) {
+  const router = useRouter();
+  const cart = useCart();
+  return (
+    <button
+      onClick={() => {
+        cart.add({ ...item, kind: "product", duration: null, depositPct: null });
+        router.push(`/${slug}/carrito`);
+      }}
+      className="btn btn-primary"
+    >
+      <IconCart /> Agregar al carrito
+    </button>
+  );
+}

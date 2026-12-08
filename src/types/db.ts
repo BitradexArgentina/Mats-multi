@@ -18,6 +18,7 @@ export type Brand = {
   accent?: string;
   theme?: "dark" | "light";
   welcome?: string;
+  headline?: string;
 };
 
 export type Contact = {
@@ -50,6 +51,7 @@ export type BookingConfig = {
   ahead?: number; // días visibles
   days?: Partial<Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", DaySchedule>>;
   off?: string[]; // "AAAA-MM-DD"
+  policy?: string; // política de turnos que se muestra en el pago
 };
 
 export type Business = {
