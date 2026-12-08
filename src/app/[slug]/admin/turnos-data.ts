@@ -1,0 +1,60 @@
+import { formatPrice } from "@/lib/format";
+import { dayKey, whenShort } from "@/lib/slots";
+import type { createClient } from "@/lib/supabase/server";
+import type { Booking, Business, Order, Staff } from "@/types/db";
+import type { BookingView } from "./booking-card";
+
+type Sb = Awaited<ReturnType<typeof createClient>>;
+
+const PAY_LABEL: Record<string, string> = { transfer: "Transferencia", mp: "Mercado Pago", vip: "VIP" };
+export const BK_LABEL: Record<string, string> = {
+  pendiente: "Por confirmar",
+  reservado: "Reservado",
+  completado: "Completado",
+  cancelado: "Cancelado",
+  vencido: "Vencido",
+  bloqueado: "Bloqueado",
+};
+
+/** Arma las tarjetas de turno (con pedido, profesional y montos) para el panel, como en Luciana. */
+export async function bookingViews(supabase: Sb, biz: Business, bookings: Booking[]): Promise<BookingView[]> {
+  const orderIds = [...new Set(bookings.map((b) => b.order_id).filter(Boolean))] as string[];
+  const [{ data: orders }, { data: staff }] = await Promise.all([
+    orderIds.length ? supabase.from("orders").select("*").in("id", orderIds) : Promise.resolve({ data: [] as Order[] }),
+    supabase.from("staff").select("*").eq("business_id", biz.id),
+  ]);
+  const orderOf = new Map(((orders ?? []) as Order[]).map((o) => [o.id, o]));
+  const staffOf = new Map(((staff ?? []) as Staff[]).map((x) => [x.id, x.name]));
+  const $ = (n: number) => formatPrice(Number(n), biz.currency);
+  const longDay = new Intl.DateTimeFormat("es-AR", { timeZone: biz.tz, weekday: "long", day: "numeric", month: "long" });
+
+  return bookings.map((b) => {
+    const o = b.order_id ? orderOf.get(b.order_id) : undefined;
+    const dur = Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000);
+    const w = whenShort(b.starts_at, dur, biz.tz);
+    const [time, end] = w.time.replace(" h", "").split(" a ");
+    const paid = o?.pay_status === "pagado";
+    const rest = Math.max(0, Number(b.price) - (paid ? Number(b.due) : 0));
+    return {
+      id: b.id,
+      status: b.status,
+      statusLabel: BK_LABEL[b.status] ?? b.status,
+      time,
+      end,
+      day: w.day,
+      dayKey: dayKey(Date.parse(b.starts_at), biz.tz),
+      dayLabel: longDay.format(new Date(b.starts_at)),
+      when: `${w.day} a las ${time} h`,
+      service: b.status === "bloqueado" ? b.note || "Horario bloqueado" : b.service,
+      client: b.customer.n || (b.status === "bloqueado" ? "" : "Cliente"),
+      phone: b.customer.te ?? "",
+      pro: b.staff_id ? (staffOf.get(b.staff_id) ?? "—") : "Agenda general",
+      total: $(b.price),
+      sena: b.due > 0 ? `${$(b.due)}${paid ? " ✓" : ""}` : "",
+      pay: o ? (PAY_LABEL[o.pay] ?? o.pay) : "",
+      rest: rest > 0 ? $(rest) : "",
+      no: o ? `#${o.no}` : "",
+      past: Date.parse(b.ends_at) < Date.now(),
+    };
+  });
+}

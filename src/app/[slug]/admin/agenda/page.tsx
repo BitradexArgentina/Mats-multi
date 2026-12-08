@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { Field, NoAccess, Save } from "@/components/form";
 import { num, requireMember, txt } from "@/lib/admin";
-import { cfg } from "@/lib/slots";
-import type { BookingConfig, DaySchedule } from "@/types/db";
+import { cfg, dayKey, nowMs } from "@/lib/slots";
+import type { Booking, BookingConfig, Business, DaySchedule, Staff } from "@/types/db";
+import { BlockForm } from "../block-form";
+import { BookingList } from "../booking-card";
+import { bookingViews } from "../turnos-data";
 
-export const metadata = { title: "Agenda" };
+export const metadata = { title: "Turnos" };
 
 const DAYS = [
   ["1", "Lunes"],
@@ -19,11 +23,203 @@ const DAYS = [
 
 const time = (v: string, d: string) => (/^\d{2}:\d{2}$/.test(v) ? v : d);
 
-export default function Page({ params }: PageProps<"/[slug]/admin/agenda">) {
+export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/agenda">) {
   return (
-    <Suspense>
-      <Agenda params={params} />
+    <Suspense fallback={<p className="muted text-sm">Cargando turnos…</p>}>
+      <Turnos params={params} searchParams={searchParams} />
     </Suspense>
+  );
+}
+
+const SECTIONS = [
+  ["agenda", "📅 Agenda"],
+  ["resumen", "📊 Resumen"],
+  ["config", "⚙️ Configuración"],
+] as const;
+
+async function Turnos({
+  params,
+  searchParams,
+}: Pick<PageProps<"/[slug]/admin/agenda">, "params" | "searchParams">) {
+  const { slug } = await params;
+  const sp = await searchParams;
+  const s = typeof sp.s === "string" ? sp.s : "agenda";
+  const v = typeof sp.v === "string" ? sp.v : "proximos";
+  const { biz, supabase, member, owner } = await requireMember(slug);
+  if (!member) return <NoAccess />;
+
+  const now = nowMs();
+  const since = new Date(now - 30 * 864e5).toISOString();
+  const { data } = await supabase
+    .from("bookings")
+    .select("*")
+    .eq("business_id", biz.id)
+    .gte("starts_at", since)
+    .order("starts_at")
+    .limit(500);
+  const all = (data ?? []) as Booking[];
+  const today = dayKey(now, biz.tz);
+  const tomorrow = dayKey(now + 864e5, biz.tz);
+  const kOf = (b: Booking) => dayKey(Date.parse(b.starts_at), biz.tz);
+  const live = (b: Booking) => b.status === "pendiente" || b.status === "reservado";
+  const upcoming = all.filter((b) => Date.parse(b.ends_at) >= now && (live(b) || b.status === "bloqueado"));
+  const counts = {
+    confirmar: all.filter((b) => b.status === "pendiente" && Date.parse(b.ends_at) >= now).length,
+    hoy: all.filter((b) => live(b) && kOf(b) === today).length,
+    reservados: upcoming.filter((b) => b.status === "reservado").length,
+    cancelados: all.filter((b) => b.status === "cancelado" && Date.parse(b.starts_at) >= now - 30 * 864e5).length,
+  };
+  const manana = upcoming.filter((b) => live(b) && kOf(b) === tomorrow);
+  const history = all.filter((b) => Date.parse(b.ends_at) < now || b.status === "cancelado" || b.status === "completado").reverse();
+
+  const list =
+    v === "manana"
+      ? manana
+      : v === "historial"
+        ? history
+        : v === "confirmar"
+          ? upcoming.filter((b) => b.status === "pendiente")
+          : v === "hoy"
+            ? upcoming.filter((b) => kOf(b) === today)
+            : v === "cancelados"
+              ? all.filter((b) => b.status === "cancelado").reverse()
+              : upcoming;
+  const views = s === "agenda" && v !== "bloquear" ? await bookingViews(supabase, biz, list) : [];
+  const { data: staffRows } = await supabase.from("staff").select("*").eq("business_id", biz.id).eq("active", true);
+  const staff = ((staffRows ?? []) as Staff[]).map((x) => ({ id: x.id, name: x.name }));
+
+  const href = (q: Record<string, string>) => `/${slug}/admin/agenda?${new URLSearchParams({ s, ...q })}`;
+  const tile = (k: string, n: number, label: string, tone: string) => (
+    <Link
+      href={href({ v: k })}
+      className={`card flex flex-col items-center justify-center !rounded-xl px-1 py-3 text-center transition ${v === k ? "ring-1 ring-[var(--pk)]" : ""} ${tone}`}
+    >
+      <b className="text-[26px] font-bold leading-none">{n}</b>
+      <span className="mt-1 text-[11.5px] leading-tight text-[var(--soft)]">{label}</span>
+    </Link>
+  );
+  const action = (k: string, label: string, tone: string) => (
+    <Link
+      href={href({ v: k })}
+      className={`flex min-h-11 items-center justify-center rounded-xl border px-3 text-center text-[13.5px] font-semibold transition hover:brightness-125 ${
+        v === k ? "border-transparent bg-[var(--metal)] text-[#17130b]" : tone
+      }`}
+    >
+      {label}
+    </Link>
+  );
+
+  return (
+    <section className="space-y-4">
+      <div className="card space-y-3 p-4">
+        <p className="eyebrow">Secciones de turnos</p>
+        <div className="grid grid-cols-3 gap-2">
+          {SECTIONS.map(([k, label]) => (
+            <Link
+              key={k}
+              href={`/${slug}/admin/agenda?s=${k}`}
+              className={`flex min-h-11 items-center justify-center rounded-xl border px-2 text-center text-[13px] font-semibold ${
+                s === k ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--gold-line)] text-[var(--ink)]"
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {s === "config" ? (
+        owner ? (
+          <AgendaConfig slug={slug} biz={biz} />
+        ) : (
+          <NoAccess owner />
+        )
+      ) : s === "resumen" ? (
+        <Resumen biz={biz} all={all} />
+      ) : (
+        <>
+          <div className="card space-y-3 p-4">
+            <p className="eyebrow">Tu agenda</p>
+            <div className="grid grid-cols-4 gap-2">
+              {tile("confirmar", counts.confirmar, "Por confirmar", "border-amber-400/40")}
+              {tile("hoy", counts.hoy, "Turnos hoy", "")}
+              {tile("proximos", counts.reservados, "Reservados", "border-emerald-400/40")}
+              {tile("cancelados", counts.cancelados, "Cancelados", "border-red-400/50 text-red-300")}
+            </div>
+          </div>
+          <div className="card space-y-3 p-4">
+            <p className="eyebrow">Mostrar y acciones</p>
+            <div className="grid grid-cols-2 gap-2">
+              {action("manana", `🔔 Recordar mañana (${manana.length})`, "border-emerald-400/45 bg-emerald-400/[.06] text-emerald-200")}
+              {action("proximos", "Próximos", "border-[var(--gold-line)] text-[var(--ink)]")}
+              {action("historial", `🗂️ Historial (${history.length})`, "border-sky-400/40 bg-sky-400/[.05] text-sky-200")}
+              {action("bloquear", "🚫 Bloquear horario", "border-red-400/45 bg-red-500/[.06] text-red-300")}
+            </div>
+          </div>
+          {v === "bloquear" ? (
+            <BlockForm slug={slug} staff={staff} today={today} />
+          ) : (
+            <>
+              <h2 className="title-grad text-[28px] leading-none">
+                {v === "manana"
+                  ? "Turnos de mañana"
+                  : v === "historial"
+                    ? "Historial"
+                    : v === "confirmar"
+                      ? "Por confirmar"
+                      : v === "hoy"
+                        ? "Turnos de hoy"
+                        : v === "cancelados"
+                          ? "Cancelados"
+                          : "Próximos turnos"}
+              </h2>
+              {v === "manana" && manana.length > 0 && (
+                <p className="muted text-sm">Tocá «🔔 Recordatorio» en cada turno para mandarle el aviso por WhatsApp.</p>
+              )}
+              <BookingList items={views} slug={slug} bizName={biz.name} empty="No hay turnos para mostrar acá." />
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Resumen({ biz, all }: { biz: Business; all: Booking[] }) {
+  const now = nowMs();
+  const past30 = all.filter((b) => Date.parse(b.starts_at) <= now);
+  const done = past30.filter((b) => b.status === "completado" || b.status === "reservado");
+  const total = done.reduce((a, b) => a + Number(b.price), 0);
+  const cancel = past30.filter((b) => b.status === "cancelado").length;
+  const byService = new Map<string, number>();
+  done.forEach((b) => byService.set(b.service, (byService.get(b.service) ?? 0) + 1));
+  const top = [...byService.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: biz.currency || "ARS", maximumFractionDigits: 0 });
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          [String(done.length), "Turnos atendidos"],
+          [money.format(total), "Facturado"],
+          [String(cancel), "Cancelados"],
+        ].map(([n, l]) => (
+          <div key={l} className="card !rounded-xl px-2 py-3 text-center">
+            <b className="brand block text-[20px] leading-tight">{n}</b>
+            <span className="muted text-[11.5px]">{l}</span>
+          </div>
+        ))}
+      </div>
+      <div className="card space-y-2 p-4">
+        <p className="eyebrow">Más pedidos (últimos 30 días)</p>
+        {top.length === 0 && <p className="muted text-sm">Todavía no hay turnos atendidos.</p>}
+        {top.map(([name, n]) => (
+          <div key={name} className="flex justify-between gap-3 text-sm">
+            <span className="truncate">{name}</span>
+            <b>{n}</b>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -58,17 +254,12 @@ async function save(slug: string, form: FormData) {
   revalidatePath(`/${slug}`, "layout");
 }
 
-async function Agenda({
-  params,
-}: Pick<PageProps<"/[slug]/admin/agenda">, "params">) {
-  const { slug } = await params;
-  const { biz, owner } = await requireMember(slug);
-  if (!owner) return <NoAccess owner />;
+function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
   const c = cfg(biz.booking);
 
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
-      <h1 className="title-grad text-3xl">Agenda</h1>
+      <h1 className="title-grad text-3xl">Días y horarios</h1>
       <div className="space-y-2">
         {DAYS.map(([k, label]) => {
           const d = c.days[k] ?? { on: false, from: "09:00", to: "18:00" };

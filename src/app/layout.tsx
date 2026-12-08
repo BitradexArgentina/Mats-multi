@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   title: { default: "Mats", template: "%s · Mats" },
   description: "Tienda, turnos y pagos para tu negocio, en un solo link.",
   openGraph: { images: [{ url: "/brand/mats-banner.webp", width: 2172, height: 724, alt: "Mats" }] },
+  manifest: "/manifest.webmanifest",
+  icons: { apple: "/brand/icon-192.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#0b0b0c" };

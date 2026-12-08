@@ -1,39 +1,29 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLogo } from "@/components/brand-logo";
+import { MatsBrand } from "@/components/mats-brand";
+import { PushButton } from "@/components/push-button";
 import { getBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
-import { whenShort } from "@/lib/slots";
-import { BookingCard, type BookingView } from "./booking-card";
+import { dayKey, nowMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
+import type { Booking, Order } from "@/types/db";
 import { approveOrder } from "./actions";
-import type { Order, Staff } from "@/types/db";
+import { BookingList } from "./booking-card";
+import { bookingViews } from "./turnos-data";
 
 export const metadata = { title: "Panel" };
 
 export default function AdminPage({ params }: PageProps<"/[slug]/admin">) {
   return (
-    <Suspense fallback={<p className="text-sm muted">Cargando panel…</p>}>
+    <Suspense fallback={<p className="muted text-sm">Cargando panel…</p>}>
       <Admin params={params} />
     </Suspense>
   );
 }
 
-const yesterday = () => new Date(Date.now() - 864e5).toISOString();
-
-const PAY_LABEL = {
-  transfer: "Transferencia",
-  mp: "Mercado Pago",
-  vip: "VIP",
-} as const;
-const BK_LABEL: Record<string, string> = {
-  pendiente: "Pendiente",
-  reservado: "Confirmado",
-  completado: "Completado",
-  cancelado: "Cancelado",
-  vencido: "Vencido",
-  bloqueado: "Bloqueado",
-};
+const PAY_LABEL = { transfer: "Transferencia", mp: "Mercado Pago", vip: "VIP" } as const;
 
 async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   const { slug } = await params;
@@ -43,147 +33,149 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims) redirect(`/login?next=/${slug}/admin`);
 
-  const { data: allowed } = await supabase.rpc("is_member", {
-    p_business: biz.id,
-  });
+  const [{ data: allowed }, { data: master }] = await Promise.all([
+    supabase.rpc("is_member", { p_business: biz.id }),
+    supabase.rpc("is_platform_admin"),
+  ]);
   if (!allowed) {
     return (
       <section className="space-y-2">
         <h1 className="title-grad text-3xl">Sin acceso</h1>
-        <p className="text-sm muted">Tu cuenta no administra {biz.name}.</p>
+        <p className="muted text-sm">Tu cuenta no administra {biz.name}.</p>
       </section>
     );
   }
 
+  const now = nowMs();
   const [{ data: orders }, { data: bookings }] = await Promise.all([
-    supabase
-      .from("orders")
-      .select("*")
-      .eq("business_id", biz.id)
-      .order("created_at", { ascending: false })
-      .limit(50),
+    supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
     supabase
       .from("bookings")
       .select("*")
       .eq("business_id", biz.id)
-      .gte("ends_at", yesterday())
-      .in("status", ["pendiente", "reservado", "bloqueado"])
+      .gte("ends_at", new Date(now - 6 * 36e5).toISOString())
+      .in("status", ["pendiente", "reservado"])
       .order("starts_at")
       .limit(100),
   ]);
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
-  const orderIds = [
-    ...new Set((bookings ?? []).map((b) => b.order_id).filter(Boolean)),
-  ] as string[];
-  const [{ data: bkOrders }, { data: staffRows }] = await Promise.all([
-    orderIds.length
-      ? supabase.from("orders").select("*").in("id", orderIds)
-      : Promise.resolve({ data: [] as Order[] }),
-    supabase.from("staff").select("*").eq("business_id", biz.id),
+  const all = (bookings ?? []) as Booking[];
+  const today = dayKey(now, biz.tz);
+  const toConfirm = all.filter((b) => b.status === "pendiente");
+  const todays = all.filter((b) => b.status === "reservado" && dayKey(Date.parse(b.starts_at), biz.tz) === today);
+  const [confirmViews, todayViews] = await Promise.all([
+    bookingViews(supabase, biz, toConfirm),
+    bookingViews(supabase, biz, todays),
   ]);
-  const orderOf = new Map(((bkOrders ?? []) as Order[]).map((o) => [o.id, o]));
-  const staffOf = new Map(
-    ((staffRows ?? []) as Staff[]).map((x) => [x.id, x.name]),
-  );
-  const views: BookingView[] = (bookings ?? [])
-    .filter((b) => b.status !== "bloqueado")
-    .map((b) => {
-      const o = b.order_id ? orderOf.get(b.order_id) : undefined;
-      const dur = Math.round(
-        (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000,
-      );
-      const w = whenShort(b.starts_at, dur, biz.tz);
-      const time = w.time.split(" a ")[0];
-      const paid = o?.pay_status === "pagado";
-      return {
-        id: b.id,
-        status: b.status,
-        statusLabel: BK_LABEL[b.status] ?? b.status,
-        time,
-        day: w.day,
-        when: `${w.day} a las ${time} h`,
-        service: b.service,
-        client: b.customer.n || b.note || "Cliente",
-        phone: b.customer.te ?? "",
-        pro: b.staff_id ? (staffOf.get(b.staff_id) ?? "—") : "Agenda general",
-        total: $(b.price),
-        sena: `${$(b.due)}${paid ? " (pagada)" : " (a confirmar)"}`,
-        pay: o ? PAY_LABEL[o.pay] : "—",
-        rest: $(Math.max(0, Number(b.price) - (paid ? Number(b.due) : 0))),
-        no: o ? `#${o.no}` : "—",
-      };
-    });
-  const pending = (orders ?? []).filter((o) => o.pay_status === "pendiente");
-  const rest = (orders ?? []).filter((o) => o.pay_status !== "pendiente");
+  const pending = ((orders ?? []) as Order[]).filter((o) => o.pay_status === "pendiente");
+  const rest = ((orders ?? []) as Order[]).filter((o) => o.pay_status !== "pendiente").slice(0, 10);
+  const news = pending.length;
+  const email = String(claims.claims.email ?? "");
 
   return (
-    <section className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="title-grad text-3xl">Panel de {biz.name}</h1>
-        <Link href={`/${slug}`} className="text-sm underline">
-          Ver tienda
+    <section className="space-y-5">
+      {/* Bienvenida como el panel de Luciana */}
+      <div className="card relative space-y-4 overflow-hidden px-4 pb-5 pt-6 text-center">
+        <div className="flex justify-center">
+          {biz.brand.logo ? (
+            <BrandLogo src={biz.brand.logo} alt={biz.name} className="h-20 max-w-[78%]" />
+          ) : (
+            <MatsBrand full className="w-48" />
+          )}
+        </div>
+        <div className="space-y-1">
+          <h1 className="font-head text-[26px] font-bold leading-tight">¡Hola, emprendedor@! 👋</h1>
+          <p className="text-[14.5px] text-[var(--soft)]">
+            Bienvenida a tu <b className="text-[var(--ink)]">centro de gestión</b>.
+            <br />
+            Tu negocio, tus ideas y tu crecimiento, en un solo lugar.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-start justify-center gap-2">
+          <span className="chip !h-auto flex-col !items-start !py-1.5 text-left">
+            <b className="text-[13px]">👑 {master ? "Propietario de la plataforma" : "Dueño/a de la tienda"}</b>
+            <small className="muted text-[11.5px]">{email}</small>
+          </span>
+          <PushButton />
+          <Link href={`/${slug}`} className="chip !h-10 gap-2">
+            🏪 Ver tienda
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        <Link href={`/${slug}/admin/agenda?v=confirmar`} className="card !rounded-xl border-amber-400/40 px-2 py-3 text-center">
+          <b className="block text-[24px] leading-none">{toConfirm.length}</b>
+          <span className="muted text-[11.5px]">Por confirmar</span>
+        </Link>
+        <Link href={`/${slug}/admin/agenda?v=hoy`} className="card !rounded-xl px-2 py-3 text-center">
+          <b className="block text-[24px] leading-none">{todays.length}</b>
+          <span className="muted text-[11.5px]">Turnos hoy</span>
+        </Link>
+        <Link href={`/${slug}/admin/agenda`} className="card !rounded-xl border-emerald-400/40 px-2 py-3 text-center">
+          <b className="block text-[24px] leading-none">{all.filter((b) => b.status === "reservado").length}</b>
+          <span className="muted text-[11.5px]">Reservados</span>
         </Link>
       </div>
 
-      <div className="space-y-3">
-        <h2 className="eyebrow">Pagos por aprobar ({pending.length})</h2>
-        {pending.length === 0 && (
-          <p className="text-sm muted">No hay pagos pendientes.</p>
-        )}
+      <div className="card space-y-3 p-4">
+        <div className="flex items-center gap-2">
+          <span className={`h-3 w-3 rounded-full ${news ? "bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,.2)]" : "bg-emerald-400"}`} />
+          <h2 className="font-head text-[20px] font-bold">Novedades ({news})</h2>
+        </div>
+        {news === 0 && <p className="muted text-sm">Todo al día. Cuando entre una reserva nueva te aparece acá.</p>}
         {pending.map((o) => (
-          <article key={o.id} className="space-y-2 card !rounded-xl p-4">
-            <div className="flex flex-wrap justify-between gap-2">
-              <b>
-                #{o.no} · {o.customer.n} {o.customer.a}
+          <article key={o.id} className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-400/[.05] p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <b className="text-[15px]">
+                🧾 Pago por revisar · #{o.no}
+                <span className="block text-[13.5px] font-normal text-[var(--soft)]">
+                  {o.customer.n} {o.customer.a} · {$(o.due)} por {PAY_LABEL[o.pay]}
+                </span>
               </b>
-              <span>
-                {$(o.due)} por {PAY_LABEL[o.pay]}
-              </span>
             </div>
-            <p className="text-sm muted">
-              Tel. {o.customer.te}
-              {o.customer.em ? ` · ${o.customer.em}` : ""}
-              {o.customer.nota ? ` · “${o.customer.nota}”` : ""}
-            </p>
+            {o.customer.nota && <p className="muted text-xs">“{o.customer.nota}”</p>}
             <form action={approveOrder.bind(null, slug, o.id)}>
-              <button className="btn btn-primary !w-auto !min-h-9 px-4 !text-sm">
-                Pago recibido: confirmar turnos
+              <button className="flex min-h-10 w-full items-center justify-center rounded-full border border-transparent bg-emerald-500 px-4 text-[13.5px] font-semibold text-[#06130c]">
+                ✅ Pago recibido: confirmar turnos
               </button>
             </form>
           </article>
         ))}
       </div>
 
-      <div className="space-y-3">
-        <h2 className="eyebrow">Próximos turnos</h2>
-        {(bookings ?? []).length === 0 && (
-          <p className="text-sm muted">No hay turnos próximos.</p>
-        )}
+      {confirmViews.length > 0 && (
         <div className="space-y-3">
-          {views.map((v) => (
-            <BookingCard key={v.id} b={v} slug={slug} bizName={biz.name} />
-          ))}
+          <h2 className="title-grad text-[26px] leading-none">Por confirmar</h2>
+          <BookingList items={confirmViews} slug={slug} bizName={biz.name} empty="" />
         </div>
-      </div>
+      )}
 
       <div className="space-y-3">
-        <h2 className="eyebrow">Últimos pedidos</h2>
-        <ul className="space-y-1 text-sm">
-          {rest.map((o) => (
-            <li key={o.id} className="flex justify-between gap-2">
-              <span>
-                #{o.no} · {o.customer.n} {o.customer.a}
-              </span>
-              <span className="muted">
-                {$(o.total)} ·{" "}
-                {o.pay_status === "pagado" ? "Pagado" : "No pagado"}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <h2 className="title-grad text-[26px] leading-none">Turnos de hoy</h2>
+        <BookingList items={todayViews} slug={slug} bizName={biz.name} empty="Hoy no tenés turnos reservados." />
+        <Link href={`/${slug}/admin/agenda`} className="btn btn-outline">
+          📅 Ver toda la agenda
+        </Link>
       </div>
 
-      {/* PENDIENTE (fase 3): Agenda, Catálogo, Equipo, Cobros y Marca editables desde acá. */}
+      {rest.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="eyebrow">Últimos pedidos</h2>
+          <ul className="card divide-y divide-[var(--hair)] px-3 text-sm">
+            {rest.map((o) => (
+              <li key={o.id} className="flex justify-between gap-2 py-2">
+                <span>
+                  #{o.no} · {o.customer.n} {o.customer.a}
+                </span>
+                <span className={o.pay_status === "pagado" ? "text-emerald-300" : "text-red-300"}>
+                  {$(o.total)} · {o.pay_status === "pagado" ? "Pagado" : "No pagado"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

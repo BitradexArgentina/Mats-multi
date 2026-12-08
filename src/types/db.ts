@@ -200,6 +200,10 @@ export type Database = {
       platform_owners: { Args: Record<string, never>; Returns: { business_id: string; email: string }[] };
       platform_set_owner_password: { Args: { p_business: string; p_password: string }; Returns: undefined };
       platform_seed_business: { Args: { p_business: string }; Returns: undefined };
+      push_public_key: { Args: Record<string, never>; Returns: string };
+      save_push_sub: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string }; Returns: boolean };
+      drop_push_sub: { Args: { p_endpoint: string }; Returns: boolean };
+      test_push: { Args: Record<string, never>; Returns: boolean };
       platform_create_business: {
         Args: { p_slug: string; p_name: string; p_email: string; p_password: string; p_plan?: string };
         Returns: string;

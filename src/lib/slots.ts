@@ -130,3 +130,6 @@ export function whenShort(startIso: string, duration: number, tz: string) {
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   return { day: `${cap(get("weekday"))} ${get("day")} ${get("month")}`, time: `${hm(m)} a ${hm(m + duration)} h` };
 }
+
+/** Hora actual (los Server Components se renderizan en cada visita). */
+export const nowMs = () => Date.now();
