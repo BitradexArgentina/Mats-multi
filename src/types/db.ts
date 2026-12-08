@@ -9,111 +9,195 @@ type Table<Row, Required extends keyof Row = never> = {
   Relationships: [];
 };
 
-export type BookingStatus = "held" | "confirmed" | "cancelled" | "completed" | "no_show";
-export type OrderStatus = "pending" | "paid" | "cancelled" | "refunded";
+type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type Profile = {
-  id: string;
-  full_name: string | null;
-  phone: string | null;
-  role: "customer" | "admin";
-  created_at: string;
+export type Brand = {
+  logo?: string;
+  cover?: string;
+  primary?: string;
+  accent?: string;
+  theme?: "dark" | "light";
+  welcome?: string;
 };
 
-export type Service = {
+export type Contact = {
+  whatsapp?: string;
+  address?: string;
+  maps?: string;
+  instagram?: string;
+  tiktok?: string;
+};
+
+export type Payments = {
+  transfer?: boolean;
+  mp?: boolean;
+  titular?: string;
+  banco?: string;
+  alias?: string;
+  cbu?: string;
+  cvu?: string;
+  instrucciones?: string;
+  mplink?: string;
+};
+
+export type DaySchedule = { on: boolean; from: string; to: string };
+
+export type BookingConfig = {
+  step?: number; // minutos entre turnos
+  dep?: number; // % de seña
+  hold?: number; // horas que se guarda un turno sin pago
+  lead?: number; // horas mínimas de anticipación
+  ahead?: number; // días visibles
+  days?: Partial<Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", DaySchedule>>;
+  off?: string[]; // "AAAA-MM-DD"
+};
+
+export type Business = {
   id: string;
+  slug: string;
   name: string;
-  description: string | null;
-  duration_minutes: number;
-  price_cents: number;
+  status: "active" | "suspended";
+  plan: "free" | "pro";
+  tz: string;
   currency: string;
-  active: boolean;
+  brand: Brand;
+  contact: Contact;
+  payments: Payments;
+  booking: BookingConfig;
+  order_seq: number;
   created_at: string;
 };
 
-export type Staff = { id: string; name: string; active: boolean; created_at: string };
-export type StaffService = { staff_id: string; service_id: string };
+export type BusinessSecrets = { business_id: string; mp_access_token: string | null; updated_at: string };
+export type PlatformAdmin = { user_id: string };
 
-export type AvailabilityRule = {
-  id: string;
-  staff_id: string;
-  weekday: number;
-  start_time: string;
-  end_time: string;
+export type MemberRole = "owner" | "guest" | "pro";
+export type BusinessMember = {
+  business_id: string;
+  user_id: string;
+  role: MemberRole;
+  perms: Record<string, boolean>;
+  display_name: string | null;
+  created_at: string;
 };
 
+export type Media = { url: string; type: "image" | "video" };
+
+export type Item = {
+  id: string;
+  business_id: string;
+  kind: "service" | "product";
+  name: string;
+  category: string;
+  short: string;
+  descr: string;
+  media: Media[];
+  price: number;
+  old_price: number;
+  duration_min: number | null;
+  deposit_pct: number | null;
+  stock: number | null;
+  active: boolean;
+  sort: number;
+  created_at: string;
+};
+
+export type Staff = {
+  id: string;
+  business_id: string;
+  user_id: string | null;
+  name: string;
+  photo: string | null;
+  active: boolean;
+  sort: number;
+  created_at: string;
+};
+export type StaffItem = { staff_id: string; item_id: string };
+
+export type PayMode = "sena" | "total" | "vip";
+export type Order = {
+  id: string;
+  business_id: string;
+  no: number;
+  customer: { n: string; a?: string; te: string; em?: string; nota?: string };
+  items: Json[];
+  total: number;
+  due: number;
+  pay: "transfer" | "mp" | "vip";
+  pay_mode: PayMode;
+  pay_status: "pendiente" | "pagado" | "no_pago";
+  status: "nuevo" | "confirmado" | "completado" | "cancelado";
+  receipt_path: string | null;
+  access_token: string;
+  mp_payment_id: string | null;
+  created_at: string;
+};
+
+export type BookingStatus = "pendiente" | "reservado" | "completado" | "cancelado" | "vencido" | "bloqueado";
 export type Booking = {
   id: string;
-  user_id: string;
-  service_id: string;
-  staff_id: string;
+  business_id: string;
   order_id: string | null;
+  item_id: string | null;
+  staff_id: string | null;
+  service: string;
   starts_at: string;
   ends_at: string;
   status: BookingStatus;
-  hold_expires_at: string | null;
+  pay_mode: PayMode | "bloqueo";
+  price: number;
+  due: number;
+  customer: { n?: string; te?: string; em?: string };
+  note: string;
   created_at: string;
-};
-
-export type Cart = { id: string; user_id: string; updated_at: string };
-
-export type CartItem = {
-  id: string;
-  cart_id: string;
-  service_id: string;
-  booking_id: string | null;
-  quantity: number;
-  created_at: string;
-};
-
-export type Order = {
-  id: string;
-  user_id: string;
-  status: OrderStatus;
-  total_cents: number;
-  currency: string;
-  payment_provider: string | null;
-  payment_reference: string | null;
-  paid_at: string | null;
-  created_at: string;
-};
-
-export type OrderItem = {
-  id: string;
-  order_id: string;
-  service_id: string;
-  booking_id: string | null;
-  unit_price_cents: number;
-  quantity: number;
+  confirmed_at: string | null;
 };
 
 export type Review = {
   id: string;
+  business_id: string;
   booking_id: string;
-  user_id: string;
+  name: string;
   rating: number;
   comment: string | null;
+  visible: boolean;
   created_at: string;
 };
 
 export type Database = {
   public: {
     Tables: {
-      profiles: Table<Profile, "id">;
-      services: Table<Service, "name" | "duration_minutes" | "price_cents">;
-      staff: Table<Staff, "name">;
-      staff_services: Table<StaffService, "staff_id" | "service_id">;
-      availability_rules: Table<AvailabilityRule, "staff_id" | "weekday" | "start_time" | "end_time">;
-      bookings: Table<Booking, "user_id" | "service_id" | "staff_id" | "starts_at" | "ends_at">;
-      carts: Table<Cart, "user_id">;
-      cart_items: Table<CartItem, "cart_id" | "service_id">;
-      orders: Table<Order, "user_id">;
-      order_items: Table<OrderItem, "order_id" | "service_id" | "unit_price_cents">;
-      reviews: Table<Review, "booking_id" | "user_id" | "rating">;
+      businesses: Table<Business, "slug" | "name">;
+      business_secrets: Table<BusinessSecrets, "business_id">;
+      platform_admins: Table<PlatformAdmin, "user_id">;
+      business_members: Table<BusinessMember, "business_id" | "user_id" | "role">;
+      items: Table<Item, "business_id" | "name" | "price">;
+      staff: Table<Staff, "business_id" | "name">;
+      staff_items: Table<StaffItem, "staff_id" | "item_id">;
+      orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
+      bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
+      reviews: Table<Review, "business_id" | "booking_id" | "rating">;
     };
     Views: { [_ in never]: never };
     Functions: {
-      is_admin: { Args: Record<string, never>; Returns: boolean };
+      is_platform_admin: { Args: Record<string, never>; Returns: boolean };
+      is_member: { Args: { p_business: string }; Returns: boolean };
+      is_owner: { Args: { p_business: string }; Returns: boolean };
+      bk_busy: {
+        Args: { p_slug: string; p_from: string; p_to: string };
+        Returns: { staff_id: string | null; s: string; e: string }[];
+      };
+      place_order: {
+        Args: { p_slug: string; p_pay: string; p_mode: string; p_customer: Json; p_items: Json };
+        Returns: Json;
+      };
+      order_view: { Args: { p_token: string }; Returns: Json };
+      bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
+      order_approve: { Args: { p_order: string }; Returns: boolean };
+      bk_block: {
+        Args: { p_business: string; p_start: string; p_end: string; p_note: string; p_staff?: string };
+        Returns: string;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

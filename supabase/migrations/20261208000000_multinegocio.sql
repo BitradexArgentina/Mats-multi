@@ -1,0 +1,502 @@
+-- =====================================================================
+-- Mats multi: esquema multi-negocio
+-- Cada negocio (business) tiene su identificador (slug) y todos sus datos
+-- llevan business_id. RLS garantiza que un negocio no vea datos de otro.
+-- Basado en el sistema de Luciana Moyano Studio (repo Estestica), llevado
+-- de "una base por tienda" a "una base para todas las tiendas".
+-- SUPUESTOS marcados con "SUPUESTO:".
+-- =====================================================================
+
+create extension if not exists btree_gist;
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------
+-- Negocios
+-- ---------------------------------------------------------------------
+create table public.businesses (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique
+              check (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$'
+                     and slug not in ('admin', 'api', 'auth', 'login', 'plataforma', 'pedido', 'precios', 'ayuda')),
+  name        text not null check (char_length(name) between 1 and 80),
+  status      text not null default 'active' check (status in ('active', 'suspended')),
+  -- SUPUESTO: plan gratis con límites y planes pagos más adelante.
+  plan        text not null default 'free' check (plan in ('free', 'pro')),
+  tz          text not null default 'America/Argentina/Buenos_Aires',
+  currency    text not null default 'ARS',
+  -- Marca: {logo, cover, primary, accent, theme: 'dark'|'light', welcome}
+  brand       jsonb not null default '{}'::jsonb,
+  -- Contacto: {whatsapp, address, maps, instagram, tiktok, ...}
+  contact     jsonb not null default '{}'::jsonb,
+  -- Cobro que ve el cliente en el checkout:
+  -- {titular, banco, alias, cbu, cvu, instrucciones, mplink, transfer: bool, mp: bool}
+  payments    jsonb not null default '{"transfer": true, "mp": false}'::jsonb,
+  -- Turnero (mismo formato que Luciana):
+  -- {step, dep, hold, lead, ahead, days: {"0".."6": {on, from, to}}, off: ["AAAA-MM-DD"]}
+  booking     jsonb not null default '{
+    "step": 30, "dep": 30, "hold": 24, "lead": 2, "ahead": 30,
+    "days": {"1": {"on": true, "from": "09:00", "to": "18:00"},
+             "2": {"on": true, "from": "09:00", "to": "18:00"},
+             "3": {"on": true, "from": "09:00", "to": "18:00"},
+             "4": {"on": true, "from": "09:00", "to": "18:00"},
+             "5": {"on": true, "from": "09:00", "to": "18:00"}},
+    "off": []
+  }'::jsonb,
+  order_seq   int not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+-- Datos que el cliente final nunca debe ver (p. ej. access token de Mercado Pago).
+create table public.business_secrets (
+  business_id  uuid primary key references public.businesses (id) on delete cascade,
+  mp_access_token text,
+  updated_at   timestamptz not null default now()
+);
+
+-- Propietario de la plataforma (Mats). Invisible para los negocios.
+create table public.platform_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+
+-- Quién administra cada negocio.
+create table public.business_members (
+  business_id  uuid not null references public.businesses (id) on delete cascade,
+  user_id      uuid not null references auth.users (id) on delete cascade,
+  role         text not null check (role in ('owner', 'guest', 'pro')),
+  -- Permisos del invitado: {"pagos": false, "agenda": true, ...}
+  perms        jsonb not null default '{}'::jsonb,
+  display_name text,
+  created_at   timestamptz not null default now(),
+  primary key (business_id, user_id)
+);
+create index on public.business_members (user_id);
+
+create or replace function public.is_platform_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.platform_admins where user_id = auth.uid());
+$$;
+
+create or replace function public.is_member(p_business uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.is_platform_admin() or exists (
+    select 1 from public.business_members
+    where business_id = p_business and user_id = auth.uid());
+$$;
+
+create or replace function public.is_owner(p_business uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.is_platform_admin() or exists (
+    select 1 from public.business_members
+    where business_id = p_business and user_id = auth.uid() and role = 'owner');
+$$;
+
+-- ---------------------------------------------------------------------
+-- Catálogo: servicios (con turno) y productos
+-- ---------------------------------------------------------------------
+create table public.items (
+  id            uuid primary key default gen_random_uuid(),
+  business_id   uuid not null references public.businesses (id) on delete cascade,
+  kind          text not null default 'service' check (kind in ('service', 'product')),
+  name          text not null check (char_length(name) between 1 and 120),
+  category      text not null default 'General',
+  short         text not null default '',
+  descr         text not null default '',
+  -- [{url, type: 'image'|'video'}], máx. 8
+  media         jsonb not null default '[]'::jsonb
+                check (jsonb_typeof(media) = 'array' and jsonb_array_length(media) <= 8),
+  price         numeric(12, 2) not null check (price >= 0),
+  old_price     numeric(12, 2) not null default 0,
+  duration_min  int check (duration_min is null or duration_min between 5 and 600),
+  -- % de seña propio del servicio; null = usa el del negocio.
+  deposit_pct   numeric(5, 2) check (deposit_pct is null or deposit_pct between 0 and 100),
+  stock         int,
+  active        boolean not null default true,
+  sort          int not null default 0,
+  created_at    timestamptz not null default now(),
+  check (kind = 'product' or duration_min is not null)
+);
+create index on public.items (business_id, active, sort);
+
+create table public.staff (
+  id           uuid primary key default gen_random_uuid(),
+  business_id  uuid not null references public.businesses (id) on delete cascade,
+  user_id      uuid references auth.users (id) on delete set null,
+  name         text not null check (char_length(name) between 1 and 80),
+  photo        text,
+  active       boolean not null default true,
+  sort         int not null default 0,
+  created_at   timestamptz not null default now()
+);
+create index on public.staff (business_id);
+
+create table public.staff_items (
+  staff_id  uuid not null references public.staff (id) on delete cascade,
+  item_id   uuid not null references public.items (id) on delete cascade,
+  primary key (staff_id, item_id)
+);
+
+-- ---------------------------------------------------------------------
+-- Pedidos y turnos
+-- El cliente final no tiene cuenta: compra con nombre y teléfono, igual
+-- que en Luciana. Pedidos y turnos se crean SOLO con place_order().
+-- ---------------------------------------------------------------------
+create table public.orders (
+  id           uuid primary key default gen_random_uuid(),
+  business_id  uuid not null references public.businesses (id) on delete cascade,
+  no           int not null,
+  -- {n, a, te, em, nota}
+  customer     jsonb not null,
+  -- copia de lo comprado al momento de la compra
+  items        jsonb not null check (jsonb_typeof(items) = 'array'),
+  total        numeric(12, 2) not null check (total >= 0),   -- precio completo
+  due          numeric(12, 2) not null check (due >= 0),     -- lo que hay que pagar ahora (seña o total)
+  pay          text not null check (pay in ('transfer', 'mp', 'vip')),
+  pay_mode     text not null check (pay_mode in ('sena', 'total', 'vip')),
+  pay_status   text not null default 'pendiente' check (pay_status in ('pendiente', 'pagado', 'no_pago')),
+  status       text not null default 'nuevo' check (status in ('nuevo', 'confirmado', 'completado', 'cancelado')),
+  receipt_path text,           -- comprobante de transferencia en Storage
+  -- token para que el cliente vea / cancele / mueva su pedido sin cuenta
+  access_token text not null default encode(gen_random_bytes(16), 'hex'),
+  mp_payment_id text,
+  created_at   timestamptz not null default now(),
+  unique (business_id, no)
+);
+create index on public.orders (business_id, created_at desc);
+
+create table public.bookings (
+  id           uuid primary key default gen_random_uuid(),
+  business_id  uuid not null references public.businesses (id) on delete cascade,
+  order_id     uuid references public.orders (id) on delete cascade,
+  item_id      uuid references public.items (id) on delete set null,
+  staff_id     uuid references public.staff (id) on delete set null,
+  service      text not null default '',
+  starts_at    timestamptz not null,
+  ends_at      timestamptz not null check (ends_at > starts_at),
+  status       text not null default 'pendiente'
+               check (status in ('pendiente', 'reservado', 'completado', 'cancelado', 'vencido', 'bloqueado')),
+  pay_mode     text not null default 'sena' check (pay_mode in ('sena', 'total', 'vip', 'bloqueo')),
+  price        numeric(12, 2) not null default 0,
+  due          numeric(12, 2) not null default 0,
+  customer     jsonb not null default '{}'::jsonb,
+  note         text not null default '',
+  created_at   timestamptz not null default now(),
+  confirmed_at timestamptz,
+  -- Nadie ocupa un horario superpuesto del mismo profesional en el mismo negocio.
+  -- Sin profesional (staff_id null) el negocio funciona como una sola agenda.
+  constraint bookings_no_overlap exclude using gist (
+    business_id with =,
+    (coalesce(staff_id, '00000000-0000-0000-0000-000000000000'::uuid)) with =,
+    tstzrange(starts_at, ends_at, '[)') with &&
+  ) where (status in ('pendiente', 'reservado', 'bloqueado'))
+);
+create index on public.bookings (business_id, starts_at);
+create index on public.bookings (order_id);
+
+-- Post compra: reseñas (se crean por RPC con el token del pedido; fase 4).
+create table public.reviews (
+  id           uuid primary key default gen_random_uuid(),
+  business_id  uuid not null references public.businesses (id) on delete cascade,
+  booking_id   uuid not null unique references public.bookings (id) on delete cascade,
+  name         text not null default '',
+  rating       smallint not null check (rating between 1 and 5),
+  comment      text check (char_length(comment) <= 1000),
+  visible      boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------
+-- RLS
+-- ---------------------------------------------------------------------
+alter table public.businesses       enable row level security;
+alter table public.business_secrets enable row level security;
+alter table public.platform_admins  enable row level security;
+alter table public.business_members enable row level security;
+alter table public.items            enable row level security;
+alter table public.staff            enable row level security;
+alter table public.staff_items      enable row level security;
+alter table public.orders           enable row level security;
+alter table public.bookings         enable row level security;
+alter table public.reviews          enable row level security;
+
+-- Negocios: la tienda es pública si está activa; el dueño la edita.
+create policy "negocio: lectura pública" on public.businesses
+  for select using (status = 'active' or (select public.is_member(id)));
+create policy "negocio: dueño edita" on public.businesses
+  for update using ((select public.is_owner(id))) with check ((select public.is_owner(id)));
+create policy "negocio: alta por plataforma" on public.businesses
+  for insert with check ((select public.is_platform_admin()));
+create policy "negocio: baja por plataforma" on public.businesses
+  for delete using ((select public.is_platform_admin()));
+
+create policy "secretos: solo dueño" on public.business_secrets
+  for all using ((select public.is_owner(business_id))) with check ((select public.is_owner(business_id)));
+
+create policy "plataforma: solo plataforma" on public.platform_admins
+  for select using ((select public.is_platform_admin()));
+
+create policy "miembros: ver equipo" on public.business_members
+  for select using (user_id = (select auth.uid()) or (select public.is_member(business_id)));
+create policy "miembros: dueño administra" on public.business_members
+  for all using ((select public.is_owner(business_id))) with check ((select public.is_owner(business_id)));
+
+-- Catálogo
+create policy "items: lectura pública" on public.items
+  for select using (
+    (active and exists (select 1 from public.businesses b where b.id = business_id and b.status = 'active'))
+    or (select public.is_member(business_id)));
+create policy "items: equipo edita" on public.items
+  for all using ((select public.is_member(business_id))) with check ((select public.is_member(business_id)));
+
+create policy "staff: lectura pública" on public.staff
+  for select using (active or (select public.is_member(business_id)));
+create policy "staff: dueño edita" on public.staff
+  for all using ((select public.is_owner(business_id))) with check ((select public.is_owner(business_id)));
+
+create policy "staff_items: lectura pública" on public.staff_items
+  for select using (true);
+create policy "staff_items: dueño edita" on public.staff_items
+  for all using (exists (select 1 from public.staff s where s.id = staff_id and (select public.is_owner(s.business_id))))
+  with check (exists (select 1 from public.staff s where s.id = staff_id and (select public.is_owner(s.business_id))));
+
+-- Pedidos y turnos: solo el equipo del negocio. El cliente final usa RPCs.
+create policy "pedidos: equipo lee" on public.orders
+  for select using ((select public.is_member(business_id)));
+create policy "pedidos: equipo actualiza" on public.orders
+  for update using ((select public.is_member(business_id))) with check ((select public.is_member(business_id)));
+
+create policy "turnos: equipo lee" on public.bookings
+  for select using ((select public.is_member(business_id)));
+
+create policy "reseñas: lectura pública" on public.reviews
+  for select using (visible or (select public.is_member(business_id)));
+create policy "reseñas: equipo modera" on public.reviews
+  for update using ((select public.is_member(business_id))) with check ((select public.is_member(business_id)));
+
+-- ---------------------------------------------------------------------
+-- Turnero (portado de Luciana, ahora por negocio)
+-- ---------------------------------------------------------------------
+
+-- Libera turnos sin pago que pasaron las horas de espera del negocio.
+create or replace function public.bk_expire(p_business uuid)
+returns int language plpgsql security definer set search_path = '' as $$
+declare h numeric; n int;
+begin
+  select coalesce(nullif(booking->>'hold', '')::numeric, 24) into h from public.businesses where id = p_business;
+  if h is null or h <= 0 then return 0; end if;
+  update public.bookings set status = 'vencido'
+   where business_id = p_business and status = 'pendiente'
+     and created_at < now() - make_interval(mins => (h * 60)::int);
+  get diagnostics n = row_count;
+  update public.orders o set pay_status = 'no_pago'
+   where o.business_id = p_business and o.pay_status = 'pendiente'
+     and not exists (select 1 from public.bookings b where b.order_id = o.id and b.status <> 'vencido')
+     and exists (select 1 from public.bookings b where b.order_id = o.id);
+  return n;
+end $$;
+
+-- Horarios ocupados de un negocio (sin datos personales), para la tienda.
+create or replace function public.bk_busy(p_slug text, p_from timestamptz, p_to timestamptz)
+returns table (staff_id uuid, s timestamptz, e timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select b.staff_id, b.starts_at, b.ends_at
+  from public.bookings b
+  join public.businesses biz on biz.id = b.business_id
+  where biz.slug = p_slug and biz.status = 'active'
+    and b.ends_at > p_from and b.starts_at < p_to
+    and p_to - p_from <= interval '120 days'
+    and (b.status in ('reservado', 'bloqueado')
+      or (b.status = 'pendiente' and b.created_at >= now() - make_interval(mins =>
+            (coalesce(nullif(biz.booking->>'hold', '')::numeric, 24) * 60)::int)));
+$$;
+
+-- ¿El horario respeta la agenda del negocio?
+create or replace function public.bk_slot_ok(p_business uuid, p_start timestamptz, p_end timestamptz)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  biz public.businesses%rowtype; c jsonb; l timestamp; le timestamp; d jsonb;
+  st int; fr time; t2 time; mins int;
+begin
+  select * into biz from public.businesses where id = p_business;
+  if not found then return false; end if;
+  c := biz.booking;
+  l := p_start at time zone biz.tz; le := p_end at time zone biz.tz;
+  st := greatest(5, coalesce(nullif(c->>'step', '')::int, 30));
+  if p_start < now() + make_interval(mins => (coalesce(nullif(c->>'lead', '')::numeric, 2) * 60)::int) then return false; end if;
+  if p_start > now() + make_interval(days => coalesce(nullif(c->>'ahead', '')::int, 30) + 1) then return false; end if;
+  if le::date <> l::date then return false; end if;
+  if coalesce(c->'off', '[]'::jsonb) ? to_char(l::date, 'YYYY-MM-DD') then return false; end if;
+  d := c->'days'->(extract(dow from l)::int::text);
+  if d is null or coalesce(d->>'on', 'false') <> 'true' then return false; end if;
+  fr := (d->>'from')::time; t2 := (d->>'to')::time;
+  if l::time < fr or le::time > t2 then return false; end if;
+  mins := (extract(epoch from (l::time - fr)) / 60)::int;
+  return mins % st = 0;
+end $$;
+
+-- Checkout: crea el pedido y sus turnos en una sola operación.
+-- p_items: [{id, q?, s?: inicio del turno, staff?: uuid}]
+create or replace function public.place_order(
+  p_slug text, p_pay text, p_mode text, p_customer jsonb, p_items jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  biz public.businesses%rowtype; it jsonb; pr public.items%rowtype;
+  s timestamptz; e timestamptz; q int; pct numeric; d numeric;
+  full_t numeric := 0; due_t numeric := 0; lines jsonb := '[]'::jsonb;
+  v_no int; oid uuid; v_staff uuid;
+begin
+  select * into biz from public.businesses where slug = p_slug and status = 'active';
+  if not found then raise exception 'NEGOCIO_NO_DISPONIBLE'; end if;
+  if p_mode not in ('sena', 'total') then raise exception 'ELEGI_PAGO'; end if;
+  if p_pay not in ('transfer', 'mp') then raise exception 'PEDIDO_INVALIDO'; end if;
+  if coalesce(biz.payments->>p_pay, 'false') <> 'true' then raise exception 'MEDIO_DE_PAGO_DESACTIVADO'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) not between 1 and 20 then raise exception 'PEDIDO_INVALIDO'; end if;
+  if jsonb_typeof(p_customer) <> 'object' or length(p_customer::text) > 4000
+     or coalesce(p_customer->>'n', '') = '' or coalesce(p_customer->>'te', '') = '' then
+    raise exception 'FALTAN_DATOS';
+  end if;
+
+  perform public.bk_expire(biz.id);
+
+  update public.businesses set order_seq = order_seq + 1 where id = biz.id returning order_seq into v_no;
+  insert into public.orders (business_id, no, customer, items, total, due, pay, pay_mode)
+  values (biz.id, v_no, p_customer, '[]', 0, 0, p_pay, p_mode) returning id into oid;
+
+  for it in select * from jsonb_array_elements(p_items) loop
+    select * into pr from public.items where id = (it->>'id')::uuid and business_id = biz.id and active;
+    if not found then raise exception 'PRODUCTO_NO_DISPONIBLE'; end if;
+
+    if pr.kind = 'service' then
+      s := (it->>'s')::timestamptz;
+      if s is null then raise exception 'ELEGI_HORARIO: %', pr.name; end if;
+      e := s + make_interval(mins => pr.duration_min);
+      v_staff := nullif(it->>'staff', '')::uuid;
+      if v_staff is not null and not exists (
+        select 1 from public.staff st join public.staff_items si on si.staff_id = st.id
+        where st.id = v_staff and st.business_id = biz.id and st.active and si.item_id = pr.id) then
+        raise exception 'PROFESIONAL_INVALIDO: %', pr.name;
+      end if;
+      if not public.bk_slot_ok(biz.id, s, e) then raise exception 'TURNO_NO_DISPONIBLE: %', pr.name; end if;
+      pct := coalesce(pr.deposit_pct, nullif(biz.booking->>'dep', '')::numeric, 30);
+      d := case p_mode when 'total' then pr.price else ceil(pr.price * pct / 100) end;
+      begin
+        insert into public.bookings (business_id, order_id, item_id, staff_id, service, starts_at, ends_at,
+                                     pay_mode, price, due, customer)
+        values (biz.id, oid, pr.id, v_staff, pr.name, s, e, p_mode, pr.price, d,
+                jsonb_build_object('n', trim(coalesce(p_customer->>'n', '') || ' ' || coalesce(p_customer->>'a', '')),
+                                   'te', p_customer->>'te', 'em', p_customer->>'em'));
+      exception when exclusion_violation then raise exception 'TURNO_OCUPADO: %', pr.name;
+      end;
+      full_t := full_t + pr.price; due_t := due_t + d;
+      lines := lines || jsonb_build_array(jsonb_build_object(
+        'id', pr.id, 'n', pr.name, 'q', 1, 'p', pr.price, 'd', d, 's', s, 'e', e, 'staff', v_staff));
+    else
+      q := greatest(1, least(50, coalesce(nullif(it->>'q', '')::int, 1)));
+      if pr.stock is not null then
+        update public.items set stock = stock - q where id = pr.id and stock >= q;
+        if not found then raise exception 'SIN_STOCK: %', pr.name; end if;
+      end if;
+      -- SUPUESTO: los productos se pagan completos aunque el turno vaya con seña.
+      full_t := full_t + pr.price * q; due_t := due_t + pr.price * q;
+      lines := lines || jsonb_build_array(jsonb_build_object(
+        'id', pr.id, 'n', pr.name, 'q', q, 'p', pr.price, 'd', pr.price * q));
+    end if;
+  end loop;
+
+  update public.orders set items = lines, total = full_t, due = due_t where id = oid;
+
+  return jsonb_build_object(
+    'ok', true, 'id', oid, 'no', v_no, 'total', full_t, 'due', due_t,
+    'token', (select access_token from public.orders where id = oid),
+    'hold', coalesce(nullif(biz.booking->>'hold', '')::numeric, 24));
+end $$;
+
+-- Panel: cambiar el estado de un turno (confirmar pago, completar, cancelar).
+create or replace function public.bk_set(p_id uuid, p_status text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare b public.bookings%rowtype;
+begin
+  select * into b from public.bookings where id = p_id for update;
+  if not found then return false; end if;
+  if not public.is_member(b.business_id) then raise exception 'NO_AUTORIZADO'; end if;
+  if p_status not in ('pendiente', 'reservado', 'completado', 'cancelado') then raise exception 'ESTADO_INVALIDO'; end if;
+  begin
+    update public.bookings
+       set status = p_status,
+           confirmed_at = case when p_status = 'reservado' then now() else confirmed_at end
+     where id = p_id;
+  exception when exclusion_violation then raise exception 'TURNO_OCUPADO';
+  end;
+  if b.order_id is not null then
+    if p_status in ('reservado', 'completado') and not exists (
+         select 1 from public.bookings where order_id = b.order_id and status in ('pendiente', 'vencido')) then
+      update public.orders set pay_status = 'pagado', status = 'confirmado'
+       where id = b.order_id and pay_status <> 'pagado';
+    elsif p_status = 'cancelado' and not exists (
+         select 1 from public.bookings where order_id = b.order_id and status not in ('cancelado', 'vencido')) then
+      update public.orders set pay_status = 'no_pago', status = 'cancelado'
+       where id = b.order_id and pay_status = 'pendiente';
+    end if;
+  end if;
+  return true;
+end $$;
+
+-- Panel: aprobar el pago de un pedido (transferencia recibida) => confirma sus turnos.
+create or replace function public.order_approve(p_order uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare o public.orders%rowtype;
+begin
+  select * into o from public.orders where id = p_order for update;
+  if not found then return false; end if;
+  if not public.is_member(o.business_id) then raise exception 'NO_AUTORIZADO'; end if;
+  begin
+    update public.bookings set status = 'reservado', confirmed_at = now()
+     where order_id = p_order and status in ('pendiente', 'vencido');
+  exception when exclusion_violation then raise exception 'TURNO_OCUPADO';
+  end;
+  update public.orders set pay_status = 'pagado', status = 'confirmado' where id = p_order;
+  return true;
+end $$;
+
+-- Panel: bloquear un horario (vacaciones, trámite).
+create or replace function public.bk_block(p_business uuid, p_start timestamptz, p_end timestamptz,
+                                           p_note text, p_staff uuid default null)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare i uuid;
+begin
+  if not public.is_member(p_business) then raise exception 'NO_AUTORIZADO'; end if;
+  if p_end <= p_start or p_end - p_start > interval '31 days' then raise exception 'RANGO_INVALIDO'; end if;
+  if p_staff is not null and not exists (select 1 from public.staff where id = p_staff and business_id = p_business) then
+    raise exception 'PROFESIONAL_INVALIDO';
+  end if;
+  begin
+    insert into public.bookings (business_id, staff_id, service, starts_at, ends_at, status, pay_mode, note)
+    values (p_business, p_staff, 'Horario bloqueado', p_start, p_end, 'bloqueado', 'bloqueo', left(coalesce(p_note, ''), 200))
+    returning id into i;
+  exception when exclusion_violation then raise exception 'TURNO_OCUPADO';
+  end;
+  return i;
+end $$;
+
+-- Cliente: ver su pedido con el token (sin cuenta).
+create or replace function public.order_view(p_token text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'no', o.no, 'items', o.items, 'total', o.total, 'due', o.due, 'pay', o.pay,
+    'pay_status', o.pay_status, 'status', o.status, 'created_at', o.created_at,
+    'business', jsonb_build_object('slug', b.slug, 'name', b.name, 'payments', b.payments, 'contact', b.contact),
+    'bookings', coalesce((select jsonb_agg(jsonb_build_object('service', k.service, 's', k.starts_at, 'e', k.ends_at, 'status', k.status) order by k.starts_at)
+                          from public.bookings k where k.order_id = o.id), '[]'::jsonb))
+  from public.orders o join public.businesses b on b.id = o.business_id
+  where o.access_token = p_token and length(p_token) >= 32;
+$$;
+
+-- Permisos de ejecución
+revoke all on function public.bk_expire(uuid), public.bk_slot_ok(uuid, timestamptz, timestamptz)
+  from public, anon, authenticated;
+revoke all on function public.place_order(text, text, text, jsonb, jsonb), public.bk_busy(text, timestamptz, timestamptz),
+  public.order_view(text), public.bk_set(uuid, text), public.order_approve(uuid),
+  public.bk_block(uuid, timestamptz, timestamptz, text, uuid) from public;
+grant execute on function public.place_order(text, text, text, jsonb, jsonb),
+  public.bk_busy(text, timestamptz, timestamptz), public.order_view(text) to anon, authenticated;
+grant execute on function public.bk_set(uuid, text), public.order_approve(uuid),
+  public.bk_block(uuid, timestamptz, timestamptz, text, uuid) to authenticated;

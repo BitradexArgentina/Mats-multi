@@ -1,66 +1,71 @@
-# Mats-multi
+# Mats multi
 
-Plataforma que combina **servicios, turnos, carrito, checkout y post compra**.
+Plataforma multi-negocio: cada negocio (estética, barbería, uñas, academia) tiene su
+tienda con turnero, carrito, checkout y panel `/admin`, con sus datos separados de
+los demás negocios. Basada en el sistema de Luciana Moyano Studio (repo `Estestica`),
+llevado de "una base por tienda" a "una base para todas las tiendas".
 
-Stack: Next.js 16 (App Router, TypeScript, Tailwind) + Supabase (Postgres, Auth).
+Stack (todo en capas gratis): Next.js 16 (App Router, TypeScript, Tailwind) +
+Supabase (Postgres, Auth, Storage). Publicación sugerida: Cloudflare Workers.
+
+## Rutas
+
+| Ruta | Qué es |
+|------|--------|
+| `/` | Landing de Mats |
+| `/[negocio]` | Tienda del negocio (catálogo con su marca) |
+| `/[negocio]/s/[id]` | Detalle de un servicio o producto |
+| `/[negocio]/admin` | Panel del negocio (solo dueño, invitados y plataforma) |
+| `/login` | Ingreso con link por email |
 
 ## Arrancar
 
 ```bash
 npm install
-cp .env.example .env.local   # completar URL y publishable key de Supabase
+cp .env.example .env.local   # URL y publishable key de Supabase
 npm run dev
 ```
 
-Sin `.env.local` la app arranca igual y muestra un aviso.
-
 ## Base de datos
 
-El esquema está en `supabase/migrations/`. Para aplicarlo:
+Esquema en `supabase/migrations/`. Aplicar con `npx supabase db push` o pegando el SQL
+en el SQL Editor.
 
-- Con la CLI: `npx supabase link --project-ref <id>` y `npx supabase db push`, o
-- Pegando el SQL en el SQL Editor del dashboard.
+- `businesses`: un registro por negocio, con `slug` (identificador), marca, contacto,
+  datos de cobro y configuración del turnero.
+- `business_members`: quién administra cada negocio (`owner`, `guest`, `pro`).
+- `platform_admins`: propietario de la plataforma, invisible para los negocios.
+- `items` (servicios y productos), `staff`, `staff_items`, `orders`, `bookings`, `reviews`:
+  todas con `business_id` y RLS por negocio.
+- `business_secrets`: token de Mercado Pago, solo visible para el dueño.
 
-Tablas:
+El cliente final compra sin cuenta. Los pedidos se crean solo con la función
+`place_order(slug, pago, modo, cliente, items)`, que valida precios, horarios y stock
+en la base. El panel usa `order_approve`, `bk_set` y `bk_block`.
 
-| Área        | Tablas |
-|-------------|--------|
-| Usuarios    | `profiles` (rol `customer` / `admin`, se crea sola al registrarse) |
-| Catálogo    | `services`, `staff`, `staff_services`, `availability_rules` |
-| Turnos      | `bookings` (estados `held` → `confirmed` → `completed`; sin superposición por profesional) |
-| Carrito     | `carts`, `cart_items` |
-| Checkout    | `orders`, `order_items` (los crea el servidor, el cliente solo lee) |
-| Post compra | `reviews` (solo sobre turnos `completed`) |
+Para dar de alta un negocio (hasta que exista la pantalla de alta):
 
-Todas las tablas tienen RLS activado.
-
-## Estructura
-
-```
-src/
-  app/                 páginas (/, /servicios/[id], /carrito)
-  lib/supabase/        clientes de Supabase (browser, server, proxy)
-  lib/                 consultas y helpers
-  proxy.ts             refresca la sesión de Supabase en cada request
-  types/db.ts          tipos de la base (a mano por ahora)
-supabase/migrations/   esquema SQL
+```sql
+insert into businesses (slug, name) values ('lucianamoyano', 'Luciana Moyano Studio') returning id;
+insert into business_members (business_id, user_id, role) values ('<id>', '<uuid del usuario>', 'owner');
 ```
 
 ## Supuestos (revisar)
 
-Marcados con `SUPUESTO:` en el SQL.
+Marcados con `SUPUESTO:` en el SQL. Ver también el documento de análisis.
 
-1. **Un solo negocio**, no un marketplace con varias tiendas.
-2. Los turnos se toman **con un profesional** (`staff`).
-3. Moneda **ARS**; el proveedor de pago queda abierto (probablemente Mercado Pago).
-4. Carrito **solo para usuarios logueados**.
-5. Un turno en el carrito queda **reservado 15 minutos** (`hold_expires_at`).
-6. Post compra = **reseñas**; recordatorios y emails quedan para después.
+1. Las tiendas viven en `dominio/negocio`; dominio propio más adelante.
+2. Vos das de alta los negocios al principio.
+3. Plan `free` y `pro`, límites a definir.
+4. El cliente final no tiene cuenta (nombre y teléfono, como en Luciana).
+5. Los productos se pagan completos aunque el turno vaya con seña.
+6. Sin profesional elegido, el negocio funciona como una sola agenda.
 
-## Pendiente
+## Hoja de ruta
 
-- Login / registro (Supabase Auth).
-- Elegir horario y agregar al carrito.
-- Checkout con pago real y webhook que confirme pedido y turnos.
-- Tarea programada que cancele turnos `held` vencidos.
-- Panel de administración.
+1. Base multi-negocio (este commit).
+2. Compra con turno igual a Luciana: turnero, carrito, checkout, transferencia, link de MP.
+3. Panel /admin completo: marca, cobros, agenda, catálogo, pedidos, equipo.
+4. Mercado Pago automático, emails, cupones, gift cards, lista de espera, VIP, academia, push.
+5. Métricas, Google Calendar, conector para Claude, dominio propio, registro de negocios.
+6. Migrar Luciana Moyano Studio y lanzar.
