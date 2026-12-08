@@ -1,0 +1,57 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { PERMS, requireMember, txt } from "@/lib/admin";
+import { hasFeature } from "@/lib/features";
+
+const permsOf = (form: FormData) => Object.fromEntries(PERMS.map((p) => [p.key, form.get(`p_${p.key}`) === "on"]));
+
+export async function inviteMember(slug: string, _prev: unknown, form: FormData): Promise<{ ok: boolean; error?: string }> {
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner || !hasFeature(biz, "invitados")) return { ok: false, error: "Solo el dueño puede sumar gente." };
+  const { error } = await supabase.rpc("team_invite", {
+    p_business: biz.id,
+    p_email: txt(form, "email", 120),
+    p_password: String(form.get("password") ?? ""),
+    p_name: txt(form, "name", 60),
+    p_perms: permsOf(form),
+  });
+  revalidatePath(`/${slug}/admin/cuenta`);
+  if (!error) return { ok: true };
+  const m = error.message;
+  return {
+    ok: false,
+    error: m.includes("CLAVE_CORTA")
+      ? "Poné una contraseña de al menos 8 caracteres."
+      : m.includes("YA_ES")
+        ? "Esa persona ya está en tu equipo."
+        : m.includes("EMAIL")
+          ? "Revisá el email."
+          : m.includes("LIMITE")
+            ? "Llegaste al máximo de 10 personas."
+            : "No se pudo sumar. Probá de nuevo.",
+  };
+}
+
+export async function setMemberPerms(slug: string, userId: string, form: FormData) {
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) throw new Error("NO_AUTORIZADO");
+  await supabase.from("business_members").update({ perms: permsOf(form) }).eq("business_id", biz.id).eq("user_id", userId).neq("role", "owner");
+  revalidatePath(`/${slug}/admin`, "layout");
+}
+
+export async function removeMember(slug: string, userId: string) {
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) throw new Error("NO_AUTORIZADO");
+  await supabase.from("business_members").delete().eq("business_id", biz.id).eq("user_id", userId).neq("role", "owner");
+  revalidatePath(`/${slug}/admin/cuenta`);
+}
+
+export async function saveMusic(slug: string, form: FormData) {
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner || !hasFeature(biz, "musica")) throw new Error("NO_AUTORIZADO");
+  const raw = txt(form, "music", 300);
+  const music = /^https:\/\/(open\.spotify\.com|www\.youtube\.com|youtube\.com|youtu\.be|music\.youtube\.com)\//.test(raw) ? raw : "";
+  await supabase.from("businesses").update({ panel: { ...(biz.panel ?? {}), music } }).eq("id", biz.id);
+  revalidatePath(`/${slug}/admin`, "layout");
+}

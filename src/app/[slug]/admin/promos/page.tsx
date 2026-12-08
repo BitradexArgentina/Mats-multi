@@ -34,8 +34,8 @@ async function saveLoyalty(slug: string, form: FormData) {
 
 async function addCoupon(slug: string, form: FormData) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member || !hasFeature(biz, "cupones")) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("promos") || !hasFeature(biz, "cupones")) throw new Error("NO_AUTORIZADO");
   const code = codeOf(txt(form, "code", 40));
   const kind = form.get("kind") === "amt" ? "amt" : "pct";
   const until = txt(form, "until", 10);
@@ -54,8 +54,8 @@ async function addCoupon(slug: string, form: FormData) {
 
 async function couponSet(slug: string, id: string, op: "toggle" | "del") {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("promos")) throw new Error("NO_AUTORIZADO");
   if (op === "del") await supabase.from("coupons").delete().eq("id", id).eq("business_id", biz.id);
   else {
     const { data } = await supabase.from("coupons").select("active").eq("id", id).eq("business_id", biz.id).maybeSingle();
@@ -66,8 +66,8 @@ async function couponSet(slug: string, id: string, op: "toggle" | "del") {
 
 async function addGift(slug: string, form: FormData) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member || !hasFeature(biz, "giftcards")) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("promos") || !hasFeature(biz, "giftcards")) throw new Error("NO_AUTORIZADO");
   const amount = num(form, "amount", 1, 1e9, 0);
   if (!amount) return;
   const until = txt(form, "until", 10);
@@ -88,8 +88,8 @@ async function addGift(slug: string, form: FormData) {
 
 async function giftSet(slug: string, id: string) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("promos")) throw new Error("NO_AUTORIZADO");
   const { data } = await supabase.from("giftcards").select("active").eq("id", id).eq("business_id", biz.id).maybeSingle();
   if (data) await supabase.from("giftcards").update({ active: !data.active }).eq("id", id).eq("business_id", biz.id);
   revalidatePath(`/${slug}/admin/promos`);
@@ -98,8 +98,8 @@ async function giftSet(slug: string, id: string) {
 async function Promos({ params, searchParams }: Pick<PageProps<"/[slug]/admin/promos">, "params" | "searchParams">) {
   const { slug } = await params;
   await searchParams;
-  const { biz, supabase, member, owner } = await requireMember(slug);
-  if (!member) return <NoAccess />;
+  const { biz, supabase, member, owner, can } = await requireMember(slug);
+  if (!member || !can("promos")) return <NoAccess />;
   const fid = hasFeature(biz, "fidelidad");
   const cup = hasFeature(biz, "cupones");
   const gif = hasFeature(biz, "giftcards");

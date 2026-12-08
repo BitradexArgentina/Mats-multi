@@ -39,8 +39,8 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 
 async function saveClient(slug: string, phone: string, form: FormData) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member || !hasFeature(biz, "clientes") || !/^\d{6,10}$/.test(phone)) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("clientas") || !hasFeature(biz, "clientes") || !/^\d{6,10}$/.test(phone)) throw new Error("NO_AUTORIZADO");
   const d = Number(form.get("bd_d"));
   const m = Number(form.get("bd_m"));
   const birthday = d >= 1 && d <= 31 && m >= 1 && m <= 12 ? `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
@@ -58,8 +58,8 @@ async function saveClient(slug: string, phone: string, form: FormData) {
 
 async function redeem(slug: string, phone: string) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member || !hasFeature(biz, "fidelidad")) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("clientas") || !hasFeature(biz, "fidelidad")) throw new Error("NO_AUTORIZADO");
   const { error } = await supabase.rpc("loyalty_redeem", { p_business: biz.id, p_phone: phone });
   if (error) throw new Error(error.message);
   revalidatePath(`/${slug}/admin/clientas`);
@@ -71,8 +71,8 @@ async function Clientas({
 }: Pick<PageProps<"/[slug]/admin/clientas">, "params" | "searchParams">) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) return <NoAccess />;
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("clientas")) return <NoAccess />;
   if (!hasFeature(biz, "clientes"))
     return <p className="card p-4 text-sm">La ficha de clientas no está activa en tu plan. Escribile a Mats para sumarla.</p>;
 

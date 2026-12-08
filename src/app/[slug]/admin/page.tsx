@@ -13,6 +13,7 @@ import type { Booking, Order } from "@/types/db";
 import { approveOrder } from "./actions";
 import { BookingList } from "./booking-card";
 import { bookingViews } from "./turnos-data";
+import { FraseDelDia, Musica, Soporte } from "./panel-extras";
 
 export const metadata = { title: "Panel" };
 
@@ -72,6 +73,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   const rest = ((orders ?? []) as Order[]).filter((o) => o.pay_status !== "pendiente").slice(0, 10);
   const news = pending.length;
   const email = String(claims.claims.email ?? "");
+  const { data: cfg } = hasFeature(biz, "soporte") ? await supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : { data: null };
 
   return (
     <section className="space-y-5">
@@ -103,6 +105,10 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           </Link>
         </div>
       </div>
+
+      {hasFeature(biz, "frases") && <FraseDelDia dayKey={today} />}
+      {hasFeature(biz, "musica") && <Musica url={biz.panel?.music} slug={slug} />}
+      {hasFeature(biz, "soporte") && <Soporte phone={cfg?.support_wa ?? ""} biz={biz.name} />}
 
       <div className="grid grid-cols-3 gap-2">
         <Link href={`/${slug}/admin/agenda?v=confirmar`} className="card !rounded-xl border-amber-400/40 px-2 py-3 text-center">

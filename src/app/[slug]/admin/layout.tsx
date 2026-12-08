@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { daysLeft, hasFeature, isLive } from "@/lib/features";
+import { requireMember, type Perm } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const TABS: [string, string, NavIcon][] = [
@@ -43,6 +44,8 @@ async function AdminNav({
       .maybeSingle(),
   ]);
   const left = biz ? daysLeft(biz) : null;
+  const { can } = await requireMember(slug);
+  const NEED: Record<string, Perm> = { "/agenda": "turnos", "/clientas": "clientas", "/catalogo": "servicios", "/promos": "promos" };
   return (
     <>
       <div className="flex items-center justify-between pt-4">
@@ -74,6 +77,7 @@ async function AdminNav({
       <BottomNav
         items={TABS.filter(
           ([path]) =>
+            (!NEED[path] || can(NEED[path])) &&
             (path !== "/clientas" || (biz && hasFeature(biz, "clientes"))) &&
             (path !== "/promos" || (biz && ["fidelidad", "cupones", "giftcards"].some((k) => hasFeature(biz, k as "cupones")))),
         ).map(([path, label, icon]) => ({

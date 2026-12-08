@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireMember } from "@/lib/admin";
 import { getBusiness } from "@/lib/business";
 import { zonedMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 // La base valida que quien llama sea del negocio (is_member) en cada función.
 
 export async function approveOrder(slug: string, orderId: string) {
+  if (!(await requireMember(slug)).can("turnos")) throw new Error("NO_AUTORIZADO");
   const supabase = await createClient();
   const { error } = await supabase.rpc("order_approve", { p_order: orderId });
   if (error) throw new Error(error.message);
@@ -15,6 +17,7 @@ export async function approveOrder(slug: string, orderId: string) {
 }
 
 export async function setBooking(slug: string, bookingId: string, status: "reservado" | "completado" | "cancelado") {
+  if (!(await requireMember(slug)).can("turnos")) throw new Error("NO_AUTORIZADO");
   const supabase = await createClient();
   const { error } = await supabase.rpc("bk_set", { p_id: bookingId, p_status: status });
   if (error) throw new Error(error.message);
@@ -27,6 +30,7 @@ export async function bookingStatus(
   bookingId: string,
   status: "reservado" | "cancelado" | "completado",
 ): Promise<{ ok: boolean; error?: string }> {
+  if (!(await requireMember(slug)).can("turnos")) return { ok: false, error: "No tenés permiso para turnos." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("bk_set", { p_id: bookingId, p_status: status });
   revalidatePath(`/${slug}/admin`);
@@ -41,6 +45,7 @@ export async function bookingStatus(
 
 /** Marcar o desmarcar «No vino». */
 export async function markNoshow(slug: string, bookingId: string, val: boolean): Promise<{ ok: boolean; error?: string }> {
+  if (!(await requireMember(slug)).can("turnos")) return { ok: false, error: "No tenés permiso para turnos." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("bk_noshow", { p_id: bookingId, p_val: val });
   revalidatePath(`/${slug}/admin`, "layout");
@@ -49,6 +54,7 @@ export async function markNoshow(slug: string, bookingId: string, val: boolean):
 
 /** Bloquear un horario a elegir (nadie puede reservar ahí). */
 export async function blockSlot(slug: string, _prev: unknown, form: FormData): Promise<{ ok: boolean; error?: string }> {
+  if (!(await requireMember(slug)).can("turnos")) return { ok: false, error: "No tenés permiso para turnos." };
   const biz = await getBusiness(slug);
   const day = String(form.get("day") ?? "");
   const from = String(form.get("from") ?? "");
@@ -76,6 +82,7 @@ export async function blockSlot(slug: string, _prev: unknown, form: FormData): P
 
 /** Cargar un turno a mano / sobreturno (la base controla interruptor, permisos y que no se pise). */
 export async function manualBooking(slug: string, _prev: unknown, form: FormData): Promise<{ ok: boolean; error?: string }> {
+  if (!(await requireMember(slug)).can("turnos")) return { ok: false, error: "No tenés permiso para turnos." };
   const biz = await getBusiness(slug);
   const supabase = await createClient();
   const day = String(form.get("day") ?? "");
@@ -118,6 +125,7 @@ export async function manualBooking(slug: string, _prev: unknown, form: FormData
 
 /** Lista de espera: marcar como avisada, lista o borrar. */
 export async function waitlistSet(slug: string, id: string, status: "avisada" | "listo" | "borrar"): Promise<void> {
+  if (!(await requireMember(slug)).can("turnos")) throw new Error("NO_AUTORIZADO");
   const biz = await getBusiness(slug);
   const supabase = await createClient();
   const q = supabase.from("waitlist");

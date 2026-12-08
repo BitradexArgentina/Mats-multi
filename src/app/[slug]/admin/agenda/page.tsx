@@ -52,8 +52,8 @@ async function Turnos({
   const sp = await searchParams;
   const s = typeof sp.s === "string" ? sp.s : "agenda";
   const v = typeof sp.v === "string" ? sp.v : "proximos";
-  const { biz, supabase, member, owner } = await requireMember(slug);
-  if (!member) return <NoAccess />;
+  const { biz, supabase, member, owner, can } = await requireMember(slug);
+  if (!member || !can("turnos")) return <NoAccess />;
 
   const now = nowMs();
   const since = new Date(now - 30 * 864e5).toISOString();
@@ -126,7 +126,7 @@ async function Turnos({
       <div className="card space-y-3 p-4">
         <p className="eyebrow">Secciones de turnos</p>
         <div className="grid grid-cols-3 gap-2">
-          {SECTIONS.filter(([, , f]) => !f || hasFeature(biz, f)).map(([k, label]) => (
+          {SECTIONS.filter(([k, , f]) => (!f || hasFeature(biz, f)) && ((k !== "caja" && k !== "resumen") || can("caja"))).map(([k, label]) => (
             <Link
               key={k}
               href={`/${slug}/admin/agenda?s=${k}`}
@@ -152,6 +152,8 @@ async function Turnos({
         <Espera slug={slug} biz={biz} supabase={supabase} />
       ) : s === "retoques" && hasFeature(biz, "retoque") ? (
         <Retoques slug={slug} biz={biz} supabase={supabase} now={now} />
+      ) : (s === "caja" || s === "resumen") && !can("caja") ? (
+        <NoAccess />
       ) : s === "caja" && hasFeature(biz, "cobros") ? (
         <Caja slug={slug} biz={biz} supabase={supabase} d={typeof sp.d === "string" ? sp.d : ""} now={now} />
       ) : s === "resumen" ? (

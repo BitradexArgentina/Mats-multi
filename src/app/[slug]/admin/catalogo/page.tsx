@@ -24,8 +24,8 @@ export default function Page({
 
 async function save(slug: string, id: string | null, form: FormData) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
   const kind = form.get("kind") === "product" ? "product" : "service";
   const image = url(form, "image");
   const depRaw = txt(form, "deposit_pct", 5);
@@ -72,8 +72,8 @@ async function save(slug: string, id: string | null, form: FormData) {
 
 async function remove(slug: string, id: string) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
   // Los turnos y pedidos guardan una copia del servicio, así que borrar no rompe el historial.
   const { error } = await supabase
     .from("items")
@@ -88,8 +88,8 @@ async function remove(slug: string, id: string) {
 /** Alta o edición de un profesional (el máximo lo fija Mats desde el panel maestro). */
 async function saveStaff(slug: string, id: string | null, form: FormData) {
   "use server";
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) throw new Error("NO_AUTORIZADO");
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
   const name = txt(form, "name", 60);
   if (!name) redirect(`/${slug}/admin/catalogo`);
   const active = id ? form.get("active") === "on" : true;
@@ -118,8 +118,8 @@ async function Catalogo({
   const { slug } = await params;
   const sp = await searchParams;
   const editId = typeof sp.editar === "string" ? sp.editar : null;
-  const { biz, supabase, member } = await requireMember(slug);
-  if (!member) return <NoAccess />;
+  const { biz, supabase, member, can } = await requireMember(slug);
+  if (!member || !can("servicios")) return <NoAccess />;
 
   const { data: items } = await supabase
     .from("items")

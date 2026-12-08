@@ -84,6 +84,8 @@ export type Business = {
   max_items?: number | null;
   /** Máximo de profesionales activos en el turnero. */
   max_staff?: number;
+  /** Extras del panel del dueño (música, etc.). */
+  panel?: { music?: string };
   order_seq: number;
   created_at: string;
 };
@@ -254,6 +256,7 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
+      platform_cfg: Table<{ id: number; support_wa: string; updated_at: string }, never>;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
       clients: Table<Client, "business_id" | "phone">;
@@ -304,6 +307,11 @@ export type Database = {
       order_apply_code: { Args: { p_token: string; p_code: string }; Returns: Json };
       loyalty_view: { Args: { p_token: string }; Returns: Json };
       loyalty_redeem: { Args: { p_business: string; p_phone: string }; Returns: boolean };
+      team_invite: { Args: { p_business: string; p_email: string; p_password: string; p_name: string; p_perms: Json }; Returns: string };
+      team_list: {
+        Args: { p_business: string };
+        Returns: { user_id: string; email: string; role: string; perms: Record<string, boolean>; display_name: string }[];
+      };
       wl_join: { Args: { p_slug: string; p_item: string | null; p_name: string; p_phone: string; p_pref: string }; Returns: boolean };
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };

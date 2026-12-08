@@ -1,15 +1,89 @@
+import { Suspense } from "react";
+import { Save } from "@/components/form";
+import { requireMember } from "@/lib/admin";
+import { hasFeature } from "@/lib/features";
+import { PERMS } from "@/lib/perms";
+import { removeMember, saveMusic, setMemberPerms } from "./actions";
 import { PasswordForm } from "./password-form";
+import { TeamForm } from "./team-form";
 
 export const metadata = { title: "Mi cuenta" };
 
-export default function Page() {
+export default function Page({ params }: PageProps<"/[slug]/admin/cuenta">) {
   return (
-    <section className="max-w-xl space-y-4">
+    <section className="max-w-xl space-y-6">
       <h1 className="title-grad text-3xl">Mi cuenta</h1>
-      <p className="muted text-sm">
-        Cambiá la contraseña con la que entrás al panel.
-      </p>
-      <PasswordForm />
+      <div className="space-y-2">
+        <p className="muted text-sm">Cambiá la contraseña con la que entrás al panel.</p>
+        <PasswordForm />
+      </div>
+      <Suspense>
+        <Extras params={params} />
+      </Suspense>
     </section>
+  );
+}
+
+async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "params">) {
+  const { slug } = await params;
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) return null;
+  const team = hasFeature(biz, "invitados");
+  const { data } = team ? await supabase.rpc("team_list", { p_business: biz.id }) : { data: [] };
+  const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
+  const chip = "rounded-full border px-3 py-1 text-[12.5px] font-semibold";
+
+  return (
+    <>
+      {team && (
+        <section className="space-y-2">
+          <h2 className="eyebrow">👥 Tu equipo</h2>
+          {(data ?? [])
+            .filter((m) => m.role !== "owner")
+            .map((m) => (
+              <form key={m.user_id} action={setMemberPerms.bind(null, slug, m.user_id)} className="card space-y-2 p-3.5 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0">
+                    <b className="block truncate">{m.display_name || m.email}</b>
+                    <span className="muted block truncate text-xs">{m.email}</span>
+                  </span>
+                  <button formAction={removeMember.bind(null, slug, m.user_id)} className={`${chip} shrink-0 border-red-400/45 text-red-300`}>
+                    Quitar
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {PERMS.map((p) => (
+                    <label key={p.key} className="flex items-center gap-2 rounded-lg border border-[var(--hair)] px-2.5 py-1.5 text-[13px]">
+                      <input type="checkbox" name={`p_${p.key}`} defaultChecked={m.perms?.[p.key] !== false} className="h-4 w-4 accent-[var(--pk)]" />
+                      {p.label}
+                    </label>
+                  ))}
+                </div>
+                <button className={`${chip} border-[var(--gold-line)] text-[var(--pk)]`}>Guardar permisos</button>
+              </form>
+            ))}
+          <TeamForm slug={slug} />
+        </section>
+      )}
+
+      {hasFeature(biz, "musica") && (
+        <form action={saveMusic.bind(null, slug)} className="space-y-2">
+          <h2 className="eyebrow">🎵 Música del local</h2>
+          <p className="muted text-[13px]">Pegá el link de una playlist de Spotify o YouTube y se reproduce desde el inicio del panel.</p>
+          <input name="music" defaultValue={biz.panel?.music ?? ""} placeholder="https://open.spotify.com/playlist/…" className={f} />
+          <Save>Guardar música</Save>
+        </form>
+      )}
+
+      {hasFeature(biz, "backups") && (
+        <section className="space-y-2">
+          <h2 className="eyebrow">💾 Copia de seguridad</h2>
+          <p className="muted text-[13px]">Descargá todos los datos de tu tienda (servicios, turnos, pedidos, clientas, promos) en un archivo.</p>
+          <a href={`/${slug}/admin/backup`} className="btn btn-outline">
+            Descargar copia
+          </a>
+        </section>
+      )}
+    </>
   );
 }

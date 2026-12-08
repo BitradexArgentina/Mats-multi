@@ -151,6 +151,15 @@ async function setPassword(id: string, form: FormData) {
   redirect("/plataforma?pw=1");
 }
 
+async function saveSupport(form: FormData) {
+  "use server";
+  const { supabase, ok } = await requirePlatform();
+  if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
+  const wa = String(form.get("support_wa") ?? "").replace(/\D/g, "").slice(0, 20);
+  await supabase.from("platform_cfg").update({ support_wa: wa, updated_at: new Date().toISOString() }).eq("id", 1);
+  redirect("/plataforma");
+}
+
 export default function Page({ searchParams }: PageProps<"/plataforma">) {
   return (
     <main className="store mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-16 pt-6">
@@ -195,6 +204,7 @@ async function Master({
       .filter((o) => o.business_id === id)
       .map((o) => o.email)
       .join(", ");
+  const { data: cfg } = await supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle();
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
   const pwChanged = sp.pw === "1";
@@ -229,6 +239,14 @@ async function Master({
           con el email y la contraseña que cargaste.
         </p>
       )}
+
+      <form action={saveSupport} className="card flex flex-wrap items-end gap-2 p-4">
+        <label className="min-w-0 flex-1 space-y-1 text-sm">
+          <span className="muted">🛟 Tu WhatsApp de soporte (lo ven los dueños con «Soporte Mats»)</span>
+          <input name="support_wa" defaultValue={cfg?.support_wa ?? ""} placeholder="5491122334455" className={field} />
+        </label>
+        <button className="btn btn-primary !w-auto px-4">Guardar</button>
+      </form>
 
       <section id="nueva" className="card scroll-mt-4 space-y-4 p-4">
         <h1 className="title-grad text-3xl">Nueva tienda</h1>

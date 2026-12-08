@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getBusiness } from "@/lib/business";
 import { createClient } from "@/lib/supabase/server";
+import type { Perm } from "@/lib/perms";
 
 /** Negocio + cliente de Supabase si quien entra es del equipo; si no, login o error. */
 export const requireMember = cache(async function requireMember(slug: string) {
@@ -9,12 +10,18 @@ export const requireMember = cache(async function requireMember(slug: string) {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims) redirect(`/login?next=/${slug}/admin`);
-  const [{ data: member }, { data: owner }] = await Promise.all([
+  const [{ data: member }, { data: owner }, { data: me }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_owner", { p_business: biz.id }),
+    supabase.from("business_members").select("perms").eq("business_id", biz.id).eq("user_id", String(claims.claims.sub)).maybeSingle(),
   ]);
-  return { biz, supabase, member: Boolean(member), owner: Boolean(owner) };
+  const perms = (me?.perms ?? {}) as Record<string, boolean>;
+  /** Permiso del equipo: el dueño (y Mats) ve todo; un invitado solo lo que le habilitaron. */
+  const can = (k: Perm) => Boolean(owner) || perms[k] !== false;
+  return { biz, supabase, member: Boolean(member), owner: Boolean(owner), can };
 });
+
+export { PERMS, type Perm } from "@/lib/perms";
 
 /** Lee un campo de texto de un formulario. */
 export const txt = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
