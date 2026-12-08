@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/format";
+import { NoPhoto } from "./no-photo";
 import { whenShort } from "@/lib/slots";
 import type { CartLine } from "./cart";
 import { IconCal, IconClock, IconTrash } from "./icons";
@@ -12,16 +13,14 @@ export function LineItem({ line, n, tz, onRemove, label }: { line: CartLine; n: 
   const when = line.s ? whenShort(line.s, line.duration ?? 60, tz) : null;
   const tag = line.kind === "service" ? `S${label ?? n + 1}` : "P";
   return (
-    <li className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-[var(--hair)] bg-[var(--s1)] py-2 pl-3.5 pr-1.5">
+    <li className="card relative flex items-center gap-3 overflow-hidden !rounded-xl py-2 pl-3.5 pr-1.5">
       <i className="absolute inset-y-2 left-0 w-[2px] rounded-full" style={{ background: tone }} />
       <span className="relative shrink-0">
         {line.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={line.image} alt="" className="h-10 w-10 rounded-lg object-cover" />
         ) : (
-          <span className="ph-soft grid h-10 w-10 place-items-center rounded-lg !border-0">
-            <span className="ph-letter text-lg">{line.name.charAt(0)}</span>
-          </span>
+          <NoPhoto size={16} className="h-10 w-10 rounded-lg" />
         )}
         <b
           className="absolute -bottom-1 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border border-[var(--bg)] px-1 text-[9.5px] font-bold text-[#0b0b0c]"
@@ -48,7 +47,7 @@ export function LineItem({ line, n, tz, onRemove, label }: { line: CartLine; n: 
           )}
         </span>
       </div>
-      <b className="font-head shrink-0 text-sm font-semibold tabular-nums text-[var(--ink)]">
+      <b className="price shrink-0 text-sm">
         {formatPrice(line.price * line.q)}
       </b>
       {onRemove ? (

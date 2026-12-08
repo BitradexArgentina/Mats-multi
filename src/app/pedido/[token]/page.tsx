@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton, ShareButton } from "@/components/copy-button";
-import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
+import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconSpark, IconStore, IconWhatsApp } from "@/components/icons";
 import { brandColor } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { whenShort } from "@/lib/slots";
@@ -177,7 +177,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
               <IconCoins className="brand" />
               <span className="leading-tight">
                 <small className="muted block">Importe a pagar</small>
-                <b className="font-head block text-3xl font-semibold leading-tight tabular-nums">{$(o.due)}</b>
+                <b className="price block text-3xl leading-tight">{$(o.due)}</b>
               </span>
             </div>
             <p className="flex gap-2 text-sm text-[var(--soft)]">
@@ -241,7 +241,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
                       ) : (
-                        <span className="font-display text-3xl ph-letter">{i.name.charAt(0)}</span>
+                        <IconSpark size={22} className="relative z-[1] text-[var(--pk)] opacity-80" />
                       )}
                     </div>
                     <div className="space-y-1 px-3 pb-2.5 pt-2">

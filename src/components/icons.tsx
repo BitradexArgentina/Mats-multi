@@ -1,7 +1,7 @@
 // Íconos de línea (estilo lucide), sin dependencias.
 type P = { size?: number; className?: string };
 const S = ({ size = 22, className, children }: P & { children: React.ReactNode }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
     {children}
   </svg>
 );
@@ -39,3 +39,4 @@ export const IconWhatsApp = ({ size = 22, className }: P) => (
     <path fill="#fff" d="M12 5.2a6.7 6.7 0 0 0-5.8 10.1L5.3 18.8l3.6-.9A6.7 6.7 0 1 0 12 5.2Zm3.9 9.5c-.2.5-1 .9-1.4.9-.4.1-.8.1-1.3-.1a9.6 9.6 0 0 1-4.6-4c-.4-.7-.5-1.3-.5-1.7.1-.7.4-1 .6-1.2.2-.2.4-.2.6-.2h.4c.1 0 .3 0 .4.4l.6 1.4c0 .1.1.3 0 .4l-.3.4-.3.3c-.1.1-.2.2-.1.4.4.7 1.6 2.1 3 2.4.2.1.3 0 .4-.1l.6-.7c.1-.2.3-.2.5-.1l1.3.7c.2.1.3.1.3.2.1.1.1.5-.1 1Z" />
   </svg>
 );
+export const IconSpark = (p: P) => (<S {...p}><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" /><path d="M19 15.5c.2 1.4.8 2 2.2 2.2-1.4.2-2 .8-2.2 2.2-.2-1.4-.8-2-2.2-2.2 1.4-.2 2-.8 2.2-2.2z" /></S>);

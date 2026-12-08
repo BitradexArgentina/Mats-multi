@@ -59,7 +59,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         </div>
       </section>
 
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+      <ul className="card grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4">
         {perks.map((x) => (
           <li key={x.t} className="flex items-center gap-2.5">
             <span className="icn h-9 w-9 shrink-0">{x.i}</span>
@@ -70,6 +70,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           </li>
         ))}
       </ul>
+      <div className="rule" />
       <Suspense>
         <Catalog
           slug={biz.slug}

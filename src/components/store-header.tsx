@@ -12,7 +12,7 @@ export function StoreHeader({ slug, name, logo, cats = [], contact = {} }: { slu
   // El checkout tiene su propio encabezado (como en Luciana).
   if (path.endsWith("/checkout") || path.includes("/admin")) return null;
   return (
-    <header className="sticky top-0 z-20 border-b border-[var(--hair)] bg-[var(--bg)]/95 backdrop-blur">
+    <header className="sticky top-0 z-20 glass border-b border-[var(--hair)]">
       <div className="mx-auto flex h-[64px] max-w-3xl items-center gap-2 px-3.5">
         <Menu slug={slug} name={name} cats={cats} contact={contact} />
         <Link href={`/${slug}`} className="flex min-w-0 shrink-0 items-center gap-2">

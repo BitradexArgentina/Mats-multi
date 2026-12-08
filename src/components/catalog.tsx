@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NoPhoto } from "./no-photo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { formatDuration, formatPrice } from "@/lib/format";
@@ -45,7 +46,7 @@ export function Catalog({ slug, currency, items }: { slug: string; currency: str
   return (
     <section id="servicios" className="scroll-mt-16 space-y-3">
       {cats.length > 2 && (
-        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto border-b border-[var(--hair)] bg-[var(--bg)]/95 px-4 py-2.5 backdrop-blur">
+        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto glass border-b border-[var(--hair)] px-4 py-2.5">
           {cats.map((c) => (
             <button key={c} onClick={() => setCat(c)} className={`chip ${c === cat ? "on" : ""}`}>
               {c === "Todo" ? "Todas" : c}
@@ -97,20 +98,18 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
         ) : item.isNew ? (
           <span className="badge badge-gold absolute left-2.5 top-2.5 z-[1]">NUEVO</span>
         ) : null}
-        <div className="relative aspect-[4/3] w-full overflow-hidden">
+        <div className="editorial relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--hair)]">
           {item.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
-            <div className="ph-soft grid h-full w-full place-items-center">
-              <span className="font-display text-5xl ph-letter">{item.name.trim().charAt(0).toUpperCase()}</span>
-            </div>
+            <NoPhoto className="h-full w-full" />
           )}
         </div>
         <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5">
           <h3 className="font-head line-clamp-2 text-[12.5px] font-semibold leading-[1.25] tracking-[-.005em]">{item.name}</h3>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1.5 pt-1">
-            <b className="font-head text-[17px] font-semibold tabular-nums text-[var(--pk)]">{formatPrice(item.price, currency)}</b>
+            <b className="price text-[17px]">{formatPrice(item.price, currency)}</b>
             {item.duration && (
               <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--soft)]">
                 <IconClock size={15} /> {formatDuration(item.duration)}

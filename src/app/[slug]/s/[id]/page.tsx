@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NoPhoto } from "@/components/no-photo";
 import { Suspense } from "react";
 import {
   IconAward,
@@ -51,14 +52,12 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
 
   return (
     <article className="space-y-3 pb-4 pt-3.5">
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl">
+      <div className="editorial card relative aspect-square w-full overflow-hidden">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="ph-soft grid h-full w-full place-items-center">
-            <span className="font-display text-8xl ph-letter">{item.name.trim().charAt(0).toUpperCase()}</span>
-          </div>
+          <NoPhoto size={44} className="h-full w-full" />
         )}
       </div>
       <h1 className="title-grad text-[30px] leading-[1.1]">{item.name}</h1>
@@ -76,7 +75,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
 
       <div className="card grid grid-cols-[1fr_auto] items-center gap-x-3.5 !rounded-xl px-3.5 py-2.5">
         <div className="space-y-1">
-          <b className="font-head block text-[28px] font-semibold leading-none tabular-nums text-[var(--pk)]">{$(price)}</b>
+          <b className="price block text-[30px] leading-none">{$(price)}</b>
           {item.old_price > price && (
             <div className="flex items-center gap-2">
               <s className="text-[var(--ink)]">{$(Number(item.old_price))}</s>
