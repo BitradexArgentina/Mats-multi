@@ -9,7 +9,8 @@ import { BlockForm } from "../block-form";
 import { BookingList } from "../booking-card";
 import { bookingViews } from "../turnos-data";
 import { hasFeature } from "@/lib/features";
-import { Caja, Semana, Stats } from "./extra";
+import { Caja, Espera, Retoques, Semana, Stats } from "./extra";
+import { OverForm } from "../over-form";
 
 export const metadata = { title: "Turnos" };
 
@@ -37,6 +38,8 @@ const SECTIONS = [
   ["agenda", "📅 Agenda", null],
   ["semana", "🗓️ Semana", "semana"],
   ["caja", "💵 Caja del día", "cobros"],
+  ["espera", "⏳ Espera", "espera"],
+  ["retoques", "💅 Retoques", "retoque"],
   ["resumen", "📊 Estadísticas", null],
   ["config", "⚙️ Configuración", null],
 ] as const;
@@ -88,9 +91,14 @@ async function Turnos({
             : v === "cancelados"
               ? all.filter((b) => b.status === "cancelado").reverse()
               : upcoming;
-  const views = s === "agenda" && v !== "bloquear" ? await bookingViews(supabase, biz, list) : [];
+  const views = s === "agenda" && v !== "bloquear" && v !== "sobreturno" ? await bookingViews(supabase, biz, list) : [];
   const { data: staffRows } = await supabase.from("staff").select("*").eq("business_id", biz.id).eq("active", true);
   const staff = ((staffRows ?? []) as Staff[]).map((x) => ({ id: x.id, name: x.name }));
+  const { data: itemRows } =
+    v === "sobreturno"
+      ? await supabase.from("items").select("id,name,duration_min,price").eq("business_id", biz.id).eq("kind", "service").order("sort")
+      : { data: [] };
+  const items = (itemRows ?? []).map((i) => ({ id: i.id, name: i.name, duration: i.duration_min ?? 60, price: Number(i.price) }));
 
   const href = (q: Record<string, string>) => `/${slug}/admin/agenda?${new URLSearchParams({ s, ...q })}`;
   const tile = (k: string, n: number, label: string, tone: string) => (
@@ -140,6 +148,10 @@ async function Turnos({
         )
       ) : s === "semana" && hasFeature(biz, "semana") ? (
         <Semana slug={slug} biz={biz} supabase={supabase} w={Number(sp.w) || 0} now={now} />
+      ) : s === "espera" && hasFeature(biz, "espera") ? (
+        <Espera slug={slug} biz={biz} supabase={supabase} />
+      ) : s === "retoques" && hasFeature(biz, "retoque") ? (
+        <Retoques slug={slug} biz={biz} supabase={supabase} now={now} />
       ) : s === "caja" && hasFeature(biz, "cobros") ? (
         <Caja slug={slug} biz={biz} supabase={supabase} d={typeof sp.d === "string" ? sp.d : ""} now={now} />
       ) : s === "resumen" ? (
@@ -166,10 +178,13 @@ async function Turnos({
               {action("proximos", "Próximos", "border-[var(--gold-line)] text-[var(--ink)]")}
               {action("historial", `🗂️ Historial (${history.length})`, "border-sky-400/40 bg-sky-400/[.05] text-sky-200")}
               {action("bloquear", "🚫 Bloquear horario", "border-red-400/45 bg-red-500/[.06] text-red-300")}
+              {hasFeature(biz, "sobreturno") && action("sobreturno", "➕ Cargar turno / sobreturno", "col-span-2 border-violet-400/45 bg-violet-400/[.06] text-violet-200")}
             </div>
           </div>
           {v === "bloquear" ? (
             <BlockForm slug={slug} staff={staff} today={today} />
+          ) : v === "sobreturno" && hasFeature(biz, "sobreturno") ? (
+            <OverForm slug={slug} staff={staff} today={today} items={items} />
           ) : (
             <>
               <h2 className="title-grad text-[28px] leading-none">

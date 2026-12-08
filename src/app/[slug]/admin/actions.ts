@@ -73,3 +73,55 @@ export async function blockSlot(slug: string, _prev: unknown, form: FormData): P
     error: /OCUPADO|23P01/.test(error.message) ? "En ese horario ya hay un turno. Elegí otro." : "No se pudo bloquear. Probá de nuevo.",
   };
 }
+
+/** Cargar un turno a mano / sobreturno (la base controla interruptor, permisos y que no se pise). */
+export async function manualBooking(slug: string, _prev: unknown, form: FormData): Promise<{ ok: boolean; error?: string }> {
+  const biz = await getBusiness(slug);
+  const supabase = await createClient();
+  const day = String(form.get("day") ?? "");
+  const from = String(form.get("from") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(from)) return { ok: false, error: "Elegí día y hora." };
+  const itemId = String(form.get("item") ?? "");
+  const { data: item } = itemId
+    ? await supabase.from("items").select("id,name,duration_min,price,staff_id").eq("id", itemId).eq("business_id", biz.id).maybeSingle()
+    : { data: null };
+  const minutes = item?.duration_min ?? Number(form.get("minutes") || 60);
+  const price = String(form.get("price") ?? "") !== "" ? Number(form.get("price")) : Number(item?.price ?? 0);
+  const staff = String(form.get("staff") ?? "") || item?.staff_id || null;
+  const start = new Date(zonedMs(day, Number(from.slice(0, 2)) * 60 + Number(from.slice(3, 5)), biz.tz)).toISOString();
+  const { error } = await supabase.rpc("bk_manual", {
+    p_business: biz.id,
+    p_start: start,
+    p_minutes: minutes,
+    p_service: item?.name ?? String(form.get("service") ?? ""),
+    p_name: String(form.get("name") ?? "").slice(0, 80),
+    p_phone: String(form.get("phone") ?? "").slice(0, 30),
+    p_price: Number.isFinite(price) ? price : 0,
+    p_staff: staff,
+    p_item: item?.id ?? null,
+    p_over: true,
+  });
+  revalidatePath(`/${slug}/admin`, "layout");
+  if (!error) return { ok: true };
+  const m = error.message;
+  return {
+    ok: false,
+    error: m.includes("TURNO_OCUPADO")
+      ? "Ese horario ya tiene otro turno de esa profesional. Elegí otro."
+      : m.includes("SOBRETURNO_DESACTIVADO")
+        ? "Esta función no está activa en tu plan."
+        : m.includes("FALTAN_DATOS")
+          ? "Poné el nombre de la clienta."
+          : "No se pudo cargar. Probá de nuevo.",
+  };
+}
+
+/** Lista de espera: marcar como avisada, lista o borrar. */
+export async function waitlistSet(slug: string, id: string, status: "avisada" | "listo" | "borrar"): Promise<void> {
+  const biz = await getBusiness(slug);
+  const supabase = await createClient();
+  const q = supabase.from("waitlist");
+  const { error } = status === "borrar" ? await q.delete().eq("id", id).eq("business_id", biz.id) : await q.update({ status }).eq("id", id).eq("business_id", biz.id);
+  if (error) throw new Error("No se pudo actualizar");
+  revalidatePath(`/${slug}/admin/agenda`);
+}

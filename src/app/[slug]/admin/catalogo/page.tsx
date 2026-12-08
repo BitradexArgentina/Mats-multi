@@ -53,6 +53,9 @@ async function save(slug: string, id: string | null, form: FormData) {
     active: form.get("active") === "on",
     sort: num(form, "sort", -1e6, 1e6, 0),
     staff_id: kind === "service" ? txt(form, "staff_id", 40) || null : null,
+    ...(hasFeature(biz, "retoque")
+      ? { retouch_days: kind === "service" && txt(form, "retouch_days", 4) !== "" ? num(form, "retouch_days", 1, 365, 21) : null }
+      : {}),
   } satisfies Partial<Item>;
   const q = id
     ? supabase.from("items").update(row).eq("id", id).eq("business_id", biz.id)
@@ -220,6 +223,16 @@ async function Catalogo({
             min={0}
             max={100}
           />
+          {hasFeature(biz, "retoque") && (
+            <Field
+              label="💅 Retoque cada cuántos días (vacío = no lleva)"
+              name="retouch_days"
+              type="number"
+              defaultValue={it?.retouch_days ?? ""}
+              min={1}
+              max={365}
+            />
+          )}
           <Field
             label="Stock (productos, vacío = sin límite)"
             name="stock"

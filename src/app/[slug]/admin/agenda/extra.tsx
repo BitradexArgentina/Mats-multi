@@ -3,7 +3,9 @@ import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { dayKey, dayParts, longDay, whenShort, zonedMs } from "@/lib/slots";
 import type { createClient } from "@/lib/supabase/server";
-import type { Booking, Business, Order, Staff } from "@/types/db";
+import { waLink } from "@/lib/whatsapp";
+import type { Booking, Business, Item, Order, Staff, Waitlist } from "@/types/db";
+import { waitlistSet } from "../actions";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 
@@ -285,6 +287,126 @@ function Bars({ title, rows, fmt }: { title: string; rows: [string, number][]; f
             </div>
           </div>
         ))}
+    </div>
+  );
+}
+
+/** Lista de espera: quién quiere turno si se libera algo. */
+export async function Espera({ slug, biz, supabase }: { slug: string; biz: Business; supabase: Sb }) {
+  const { data } = await supabase
+    .from("waitlist")
+    .select("*")
+    .eq("business_id", biz.id)
+    .neq("status", "listo")
+    .order("created_at")
+    .limit(200);
+  const list = (data ?? []) as Waitlist[];
+  const chip = "rounded-full border px-3 py-1.5 text-[12.5px] font-semibold";
+  return (
+    <div className="space-y-3">
+      <p className="muted text-sm">
+        Se anotan desde la tienda cuando no encuentran horario. Si se libera un turno, avisales por WhatsApp en orden de llegada.
+      </p>
+      {list.length === 0 && <p className="card p-4 text-center text-sm text-[var(--soft)]">Nadie en espera por ahora.</p>}
+      {list.map((w, i) => (
+        <article key={w.id} className="card space-y-2 !rounded-2xl p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <span>
+              <b className="text-[15px]">
+                {i + 1}. {w.name}
+              </b>
+              <span className="muted block text-[12.5px]">
+                {w.service || "Cualquier servicio"} · se anotó {whenShort(w.created_at, 0, biz.tz).day}
+              </span>
+            </span>
+            {w.status === "avisada" && <span className="shrink-0 rounded-full bg-sky-400/20 px-2.5 py-1 text-[11px] font-bold text-sky-200">Avisada</span>}
+          </div>
+          {w.pref && <p className="rounded-lg bg-[var(--s2)] px-2.5 py-1.5 text-[13px]">🗓️ {w.pref}</p>}
+          <div className="flex flex-wrap gap-2">
+            <form action={waitlistSet.bind(null, slug, w.id, "avisada")}>
+              <a
+                href={waLink(w.phone, `¡Hola ${w.name.split(" ")[0]}! Te escribimos de ${biz.name}: se liberó un turno${w.service ? ` para ${w.service}` : ""}. ¿Lo querés? Reservalo acá: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://mats-multi.onrender.com"}/${biz.slug}`)}
+                target="_blank"
+                rel="noopener"
+                className={`${chip} inline-block border-emerald-400/45 bg-emerald-400/[.08] text-emerald-200`}
+              >
+                💬 Avisar que se liberó
+              </a>
+              <button className={`${chip} ml-2 border-sky-400/40 text-sky-200`}>Marcar avisada</button>
+            </form>
+            <form action={waitlistSet.bind(null, slug, w.id, "listo")}>
+              <button className={`${chip} border-[var(--gold-line)] text-[var(--pk)]`}>✓ Ya reservó</button>
+            </form>
+            <form action={waitlistSet.bind(null, slug, w.id, "borrar")}>
+              <button className={`${chip} border-red-400/45 text-red-300`}>Borrar</button>
+            </form>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** Retoques: clientas a las que ya les toca volver según el servicio que se hicieron. */
+export async function Retoques({ slug, biz, supabase, now }: { slug: string; biz: Business; supabase: Sb; now: number }) {
+  const { data: its } = await supabase.from("items").select("id,name,retouch_days").eq("business_id", biz.id).not("retouch_days", "is", null);
+  const items = (its ?? []) as Pick<Item, "id" | "name" | "retouch_days">[];
+  if (!items.length)
+    return (
+      <p className="card p-4 text-sm">
+        Todavía no hay servicios con retoque. En <Link href={`/${slug}/admin/catalogo`} className="brand underline">Servicios</Link>, editá uno
+        (por ejemplo pestañas) y poné cada cuántos días conviene el retoque.
+      </p>
+    );
+  const maxDays = Math.max(...items.map((i) => i.retouch_days ?? 0));
+  const { data } = await supabase
+    .from("bookings")
+    .select("*")
+    .eq("business_id", biz.id)
+    .in("item_id", items.map((i) => i.id))
+    .in("status", ["completado", "reservado", "pendiente"])
+    .gte("starts_at", new Date(now - (maxDays + 60) * 864e5).toISOString())
+    .order("starts_at", { ascending: false })
+    .limit(3000);
+  const all = ((data ?? []) as Booking[]).filter((b) => !b.noshow);
+  const key = (b: Booking) => `${(b.customer.te ?? "").replace(/\D/g, "").slice(-10)}|${b.item_id}`;
+  const future = new Set(all.filter((b) => Date.parse(b.starts_at) > now).map(key));
+  const seen = new Set<string>();
+  const due: { b: Booking; days: number; late: number }[] = [];
+  for (const b of all) {
+    const k = key(b);
+    if (Date.parse(b.starts_at) > now || seen.has(k) || future.has(k) || !b.customer.te) continue;
+    seen.add(k);
+    const every = items.find((i) => i.id === b.item_id)?.retouch_days ?? 0;
+    const days = Math.floor((now - Date.parse(b.starts_at)) / 864e5);
+    if (days >= every - 3 && days <= every + 60) due.push({ b, days, late: days - every });
+  }
+  due.sort((a, b) => b.late - a.late);
+  return (
+    <div className="space-y-3">
+      <p className="muted text-sm">Clientas a las que les toca el retoque (desde 3 días antes) y todavía no reservaron.</p>
+      {due.length === 0 && <p className="card p-4 text-center text-sm text-[var(--soft)]">Nadie tiene retoque pendiente ahora.</p>}
+      {due.map(({ b, days, late }) => (
+        <article key={b.id} className="card flex items-center justify-between gap-3 !rounded-2xl p-3.5">
+          <span className="min-w-0">
+            <b className="block truncate text-[15px]">{b.customer.n || "Clienta"}</b>
+            <span className="muted block truncate text-[12.5px]">
+              {b.service} · hace {days} días {late > 0 ? <b className="text-amber-300">({late} de atraso)</b> : null}
+            </span>
+          </span>
+          <a
+            href={waLink(
+              b.customer.te,
+              `¡Hola ${(b.customer.n ?? "").split(" ")[0]}! Te escribimos de ${biz.name} 💛 Ya te toca el retoque de ${b.service}. ¿Te reservo un turno? Podés elegir horario acá: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://mats-multi.onrender.com"}/${biz.slug}`,
+            )}
+            target="_blank"
+            rel="noopener"
+            className="shrink-0 rounded-full border border-violet-400/45 bg-violet-400/[.08] px-3 py-1.5 text-[12.5px] font-semibold text-violet-200"
+          >
+            💅 Avisar retoque
+          </a>
+        </article>
+      ))}
     </div>
   );
 }

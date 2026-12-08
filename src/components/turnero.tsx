@@ -11,13 +11,14 @@ import { IconArrow, IconCal, IconCart, IconCheck } from "./icons";
 type Props = {
   slug: string;
   whatsapp?: string;
+  waitlistForm?: boolean;
   tz: string;
   config: BookingConfig;
   item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null };
 };
 
 /** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
-export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
+export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm }: Props) {
   const router = useRouter();
   const cart = useCart();
   const [busy, setBusy] = useState<Busy[] | null>(null);
@@ -81,7 +82,9 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
     router.push(`/${slug}/${goCheckout ? "checkout" : "carrito"}`);
   }
 
-  const waitlist = whatsapp ? (
+  const waitlist = waitlistForm ? (
+    <WaitlistForm slug={slug} item={item} />
+  ) : whatsapp ? (
     <a
       className="btn btn-dashed"
       target="_blank"
@@ -181,6 +184,46 @@ export function Turnero({ slug, tz, config, item, whatsapp }: Props) {
 
 function Box({ children }: { children: React.ReactNode }) {
   return <section className="card p-4 text-sm muted">{children}</section>;
+}
+
+/** Anotarse en la lista de espera (el negocio la ve en Turnos → Espera). */
+function WaitlistForm({ slug, item }: { slug: string; item: { id: string; name: string } }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ n: "", te: "", pref: "" });
+  const [state, setState] = useState<"idle" | "sending" | "ok" | string>("idle");
+  if (state === "ok")
+    return <p className="card p-3 text-center text-sm">✅ ¡Listo! Te anotamos. Si se libera un horario te avisamos por WhatsApp.</p>;
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-dashed">
+        ⏳ ¿No encontrás horario? Anotate en la lista de espera
+      </button>
+    );
+  async function send() {
+    setState("sending");
+    const { error } = await createClient().rpc("wl_join", { p_slug: slug, p_item: item.id, p_name: f.n, p_phone: f.te, p_pref: f.pref });
+    if (!error) return setState("ok");
+    setState(
+      error.message.includes("DEMASIADOS")
+        ? "Ya estás anotada en la lista. Te avisamos apenas se libere."
+        : error.message.includes("FALTAN")
+          ? "Completá tu nombre y WhatsApp."
+          : "No se pudo anotar. Probá de nuevo.",
+    );
+  }
+  const input = "w-full rounded-xl border border-[var(--hair)] bg-[var(--s2)] px-3 py-2.5 text-sm";
+  return (
+    <section className="card space-y-2 p-3">
+      <h3 className="text-[15px] font-semibold">⏳ Lista de espera · {item.name}</h3>
+      <input className={input} placeholder="Tu nombre" maxLength={80} value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} />
+      <input className={input} placeholder="Tu WhatsApp" inputMode="tel" maxLength={30} value={f.te} onChange={(e) => setF({ ...f, te: e.target.value })} />
+      <input className={input} placeholder="¿Qué días u horarios te quedan bien? (opcional)" maxLength={200} value={f.pref} onChange={(e) => setF({ ...f, pref: e.target.value })} />
+      {state !== "idle" && state !== "sending" && <p className="text-sm text-red-400">{state}</p>}
+      <button type="button" disabled={state === "sending"} onClick={send} className="btn btn-primary !min-h-10">
+        {state === "sending" ? "Anotando…" : "Anotarme"}
+      </button>
+    </section>
+  );
 }
 
 /** Botón para productos (sin turno). */

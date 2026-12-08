@@ -137,6 +137,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
           tz={biz.tz}
           config={biz.booking}
           whatsapp={biz.contact.whatsapp}
+          waitlistForm={hasFeature(biz, "espera")}
           item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image, staff: pro?.id ?? null }}
         />
       ) : (

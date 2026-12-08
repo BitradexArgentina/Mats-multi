@@ -112,6 +112,7 @@ export type Item = {
   stock: number | null;
   /** Profesional fijo del servicio (como el "pro" de Luciana). */
   staff_id?: string | null;
+  retouch_days?: number | null;
   active: boolean;
   sort: number;
   created_at: string;
@@ -167,6 +168,19 @@ export type Booking = {
   created_at: string;
   confirmed_at: string | null;
   noshow: boolean;
+  over?: boolean;
+};
+
+export type Waitlist = {
+  id: string;
+  business_id: string;
+  item_id: string | null;
+  service: string;
+  name: string;
+  phone: string;
+  pref: string;
+  status: "esperando" | "avisada" | "listo";
+  created_at: string;
 };
 
 export type Client = {
@@ -201,6 +215,7 @@ export type Database = {
       staff_items: Table<StaffItem, "staff_id" | "item_id">;
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
+      waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
       clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
     };
@@ -230,6 +245,22 @@ export type Database = {
       };
       order_view: { Args: { p_token: string }; Returns: Json };
       clients_summary: { Args: { p_business: string }; Returns: Json };
+      bk_manual: {
+        Args: {
+          p_business: string;
+          p_start: string;
+          p_minutes: number;
+          p_service: string;
+          p_name: string;
+          p_phone: string;
+          p_price?: number;
+          p_staff?: string | null;
+          p_item?: string | null;
+          p_over?: boolean;
+        };
+        Returns: string;
+      };
+      wl_join: { Args: { p_slug: string; p_item: string | null; p_name: string; p_phone: string; p_pref: string }; Returns: boolean };
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
