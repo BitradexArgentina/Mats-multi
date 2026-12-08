@@ -31,12 +31,12 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   return (
     <div className="space-y-6 pb-6">
-      <section className="relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 sm:mt-4 sm:rounded-2xl sm:border">
+      <section className={`relative -mx-4 overflow-hidden sm:mx-0 sm:mt-4 ${biz.brand.cover ? "" : "border-b border-[var(--gold-soft)] sm:rounded-2xl sm:border"}`}>
         {biz.brand.cover && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={biz.brand.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="shade absolute inset-0" />
+            <img src={biz.brand.cover} alt="" className="feather absolute inset-0 h-full w-full object-cover" />
+            <div className="feather shade absolute inset-0" />
           </>
         )}
         <div className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-40" : "mesh pt-10"}`}>

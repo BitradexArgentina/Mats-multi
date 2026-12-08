@@ -10,6 +10,7 @@ const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600
 export const metadata: Metadata = {
   title: { default: "Mats", template: "%s · Mats" },
   description: "Tienda, turnos y pagos para tu negocio, en un solo link.",
+  openGraph: { images: [{ url: "/brand/mats-banner.webp", width: 2172, height: 724, alt: "Mats" }] },
 };
 
 export const viewport: Viewport = { themeColor: "#0b0b0c" };

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MatsBrand } from "@/components/mats-brand";
 
 const TABS = [
   ["", "Pedidos y turnos"],
@@ -8,7 +9,10 @@ const TABS = [
   ["/marca", "Marca"],
 ] as const;
 
-export default function AdminLayout({ children, params }: LayoutProps<"/[slug]/admin">) {
+export default function AdminLayout({
+  children,
+  params,
+}: LayoutProps<"/[slug]/admin">) {
   return (
     <div className="space-y-6">
       <AdminNav params={params} />
@@ -17,15 +21,25 @@ export default function AdminLayout({ children, params }: LayoutProps<"/[slug]/a
   );
 }
 
-async function AdminNav({ params }: { params: LayoutProps<"/[slug]/admin">["params"] }) {
+async function AdminNav({
+  params,
+}: {
+  params: LayoutProps<"/[slug]/admin">["params"];
+}) {
   const { slug } = await params;
   return (
-    <nav className="no-scrollbar flex gap-2 overflow-x-auto border-b border-[var(--line)] pb-3 pt-3 text-sm">
-      {TABS.map(([path, label]) => (
-        <Link key={path} href={`/${slug}/admin${path}`} className="chip !h-9">
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <div className="flex items-center justify-between pt-4">
+        <MatsBrand link className="w-24" />
+        <span className="eyebrow">Panel del negocio</span>
+      </div>
+      <nav className="no-scrollbar flex gap-2 overflow-x-auto border-b border-[var(--line)] pb-3 pt-3 text-sm">
+        {TABS.map(([path, label]) => (
+          <Link key={path} href={`/${slug}/admin${path}`} className="chip !h-9">
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }

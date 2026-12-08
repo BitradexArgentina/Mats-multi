@@ -1,12 +1,15 @@
+import { MatsBrand } from "@/components/mats-brand";
 import { supabaseConfigured } from "@/lib/supabase/env";
 
 // Landing de la plataforma. PENDIENTE (fase 6): precios, ejemplos y alta de negocios.
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 p-6">
-      <p className="font-head text-xs font-semibold uppercase tracking-[.3em] text-[var(--soft)]">Plataforma de reservas</p>
-      <h1 className="title-grad text-7xl leading-none">Mats</h1>
-      <p className="text-lg text-[var(--soft)]">
+      <h1 className="relative -mx-2">
+        <MatsBrand full className="mx-auto w-full max-w-[640px]" />
+      </h1>
+      <p className="font-head text-center text-xs font-semibold uppercase tracking-[.3em] text-[var(--soft)]">Plataforma de reservas</p>
+      <p className="text-center text-lg text-[var(--soft)]">
         Tu tienda, tus turnos y tus cobros en un solo link. Cada negocio con su marca, su turnero y su panel.
       </p>
       {!supabaseConfigured && (
