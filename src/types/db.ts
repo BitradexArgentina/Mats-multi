@@ -109,6 +109,8 @@ export type Business = {
   max_staff?: number;
   /** Máximo de cursos de la academia (null = sin límite). */
   max_courses?: number | null;
+  /** Plan pago elegido (inicial, pro, academia, total). plan dice si está en prueba ('free') o pagando ('pro'). */
+  tier?: string | null;
   /** Extras del panel del dueño (música, etc.). */
   panel?: { music?: string; musics?: { n: string; u: string }[] };
   order_seq: number;
@@ -324,13 +326,20 @@ export type Database = {
       signup_ref: { Args: { p_slug: string; p_ref: string }; Returns: undefined };
       biz_wins: { Args: { p_business: string }; Returns: { turnos: number; plata: number; clientas: number } | null };
       ref_count: { Args: { p_business: string }; Returns: number };
-      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; days: number } | null };
+      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; days: number; tier?: string; plans?: Record<string, { label?: string; price?: number | null; hint?: string; order?: number }> } | null };
       platform_trials: {
         Args: Record<string, never>;
         Returns: { id: string; slug: string; name: string; plan: string; status: string; created_at: string; active_until: string | null; servicios: number; turnos: number; plata: number; email: string | null; phone: string | null; last_in: string | null; logo: boolean }[];
       };
       plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
+      plan_meta: { Args: Record<string, never>; Returns: Record<string, { label?: string; price?: number | null; hint?: string; order?: number }> };
+      platform_set_plan_meta: { Args: { p: Record<string, { label?: string; price?: number | null; hint?: string; order?: number }> }; Returns: undefined };
+      abono_set_tier: { Args: { p_business: string; p_tier: string }; Returns: undefined };
+      signup_trial: {
+        Args: { p_business: string; p_slug: string; p_owner: string; p_email: string; p_phone: string; p_city?: string | null; p_ref?: string | null; p_device?: string | null; p_tier?: string | null };
+        Returns: { ok: boolean; slug: string; days: number };
+      };
       mats_offer: { Args: Record<string, never>; Returns: { wa: string; price: number | null; trial: number; mp: boolean } };
       platform_set_mp: { Args: { p_token: string | null }; Returns: boolean };
       platform_approve_signup: { Args: { p_id: string; p_password: string }; Returns: string };

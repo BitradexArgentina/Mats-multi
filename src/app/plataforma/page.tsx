@@ -12,7 +12,7 @@ import { FirstSteps } from "@/components/first-steps";
 import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
-import { FEATURE_GROUPS, FEATURES, PLANS, planList, daysLeft, hasFeature, isLive, type PlanMap } from "@/lib/features";
+import { FEATURE_GROUPS, FEATURES, PAID, PLANS, planKey, planLabel, planList, daysLeft, hasFeature, isLive, type PlanMap, type PlanMeta } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 import { Solicitudes, VentasConfig } from "./ventas";
@@ -57,6 +57,12 @@ const fmtDate = (iso: string) =>
     timeZone: "America/Argentina/Buenos_Aires",
   });
 
+/** Select único de plan: «free» = prueba; cualquier otro = pagando ese plan. */
+function planChoice(form: FormData) {
+  const v = String(form.get("plan") ?? "free");
+  return v === "free" ? { plan: "free" as const, tier: null } : { plan: "pro" as const, tier: (PAID as readonly string[]).includes(v) ? v : "pro" };
+}
+
 async function create(form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
@@ -74,7 +80,7 @@ async function create(form: FormData) {
       p_name: txt(form, "name", 80),
       p_email: txt(form, "email", 200),
       p_password: String(form.get("password") ?? ""),
-      p_plan: form.get("plan") === "pro" ? "pro" : "free",
+      p_plan: planChoice(form).plan,
     },
   );
   if (error) {
@@ -93,6 +99,7 @@ async function create(form: FormData) {
       max_items: intOrNull(form, "max_items"),
       max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
       max_courses: intOrNull(form, "max_courses") ?? 3,
+      ...(planChoice(form).tier ? { tier: planChoice(form).tier } : {}),
     })
     .eq("slug", slug);
   // Logo blanco y banner de Mats + 4 servicios de ejemplo (respeta el máximo de servicios).
@@ -107,7 +114,7 @@ async function update(id: string, form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
   if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
-  const plan = form.get("plan") === "pro" ? "pro" : "free";
+  const { plan, tier } = planChoice(form);
   // Atajo: según el plan, prender todo, apagar todo, o lo que se tildó a mano.
   const preset = String(form.get("preset") ?? "");
   const features =
@@ -118,6 +125,7 @@ async function update(id: string, form: FormData) {
         );
   const patch: Partial<Business> = {
     plan,
+    ...(tier ? { tier } : {}),
     status: form.get("status") === "suspended" ? "suspended" : "active",
     features,
     max_items: intOrNull(form, "max_items"),
@@ -169,10 +177,22 @@ async function savePlans(form: FormData) {
   if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
   const plans = Object.fromEntries(PLANS.map((p) => [p.key, FEATURES.filter((f) => form.get(`${p.key}_${f.key}`) === "on").map((f) => f.key)]));
   const { error } = await supabase.rpc("platform_set_plans", { p: plans });
+  // Nombre, precio y texto de cada plan pago.
+  const meta = Object.fromEntries(
+    PAID.map((k, i) => [k, {
+      label: txt(form, `label_${k}`, 30) || planLabel(k),
+      price: Math.max(0, Math.round(Number(String(form.get(`price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
+      hint: txt(form, `hint_${k}`, 110),
+      order: i + 1,
+    }]),
+  );
+  if (!error) await supabase.rpc("platform_set_plan_meta", { p: meta });
   if (error) redirect(`/plataforma?s=planes&error=${encodeURIComponent(error.message.slice(0, 120))}`);
   // Opcional: las tiendas de ese plan vuelven a seguir el plan (se borran sus ajustes a mano).
   for (const p of PLANS) {
-    if (form.get(`apply_${p.key}`) === "on") await supabase.from("businesses").update({ features: {} }).eq("plan", p.key);
+    if (form.get(`apply_${p.key}`) !== "on") continue;
+    if (p.key === "free") await supabase.from("businesses").update({ features: {} }).eq("plan", "free");
+    else await supabase.from("businesses").update({ features: {} }).eq("plan", "pro").eq("tier", p.key);
   }
   refreshStore();
   revalidatePath("/", "layout");
@@ -237,6 +257,8 @@ async function Master({
     .order("created_at", { ascending: false });
   const { data: plansRaw } = await supabase.rpc("plan_defaults");
   const plans = (plansRaw ?? {}) as PlanMap;
+  const { data: metaRaw } = await supabase.rpc("plan_meta");
+  const meta = (metaRaw ?? {}) as PlanMeta;
   const list = ((data ?? []) as Business[]).map((b) => ({ ...b, plans }));
   const { data: owners } = await supabase.rpc("platform_owners");
   const ownerOf = (id: string) =>
@@ -304,7 +326,7 @@ async function Master({
         <section className="space-y-3">
           <h1 className="title-grad text-3xl">Planes</h1>
           <p className="muted text-sm">
-            Tildá qué trae cada plan. Una tienda nueva (o en prueba) recibe lo del plan <b>Prueba</b>; al pagar el abono pasa a <b>Pro</b>. Si a una tienda le cambiaste algo a mano en «Tiendas», eso se respeta, salvo que marques «Aplicar a todas».
+            Cada tienda en prueba usa lo del plan <b>Prueba</b>. Cuando paga, pasa al plan que eligió. Acá cambiás el nombre, el precio por mes, el texto y qué trae cada plan. Si a una tienda le cambiaste algo a mano en «Tiendas», eso se respeta, salvo que marques «Aplicar a todas».
           </p>
           {sp.ok_planes === "1" && <p className="card p-3 text-sm">✅ Planes guardados.</p>}
           <form action={savePlans} className="space-y-4">
@@ -313,8 +335,26 @@ async function Master({
               return (
                 <div key={p.key} className="card space-y-3 p-4">
                   <h2 className="text-lg font-semibold">
-                    {p.key === "free" ? "🎁 Plan Prueba (gratis)" : "👑 Plan Pro (con abono)"}
+                    {p.key === "free" ? "🎁 Prueba gratis" : `👑 ${planLabel(p.key, meta)}`}
                   </h2>
+                  {p.key === "free" ? (
+                    <p className="muted text-sm">Los días de prueba se cambian en Configuración → «Para cerrar ventas».</p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-[1fr_140px]">
+                      <label className="space-y-1 text-sm">
+                        <span className="muted">Nombre del plan</span>
+                        <input name={`label_${p.key}`} maxLength={30} defaultValue={planLabel(p.key, meta)} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        <span className="muted">Precio por mes ($)</span>
+                        <input name={`price_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.price ?? ""} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm sm:col-span-2">
+                        <span className="muted">Texto corto (lo ven en la página de ventas y en los mails)</span>
+                        <input name={`hint_${p.key}`} maxLength={110} defaultValue={meta[p.key]?.hint ?? ""} className={field} />
+                      </label>
+                    </div>
+                  )}
                   {FEATURE_GROUPS.map((g) => (
                     <fieldset key={g.key} className="grid gap-2 sm:grid-cols-2">
                       <legend className="eyebrow mb-2">{g.label}</legend>
@@ -333,7 +373,7 @@ async function Master({
                     <input type="checkbox" name={`apply_${p.key}`} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
                     <span>
                       <b className="block">Aplicar a todas las tiendas que ya están en este plan</b>
-                      <small className="muted">Borra lo que les cambiaste a mano y quedan igual que el plan ({list.filter((b) => b.plan === p.key).length} tiendas).</small>
+                      <small className="muted">Borra lo que les cambiaste a mano y quedan igual que el plan ({list.filter((b) => planKey(b) === p.key).length} tiendas).</small>
                     </span>
                   </label>
                 </div>
@@ -398,7 +438,7 @@ async function Master({
             <select name="plan" className={field} defaultValue="free">
               {PLANS.map((p) => (
                 <option key={p.key} value={p.key}>
-                  {p.label}
+                  {p.key === "free" ? "Prueba gratis" : planLabel(p.key, meta)}
                 </option>
               ))}
             </select>
@@ -496,12 +536,12 @@ async function Master({
                       <span className="muted">Plan</span>
                       <select
                         name="plan"
-                        defaultValue={b.plan}
+                        defaultValue={planKey(b)}
                         className={field}
                       >
                         {PLANS.map((p) => (
                           <option key={p.key} value={p.key}>
-                            {p.label}
+                            {p.key === "free" ? "Prueba gratis" : planLabel(p.key, meta)}
                           </option>
                         ))}
                       </select>

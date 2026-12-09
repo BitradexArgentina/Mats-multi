@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { Fragment } from "react";
 import { sectionPlan, type SectionKey } from "@/lib/store-layout";
 import { Suspense } from "react";
@@ -38,6 +39,8 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   const { slug } = await params;
   await connection(); // se arma en cada visita (usa la fecha), pero con los datos de la memoria
   const biz = await getBusiness(slug);
+  // Plan solo Academia: la tienda abre directo en la academia.
+  if (!hasFeature(biz, "turnero") && academiaOn(biz)) redirect(`/${slug}/academia`);
   const items = await listItems(biz.id);
   const c = biz.contact;
 

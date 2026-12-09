@@ -9,8 +9,8 @@ export default function Page() {
       <MatsBrand link className="w-28" />
       <div className="space-y-1">
         <p className="eyebrow">Prueba gratis</p>
-        <h1 className="title-grad text-[34px] leading-tight">Creá tu tienda de turnos</h1>
-        <p className="text-[14.5px] text-[var(--soft)]">Completá estos datos. Te activamos la prueba y te llega el acceso por WhatsApp.</p>
+        <h1 className="title-grad text-[34px] leading-tight">Creá tu cuenta gratis</h1>
+        <p className="text-[14.5px] text-[var(--soft)]">Completá estos datos y en un minuto te llega por mail tu usuario y tu clave. Sin esperar aprobación.</p>
       </div>
       <SignupForm />
     </main>

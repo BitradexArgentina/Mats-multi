@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { MatsBrand } from "@/components/mats-brand";
 import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
-import { matsOffer } from "@/lib/business";
+import { matsOffer, planDefaults, planMeta } from "@/lib/business";
+import { planList } from "@/lib/features";
 import { formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 
@@ -512,53 +513,80 @@ function Ctas({ o }: { o: Offer | null }) {
   );
 }
 
+const HIGHLIGHTS: [string, string][] = [
+  ["turnero", "Tienda con tu marca y turnero 24 h con seña"],
+  ["academia", "Academia online con campus, cuotas y certificado"],
+  ["mp_auto", "Mercado Pago automático: se confirma solo"],
+  ["clientes", "Ficha de clientas e historial"],
+  ["avisos", "Recordatorios por email"],
+  ["giftcards", "Gift cards, cupones y fidelidad"],
+  ["invitados", "Equipo con permisos"],
+  ["stats", "Estadísticas y caja del día"],
+  ["diseno", "Diseño libre: colores, fondo y secciones"],
+  ["soporte", "Soporte directo por WhatsApp"],
+];
+
 async function Price() {
-  const o = await matsOffer();
-  const founder = !!(o.price && o.founder && o.founder < o.price && o.left > 0);
-  const monthly = founder ? o.founder! : o.price;
+  const [o, meta, plans] = await Promise.all([matsOffer(), planMeta(), planDefaults()]);
+  const list = Object.entries(meta)
+    .filter(([, v]) => v?.label && Number(v.price) > 0)
+    .sort((a, b) => (a[1].order ?? 9) - (b[1].order ?? 9));
+  if (!list.length) return null;
   return (
-    <section className="mx-auto max-w-xl space-y-10">
-      <div className="space-y-4">
-        <Kicker>Precio</Kicker>
-        <H2>Un abono fijo. Cero comisiones.</H2>
+    <section className="mx-auto max-w-6xl space-y-10">
+      <div className="space-y-4 text-center">
+        <Kicker>Planes</Kicker>
+        <H2>Un plan para cada etapa. Cero comisiones.</H2>
+        <p className="mx-auto max-w-2xl text-[16px] text-[var(--soft)]">
+          Abono mensual fijo: lo que cobrás es 100% tuyo. Probá {o.trial} días gratis, sin tarjeta, y elegí el plan cuando quieras.
+        </p>
       </div>
-      <div className="relative rounded-[28px] bg-[linear-gradient(160deg,rgba(240,210,140,.7),rgba(212,170,85,.15)_40%,rgba(212,170,85,.5))] p-px shadow-[0_40px_80px_-40px_rgba(212,170,85,.35)]">
-        <div className="space-y-6 rounded-[27px] bg-[linear-gradient(180deg,#15120d,#0a0908)] p-8 text-center">
-          <div className="flex items-center justify-center gap-2">
-            <IconAward size={18} />
-            <b className="text-[13px] uppercase tracking-[.2em] text-[var(--pk)]">Plan Pro</b>
-          </div>
-          {founder && (
-            <span className="badge badge-gold inline-block !px-4 !py-1.5 !text-[11px]">Precio fundador · quedan {o.left} lugares</span>
-          )}
-          {monthly ? (
-            <div>
-              {founder && <s className="block text-[18px] text-[var(--soft)]">{formatPrice(o.price!, "ARS")}</s>}
-              <b className="price block text-[60px] leading-none">{formatPrice(monthly, "ARS")}</b>
-              <span className="mt-2 block text-[14px] text-[var(--soft)]">por mes{founder ? ", congelado para siempre" : ""}</span>
-              {o.months < 12 && <span className="mt-1 block text-[14px] text-[var(--pk)]">Pagando el año, {12 - o.months} meses gratis</span>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {list.map(([k, v]) => {
+          const top = k === "pro";
+          const on = planList(k, plans);
+          const pts = HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t);
+          const more = Math.max(0, on.length - pts.length);
+          return (
+            <div
+              key={k}
+              className={`relative flex flex-col rounded-[24px] p-px ${top ? "bg-[linear-gradient(160deg,rgba(240,210,140,.8),rgba(212,170,85,.15)_45%,rgba(212,170,85,.55))] shadow-[0_40px_80px_-40px_rgba(212,170,85,.4)]" : "bg-[var(--line)]"}`}
+            >
+              <div className="flex flex-1 flex-col gap-5 rounded-[23px] bg-[linear-gradient(180deg,#15120d,#0a0908)] p-6">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <b className="text-[13px] uppercase tracking-[.2em] text-[var(--pk)]">{v.label}</b>
+                    {top && <span className="badge badge-gold !px-3 !py-1 !text-[10px]">Más elegido</span>}
+                  </div>
+                  <p className="min-h-[44px] text-[14px] leading-snug text-[var(--soft)]">{v.hint}</p>
+                </div>
+                <div>
+                  <b className="price block text-[40px] leading-none">{formatPrice(Number(v.price), "ARS")}</b>
+                  <span className="mt-1 block text-[13px] text-[var(--soft)]">por mes</span>
+                </div>
+                <ul className="flex-1 space-y-2 text-[14px]">
+                  {pts.map((t) => (
+                    <li key={t} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 text-[var(--pk)]">
+                        <IconCheck size={15} />
+                      </span>
+                      {t}
+                    </li>
+                  ))}
+                  {more > 0 && <li className="pl-6 text-[13px] text-[var(--soft)]">y {more} funciones más</li>}
+                </ul>
+                <Link href="/empezar" className={`btn ${top ? "btn-primary" : "btn-outline"} !min-h-[52px] !rounded-2xl text-[15px]`}>
+                  Probar {o.trial} días gratis
+                </Link>
+              </div>
             </div>
-          ) : (
-            <p className="text-[16px] text-[var(--soft)]">Un abono mensual fijo, sin comisión por venta. Escribinos y te pasamos el precio.</p>
-          )}
-          <ul className="space-y-2.5 text-left text-[15px]">
-            {["Tienda con tu marca y link propio", "Turnero 24 h con seña", "Agenda por profesional", "Recordatorios y avisos", "Ficha de clientes, cupones y gift cards", "Soporte directo por WhatsApp"].map((t) => (
-              <li key={t} className="flex items-center gap-3">
-                <span className="text-[var(--pk)]">
-                  <IconCheck size={16} />
-                </span>
-                {t}
-              </li>
-            ))}
-          </ul>
-          <Link href="/empezar" className="btn btn-primary !min-h-[58px] !rounded-2xl text-[16px]">
-            Empezar mis {o.trial} días gratis <IconArrow size={18} />
-          </Link>
-          <p className="flex items-center justify-center gap-2 text-[12.5px] text-[var(--soft)]">
-            Sin tarjeta para empezar · Pausás cuando quieras
-          </p>
-        </div>
+          );
+        })}
       </div>
+      <p className="flex items-center justify-center gap-2 text-center text-[13px] text-[var(--soft)]">
+        <IconAward size={15} /> Sin tarjeta para empezar · Sin comisión por venta · Pausás cuando quieras
+        {o.months < 12 ? ` · Pagando el año, ${12 - o.months} meses gratis` : ""}
+      </p>
     </section>
   );
 }

@@ -10,8 +10,32 @@ const ERR: Record<string, string> = {
   LINK_USADO: "Ese link ya está en uso. Probá con otro (por ejemplo, sumale tu ciudad).",
   EMAIL_INVALIDO: "Revisá el email.",
   TELEFONO_INVALIDO: "Revisá el WhatsApp: con código de área, sin 0 ni 15.",
-  DEMASIADAS_SOLICITUDES: "Ya recibimos tu solicitud. Te escribimos por WhatsApp en breve.",
+  DEMASIADAS_SOLICITUDES: "Hay muchas altas en este momento. Probá de nuevo en unos minutos.",
+  TELEFONO_USADO: "Ese WhatsApp ya usó la prueba gratis. Si querés activar un plan, escribinos y te ayudamos.",
+  EMAIL_USADO: "Ese email ya tiene una cuenta en Multi Mats. Entrá con tu usuario o escribinos para activar un plan.",
+  DISPOSITIVO_USADO: "Desde este dispositivo ya se usó la prueba gratis. Si querés activar un plan, escribinos y te ayudamos.",
 };
+
+/** Identificador del dispositivo (una prueba gratis por dispositivo). */
+function deviceId() {
+  try {
+    let d = localStorage.getItem("mats-dev");
+    if (!d) {
+      d = crypto.randomUUID();
+      localStorage.setItem("mats-dev", d);
+    }
+    document.cookie = `mats-dev=${d}; path=/; max-age=63072000; samesite=lax`;
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+const KINDS = [
+  { k: "pro", t: "Tienda de turnos", d: "Reservas, señas y clientas" },
+  { k: "academia", t: "Academia online", d: "Cursos con campus y certificado" },
+  { k: "total", t: "Las dos", d: "Turnos y academia juntos" },
+] as const;
 
 const toSlug = (s: string) =>
   s
@@ -27,18 +51,24 @@ export function SignupForm() {
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "ok">("idle");
+  const [kind, setKind] = useState<string>("pro");
+  const [done, setDone] = useState<{ slug: string; days: number; email: string } | null>(null);
   const [err, setErr] = useState("");
   const link = touched ? slug : toSlug(name);
   const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-3 text-[15px] text-[var(--ink)]";
 
-  if (state === "ok")
+  if (state === "ok" && done)
     return (
       <div className="card space-y-3 p-5 text-center">
-        <p className="text-[40px]">🎉</p>
-        <h2 className="title-grad text-[28px]">¡Listo, recibimos tus datos!</h2>
-        <p className="text-[14.5px] text-[var(--soft)]">En breve te escribimos por WhatsApp con el acceso a tu panel. Mientras tanto, mirá cómo queda una tienda:</p>
-        <Link href="/demo" className="btn btn-primary">
-          Ver tienda demo
+        <h2 className="title-grad text-[28px]">Tu prueba ya está activa</h2>
+        <p className="text-[14.5px] text-[var(--soft)]">
+          Te mandamos tu usuario y tu clave a <b className="text-[var(--ink)]">{done.email}</b>. Tenés {done.days} días gratis. Si no lo ves en unos minutos, revisá spam o promociones.
+        </p>
+        <Link href={`/login?next=/${done.slug}/admin`} className="btn btn-primary">
+          Entrar a mi panel
+        </Link>
+        <Link href={`/${done.slug}`} className="btn btn-outline">
+          Ver mi tienda
         </Link>
       </div>
     );
@@ -51,13 +81,18 @@ export function SignupForm() {
         const f = new FormData(e.currentTarget);
         setErr("");
         setState("sending");
-        const { error } = await createClient().rpc("signup_request", {
+        const ref = new URLSearchParams(window.location.search).get("ref");
+        const email = String(f.get("email") ?? "").trim().toLowerCase();
+        const { data, error } = await createClient().rpc("signup_trial", {
           p_business: name,
           p_slug: link,
           p_owner: String(f.get("owner") ?? ""),
-          p_email: String(f.get("email") ?? ""),
+          p_email: email,
           p_phone: String(f.get("phone") ?? ""),
           p_city: String(f.get("city") ?? ""),
+          p_ref: ref && /^[a-z0-9-]{2,40}$/.test(ref) ? ref : null,
+          p_device: deviceId(),
+          p_tier: kind,
         });
         if (error) {
           const k = Object.keys(ERR).find((x) => error.message.includes(x));
@@ -65,12 +100,26 @@ export function SignupForm() {
           setState("idle");
           return;
         }
-        // Referido: si llegó con el link de otra tienda (?ref=...), queda anotado.
-        const ref = new URLSearchParams(window.location.search).get("ref");
-        if (ref && /^[a-z0-9-]{2,40}$/.test(ref)) await createClient().rpc("signup_ref", { p_slug: link, p_ref: ref });
+        setDone({ slug: data?.slug ?? link, days: data?.days ?? 15, email });
         setState("ok");
       }}
     >
+      <div className="space-y-1 text-sm">
+        <span className="muted">¿Qué querés armar?</span>
+        <div className="grid grid-cols-3 gap-2">
+          {KINDS.map((x) => (
+            <button
+              type="button"
+              key={x.k}
+              onClick={() => setKind(x.k)}
+              className={`rounded-xl border p-2.5 text-left ${kind === x.k ? "border-[var(--pk)] bg-[var(--s1)]" : "border-[var(--line)]"}`}
+            >
+              <b className="block text-[13.5px] leading-tight">{x.t}</b>
+              <small className="muted block text-[11.5px] leading-tight">{x.d}</small>
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="block space-y-1 text-sm">
         <span className="muted">Nombre del negocio</span>
         <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Estética Sofía" className={field} />
@@ -111,9 +160,9 @@ export function SignupForm() {
       </div>
       {err && <p className="card border-red-400/40 p-3 text-sm text-red-300">{err}</p>}
       <button disabled={state === "sending"} className="btn btn-primary !min-h-14 text-[16px]">
-        {state === "sending" ? "Enviando…" : "Quiero mi prueba gratis"}
+        {state === "sending" ? "Creando tu cuenta…" : "Crear mi cuenta gratis"}
       </button>
-      <p className="muted text-center text-xs">Sin tarjeta. Sin comisión por venta.</p>
+      <p className="muted text-center text-xs">Sin tarjeta. Sin comisión por venta. Te llega el acceso por mail al instante.</p>
     </form>
   );
 }

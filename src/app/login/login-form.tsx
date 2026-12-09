@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Ingreso con email y contraseña, o con link mágico por email (Supabase Auth, gratis). */
 export function LoginForm() {
@@ -27,10 +28,14 @@ export function LoginForm() {
     }
     if (mode === "reset") {
       // Olvidé mi contraseña: llega un link que abre /restablecer con la sesión iniciada.
-      const { error } = await auth.resetPasswordForEmail(email, {
-        redirectTo: `${location.origin}/auth/confirm?next=/restablecer`,
-      });
-      return setState(error ? "error" : "sent");
+      // Mail propio (mats-recuperar): el link abre /restablecer en cualquier navegador.
+      const slug = /^\/([a-z0-9-]+)\/admin/.exec(safeNext)?.[1] ?? "";
+      const r = await fetch(`${supabaseUrl}/functions/v1/mats-recuperar`, {
+        method: "POST",
+        headers: { "content-type": "application/json", apikey: supabaseKey },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), slug, aca: false }),
+      }).catch(() => null);
+      return setState(r?.ok ? "sent" : "error");
     }
     const { error } = await auth.signInWithOtp({
       email,

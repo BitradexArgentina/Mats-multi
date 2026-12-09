@@ -119,10 +119,12 @@ function cxCourse(s){var c=course(s.cid),ls=cxLs(c),dn=ls.filter(function(l){ret
     return'<details class="cxmod"'+((sel&&sel.mod===m)||mods.length<3?" open":"")+'><summary><span>'+esc(m||"Clases")+'</span><small>'+md+'/'+ml.length+'</small></summary>'+ml.map(function(l){var n=ls.indexOf(l)+1;return'<div class="cxli'+(sel&&sel.id===l.id?" on":"")+(cxDone(s,l)?" ok":"")+'" data-l="'+l.id+'"><span class="cxn">'+(cxDone(s,l)?"✓":n)+'</span><span style="flex:1">'+esc(l.t)+'</span><small class="cxm">'+(l.type==="yt"?"Video":l.type==="pdf"?"Material":"Imagen")+'</small></div>'}).join("")+'</details>'}).join("")+'</div></div>'}
  if(cxTab==="materiales"){var mt=ls.filter(function(l){return l.type!=="yt"});
   h+='<div class="card">'+(mt.length?mt.map(function(l){var u=l.type==="pdf"&&/^https?:\/\//.test(l.v)?l.v:"";return'<div class="cxrow"><span><b>'+esc(l.t)+'</b><br><small class="cxm">'+esc(l.mod||"")+'</small></span>'+(u?'<a class="btn s g" target="_blank" rel="noopener" href="'+esc(u)+'">Abrir</a>':'<button class="btn s o" data-l="'+l.id+'" data-go="1">Ver</button>')+'</div>'}).join(""):'<p class="m" style="margin:0">Este curso no tiene materiales para descargar. Todo está en las clases.</p>')+'</div>'}
- if(cxTab==="certificado"){var st1=pc===100,st2=!hasEx||passed;
-  h+='<div class="card"><div class="cxst'+(st1?" ok":"")+'"><span class="cxn">'+(st1?"✓":"1")+'</span><div><b>Completá todas las clases</b><div class="cxm">'+dn+' de '+ls.length+' vistas</div></div></div>'+
-   (hasEx?'<div class="cxst'+(passed?" ok":"")+'"><span class="cxn">'+(passed?"✓":"2")+'</span><div style="flex:1"><b>Aprobá el examen final</b><div class="cxm">Nota mínima: '+D.pay.passPct+'%'+(s.exam?' · Tu nota: '+s.exam.score+'%':"")+'</div>'+(st1&&!passed?'<button class="btn s g" style="margin-top:8px" data-ex="'+s.id+'">Rendir examen</button>':"")+'</div></div>':"")+
-   '<div class="cxst'+(st1&&st2?" ok":"")+'"><span class="cxn">'+(hasEx?"3":"2")+'</span><div style="flex:1"><b>Descargá tu certificado</b><div class="cxm">Con código para verificarlo online.</div>'+(st1&&st2?'<button class="btn s g" style="margin-top:8px" data-cert="'+s.id+'">Descargar certificado</button>':"")+'</div></div></div>'}
+ if(cxTab==="certificado"){var st1=pc===100,st2=!hasEx||passed,auto=!!c.certAuto,ok=certOk(s,c,pc,passed),n=1;
+  var row=function(on,t,sub,extra){var k=n++;return'<div class="cxst'+(on?" ok":"")+'"><span class="cxn">'+(on?"✓":k)+'</span><div style="flex:1"><b>'+t+'</b><div class="cxm">'+sub+'</div>'+(extra||"")+'</div></div>'};
+  h+='<div class="card">'+row(st1,"Completá todas las clases",dn+" de "+ls.length+" vistas")+
+   (hasEx?row(passed,"Aprobá el examen final","Nota mínima: "+D.pay.passPct+"%"+(s.exam?" · Tu nota: "+s.exam.score+"%":""),st1&&!passed?'<button class="btn s g" style="margin-top:8px" data-ex="'+s.id+'">Rendir examen</button>':""):"")+
+   (auto?"":row(!!s.certOk,"La academia aprueba tu certificado",s.certOk?"Aprobado el "+fdate(s.certAt||Date.now()):st1&&st2?"Ya terminaste. "+esc(MATS.name)+" lo revisa y te avisa.":"Cuando termines, lo revisa "+esc(MATS.name)+"."))+
+   row(ok,"Descargá tu certificado","En PDF, con tu nombre y un código para verificarlo.",ok?'<button class="btn g" style="margin-top:10px" data-certpdf="'+s.id+'">Descargar certificado (PDF)</button>':"")+'</div>'}
  if(cxTab==="pagos"){var R=function(k,v){return'<div class="cxrow"><span class="cxm">'+k+'</span><b>'+v+'</b></div>'};
   h+='<div class="card">'+R("Pedido",esc(s.ord||"-"))+R("Total del curso",money(s.total||0))+R("Pagado",money(Math.min(s.paid||0,s.total||0)))+(s.cuotas>1?R("Cuotas",(s.paidN||0)+" de "+s.cuotas+" pagas"):"")+(owe>0?R(s.st==="senia"?"Saldo pendiente":"Te falta pagar",money(owe)):"")+(s.exp&&left<9999?R("Acceso hasta",fdate(s.exp)):"")+
    (owe>0?'<button class="btn w g" style="margin-top:12px" onclick="nav(\'#/saldo/'+s.id+'\')">'+(s.st==="senia"?"Pagar saldo":"Pagar cuota")+'</button>':'<p class="m" style="font-size:13px;margin:12px 0 0">Estás al día. Los comprobantes te llegan por mail con cada pago.</p>')+'</div>'}
@@ -270,3 +272,101 @@ function logoutAll(){logoutAll_o();D.lessons=(D.lessons||[]).map(lessonPub);D.co
 function cxComu(c){if(MATS.allow.comu===false||!c)return"";var u=(D.comu||{})[c.id]||"";return/^https?:\/\//.test(u)?u:""}
 function cxComuLbl(u){return/wa\.me|whatsapp/i.test(u)?"Sumarme al grupo de WhatsApp":/t\.me|telegram/i.test(u)?"Sumarme al grupo de Telegram":/discord/i.test(u)?"Sumarme al Discord":"Sumarme a la comunidad"}
 document.addEventListener("change",function(e){if(e.target&&e.target.id==="cmu"&&editId){var v=e.target.value.trim();if(v&&!/^https?:\/\//.test(v)){toast("Pegá el link completo (empieza con https://)");return}D.comu=D.comu||{};if(v){D.comu[editId]=v;D.perm=D.perm||{};D.perm.comu=true}else delete D.comu[editId];save();toast("Guardado")}});
+/* ===== Recuperar clave: mail propio con link a /restablecer + código de 6 dígitos (como Luciana) ===== */
+function forgotModal(pre){var o=modal('<div id="fg1"><h2>Recuperar tu clave</h2><p class="m">Escribí el correo con el que te inscribiste. Te mandamos un mail con un botón para crear tu clave nueva.</p><label class="l">Correo</label><input id="re" type="email" autocomplete="email" value="'+esc(pre&&pre.indexOf("@alumnos.")<0?pre:"")+'"><button class="btn w sb" style="margin-top:12px" id="rs">Enviarme el mail</button></div><div id="fg2" style="display:none"><h2>Revisá tu correo</h2><p class="m">Te mandamos un mail a <b id="fgm"></b>. Tocá «Crear mi clave nueva» y seguí los pasos. Si no lo ves en unos minutos, mirá en spam o promociones.</p><details style="margin-top:10px;background:none;border:0"><summary style="font-size:13px;font-weight:600;padding:6px 0;color:var(--g)">Prefiero escribir el código del mail</summary><label class="l">Código de 6 dígitos</label><input id="rc" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><label class="l">Clave nueva (mínimo 8)</label><input id="rp" type="password" autocomplete="new-password"><button class="btn w sb" style="margin-top:12px" id="rv">Guardar clave nueva</button></details></div><button class="btn w o" style="margin-top:8px" id="rx">Cerrar</button>');
+ $("#rx",o).onclick=function(){o.remove()};var em="";
+ $("#rs",o).onclick=async function(){em=$("#re",o).value.trim().toLowerCase();if(!em||em.indexOf("@")<0){toast("Escribí tu correo");return}
+  if(/@(alumnos\.multimats\.app|campus\.mats\.invalid)$/.test(em)){toast("Ese usuario lo creó la academia. Pedile una clave nueva por WhatsApp.");if(MATS.wa)window.open("https://wa.me/"+MATS.wa+"?text="+encodeURIComponent("Hola! No recuerdo mi clave del campus. Mi usuario es "+em.split("@")[0]),"_blank");return}
+  var b=$("#rs",o);b.disabled=true;b.textContent="Enviando…";
+  try{var r=await fetch(MATS.sb.url+"/functions/v1/mats-recuperar",{method:"POST",headers:{"content-type":"application/json",apikey:MATS.sb.key},body:JSON.stringify({email:em,slug:MATS.slug})});if(!r.ok&&r.status!==200){var j=await r.json().catch(function(){return{}});if(j.error==="email"){b.disabled=false;b.textContent="Enviarme el mail";toast("Revisá el correo");return}}}catch(x){b.disabled=false;b.textContent="Enviarme el mail";toast("No pudimos enviar el mail. Probá en unos minutos.");return}
+  $("#fgm",o).textContent=em;$("#fg1",o).style.display="none";$("#fg2",o).style.display="block";toast("Mail enviado")};
+ $("#rv",o).onclick=async function(){var c=$("#rc",o).value.replace(/\s/g,""),p=$("#rp",o).value;if(c.length<6){toast("Escribí el código del mail");return}if(p.length<8){toast("La clave debe tener 8 caracteres o más");return}
+  var v=await CL.sb.auth.verifyOtp({email:em,token:c,type:"recovery"});if(v.error){toast("El código no es válido o venció");return}
+  var u=await CL.sb.auth.updateUser({password:p,data:{must_change:false}});await CL.sb.auth.signOut();CL.ses=null;if(u.error){toast("No se pudo cambiar: "+u.error.message);return}o.remove();toast("Clave actualizada. Ya podés ingresar.");ingresar();var iu=$("#iu");if(iu)iu.value=em}}
+/* ===== Certificado profesional: lo aprueba la academia (o automático por curso), PDF en un clic, diseño propio opcional ===== */
+var CW=1754,CH=1240;
+function certOk(s,c,pc,passed){if(!s||!c)return false;var hasEx=P("examen")&&lines(c.exam).length>0;if(c.certAuto)return pc===100&&(!hasEx||passed);return!!s.certOk}
+function acaIni(){return String(MATS.name||"AC").split(/\s+/).filter(Boolean).slice(0,3).map(function(w){return w.charAt(0)}).join("").toUpperCase().replace(/[^A-Z0-9]/g,"")||"AC"}
+function certCode(s){return s.certCode||(s.exam&&s.exam.code)||(acaIni()+"-CERT-"+String(s.ord||s.id||"").replace(/\D/g,"").slice(-5))}
+function certImgLoad(src,cb){if(!src){cb(null);return}var i=new Image();i.crossOrigin="anonymous";i.onload=function(){cb(i)};i.onerror=function(){cb(null)};i.src=src}
+function certFit(x,t,max,size,font){var fs=size;x.font=font.replace("$",fs);while(x.measureText(t).width>max&&fs>18){fs-=2;x.font=font.replace("$",fs)}return fs}
+function certDraw(s,cb,sample){var c=course(s.cid)||{t:"Nombre del curso"},ls=c.id?cxLs(c)||[]:[],mods=modsOf(c.id||"").length,tpl=D.site&&D.site.certImg;
+ var cv=document.createElement("canvas");cv.width=CW;cv.height=CH;var x=cv.getContext("2d"),gold=MATS.c||"#b8913f",ink="#1d1a15",mid=CW/2;
+ var det=[ls.length?ls.length+" clases":"",mods>1?mods+" módulos":"","Modalidad "+(c.tipo==="presencial"?"presencial":"online"),s.exam&&s.exam.score?"Calificación final: "+s.exam.score+"%":""].filter(Boolean).join("   ·   ");
+ var date=new Date(s.certAt||Date.now()).toLocaleDateString("es-AR",{day:"numeric",month:"long",year:"numeric"}),code=certCode(s),site=location.host+"/"+MATS.slug+"/academia";
+ function body(y0,compact){x.textAlign="center";
+  x.fillStyle="#6b6457";x.font="italic 34px Georgia,serif";x.fillText("Se certifica que",mid,y0);
+  x.fillStyle=ink;certFit(x,s.name,1300,compact?78:88,"700 $px Georgia,serif");x.fillText(s.name,mid,y0+105);
+  x.strokeStyle=gold;x.lineWidth=2;x.beginPath();x.moveTo(mid-460,y0+135);x.lineTo(mid+460,y0+135);x.stroke();
+  x.fillStyle="#4a443a";x.font="400 30px Poppins,sans-serif";x.fillText("completó y aprobó el curso",mid,y0+200);
+  x.fillStyle=ink;certFit(x,c.t,1380,50,"700 $px Poppins,sans-serif");x.fillText(c.t,mid,y0+272);
+  x.fillStyle="#6b6457";x.font="400 25px Poppins,sans-serif";x.fillText(det,mid,y0+330)}
+ function foot(){x.textAlign="center";x.fillStyle="#8a8273";x.font="400 20px Poppins,sans-serif";x.fillText("Código de verificación: "+code+"   ·   Verificalo en "+site,mid,CH-78)}
+ certImgLoad(tpl?im(tpl):"",function(T){
+  if(T){x.drawImage(T,0,0,CW,CH);body(520,true);
+   x.textAlign="center";x.fillStyle="#4a443a";x.font="400 24px Poppins,sans-serif";x.fillText("Emitido el "+date,mid,915);foot();done();return}
+  x.fillStyle="#fbf8f1";x.fillRect(0,0,CW,CH);
+  x.strokeStyle=gold;x.lineWidth=14;x.strokeRect(40,40,CW-80,CH-80);x.lineWidth=2;x.strokeRect(68,68,CW-136,CH-136);
+  [[68,68],[CW-68,68],[68,CH-68],[CW-68,CH-68]].forEach(function(p){x.fillStyle=gold;x.beginPath();x.arc(p[0],p[1],9,0,7);x.fill()});
+  x.fillStyle="#14110d";x.fillRect(68,68,CW-136,190);
+  certImgLoad(LOGO,function(L){
+   if(L){var h=130,w=Math.min(L.width*h/L.height,560);h=w*L.height/L.width;x.drawImage(L,mid-w/2,163-h/2,w,h)}else{x.fillStyle="#fff";x.textAlign="center";x.font="700 48px Georgia,serif";x.fillText(MATS.name,mid,180)}
+   x.textAlign="center";x.fillStyle=ink;x.font="700 96px Georgia,serif";try{x.letterSpacing="14px"}catch(e){}x.fillText("CERTIFICADO",mid,390);
+   x.fillStyle=gold;x.font="700 26px Poppins,sans-serif";try{x.letterSpacing="10px"}catch(e){}x.fillText("DE FINALIZACIÓN",mid,440);try{x.letterSpacing="0px"}catch(e){}
+   body(530,false);
+   var by=1035;x.strokeStyle="#cfc4ae";x.lineWidth=2;
+   x.beginPath();x.moveTo(190,by);x.lineTo(610,by);x.moveTo(CW-610,by);x.lineTo(CW-190,by);x.stroke();
+   x.fillStyle=ink;x.font="400 28px Poppins,sans-serif";x.fillText(date,400,by-18);
+   certFit(x,MATS.name,400,40,"italic $px Georgia,serif");x.fillText(MATS.name,CW-400,by-18);
+   x.fillStyle="#8a8273";x.font="400 21px Poppins,sans-serif";x.fillText("Fecha de emisión",400,by+36);x.fillText("Academia "+MATS.name,CW-400,by+36);
+   x.fillStyle=gold;x.beginPath();x.arc(mid,by-10,92,0,7);x.fill();x.strokeStyle="#fbf8f1";x.lineWidth=3;x.beginPath();x.arc(mid,by-10,78,0,7);x.stroke();
+   x.fillStyle="#fff";certFit(x,acaIni(),120,54,"700 $px Georgia,serif");x.fillText(acaIni(),mid,by+2);x.font="700 13px Poppins,sans-serif";try{x.letterSpacing="3px"}catch(e){}x.fillText("CERTIFICADO",mid,by+30);try{x.letterSpacing="0px"}catch(e){}
+   foot();done()})});
+ function done(){var u="";try{u=cv.toDataURL("image/jpeg",.93)}catch(e){u=""}cb(u,cv)}}
+/* PDF A4 horizontal con la imagen del certificado (sin librerías) */
+function pdfFromJpeg(du){var b64=du.split(",")[1],bin=atob(b64),img=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
+ var enc=function(t){var a=new Uint8Array(t.length);for(var i=0;i<t.length;i++)a[i]=t.charCodeAt(i)&255;return a};
+ var parts=[],off=[],len=0,add=function(u){parts.push(u);len+=u.length};
+ add(enc("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"));
+ var cont="q 842 0 0 595.3 0 0 cm /Im0 Do Q";
+ var objs=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>","<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595.3]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>",null,"<</Length "+cont.length+">>\nstream\n"+cont+"\nendstream"];
+ for(var k=0;k<objs.length;k++){off.push(len);if(objs[k]===null){add(enc("4 0 obj\n<</Type/XObject/Subtype/Image/Width "+CW+"/Height "+CH+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+img.length+">>\nstream\n"));add(img);add(enc("\nendstream\nendobj\n"))}else add(enc((k+1)+" 0 obj\n"+objs[k]+"\nendobj\n"))}
+ var xr=len,t="xref\n0 6\n0000000000 65535 f \n"+off.map(function(o){return("0000000000"+o).slice(-10)+" 00000 n \n"}).join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+xr+"\n%%EOF";add(enc(t));
+ return new Blob(parts,{type:"application/pdf"})}
+function certDownload(s){toast("Preparando tu certificado…");certDraw(s,function(u){if(!u){toast("No se pudo generar. Probá de nuevo.");return}
+ var a=document.createElement("a");a.href=URL.createObjectURL(pdfFromJpeg(u));a.download="Certificado - "+String(s.name).replace(/[\\/:*?"<>|]/g,"")+".pdf";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)})}
+function cert(s){certDownload(s)}
+function certPreview(s){certDraw(s,function(u){var o=modal('<div class="row"><h2 style="margin:0">Así se ve el certificado</h2><button class="btn s o" id="x">Cerrar</button></div>'+(u?'<img class="cmp" style="margin-top:10px;background:#fff" src="'+u+'" alt="">':'<p class="m">No se pudo mostrar la vista previa.</p>')+'<p class="m" style="font-size:12px;margin:8px 0 0">Ejemplo con datos de muestra. Cada alumno lo descarga en PDF con su nombre, el curso y su código.</p>');$("#x",o).onclick=function(){o.remove()}})}
+function certSample(){var c=D.courses.filter(function(c){return c.tipo!=="pack"})[0]||{id:"",t:"Nombre de tu curso"};return{id:"demo",name:"Nombre y Apellido",cid:c.id,ord:"AC-00123",certAt:Date.now(),exam:{score:95}}}
+/* guía de medidas para quien sube su propio diseño */
+function certGuide(){var cv=document.createElement("canvas");cv.width=CW;cv.height=CH;var x=cv.getContext("2d");x.fillStyle="#f6f1e6";x.fillRect(0,0,CW,CH);
+ x.strokeStyle="#b8913f";x.setLineDash([18,12]);x.lineWidth=4;x.strokeRect(60,60,CW-120,CH-120);x.fillStyle="rgba(16,185,129,.12)";x.fillRect(150,440,CW-300,520);x.strokeStyle="#10b981";x.strokeRect(150,440,CW-300,520);x.setLineDash([]);
+ x.textAlign="center";x.fillStyle="#1d1a15";x.font="700 44px Poppins,sans-serif";x.fillText("Tu logo, título y adornos (zona superior: 0 a 430 px)",CW/2,250);
+ x.fillStyle="#047857";x.font="700 40px Poppins,sans-serif";x.fillText("ZONA LIBRE: acá el sistema escribe el nombre,",CW/2,640);x.fillText("el curso, los detalles y la fecha",CW/2,700);x.font="400 28px Poppins,sans-serif";x.fillText("Fondo claro y liso, sin textos (440 a 960 px de alto)",CW/2,770);
+ x.fillStyle="#1d1a15";x.font="700 34px Poppins,sans-serif";x.fillText("Firma y sello (zona inferior, sin tapar el código de abajo)",CW/2,1040);
+ x.fillStyle="#6b6457";x.font="400 26px Poppins,sans-serif";x.fillText("Medida: 1754 × 1240 px (A4 horizontal) · JPG o PNG · margen de 60 px",CW/2,1150);
+ var a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download="guia-certificado-1754x1240.png";document.body.appendChild(a);a.click();a.remove()}
+function certUpload(f){if(!f)return;if(!/^image\//.test(f.type)){toast("Subí una imagen JPG o PNG");return}var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){
+  if(i.width<i.height){toast("El diseño tiene que ser horizontal (1754 × 1240 px)");return}
+  var cv=document.createElement("canvas");cv.width=CW;cv.height=CH;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,CW,CH);var sc=Math.max(CW/i.width,CH/i.height),w=i.width*sc,h=i.height*sc;x.drawImage(i,(CW-w)/2,(CH-h)/2,w,h);
+  cv.toBlob(function(bl){if(!(CL&&CL.sb&&CL.owner)){toast("Entrá como dueño para subirlo");return}var path=BIZ+"/academia/certificado-"+Date.now()+".jpg";toast("Subiendo diseño…");
+   CL.sb.storage.from("media").upload(path,bl,{contentType:"image/jpeg",cacheControl:"31536000"}).then(function(up){if(up.error){toast("No se pudo subir");return}D.site.certImg=CL.sb.storage.from("media").getPublicUrl(path).data.publicUrl;save();toast("Listo: tu diseño ya se usa en los certificados");panel()})},"image/jpeg",.92)};i.src=r.result};r.readAsDataURL(f)}
+function certCard(){var own=!!(D.site&&D.site.certImg);
+ return'<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:4px">Certificado de tu academia</h3><p class="m" style="font-size:13px;margin:0 0 10px">'+(own?"Estás usando <b>tu propio diseño</b>. El sistema le escribe a cada alumno su nombre, el curso, los detalles, la fecha y el código.":"Usás el certificado profesional del sistema, con tu logo y el nombre de tu academia. Cada alumno lo descarga en PDF con un clic, cuando vos lo aprobás.")+'</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s g" id="crtv">Ver cómo queda</button>'+(own?'<button class="btn s o" id="crtx">Volver al del sistema</button>':'<label class="btn s o" style="cursor:pointer">Subir mi propio diseño<input type="file" id="crtu" accept="image/png,image/jpeg" style="display:none"></label>')+'</div>'+
+  '<details style="margin-top:10px;background:none;border:0"><summary style="font-size:13px;font-weight:600;padding:6px 0;color:var(--g)">Cómo tiene que ser tu diseño</summary><ul class="m" style="font-size:13px;margin:8px 0 0;padding-left:18px;line-height:1.6"><li>Imagen horizontal de <b>1754 × 1240 px</b> (A4 apaisado), en JPG o PNG.</li><li>Arriba (hasta 430 px): tu logo, el título «Certificado» y los adornos que quieras.</li><li>Centro (de 440 a 960 px): <b>fondo claro y liso, sin textos</b>. Ahí el sistema escribe nombre y apellido, curso, detalles y fecha en letra oscura.</li><li>Abajo: firma y sello, dejando libres los últimos 120 px para el código de verificación.</li><li>Margen de 60 px en todo el borde para que nada se corte al imprimir.</li></ul><button class="btn s o" style="margin-top:8px" id="crtg">Descargar guía de medidas</button></details></div>'}
+var _pCursosCert=pCursos;
+pCursos=function(){var h=_pCursosCert();if(editId){var c=course(editId);if(c&&!c.src)h=h.replace('<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-c="accs"','<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-c="certAuto" style="width:auto;margin-top:3px"'+(c.certAuto?" checked":"")+'><span>Entregar el certificado solo al terminar<br><small class="cxm">Apagado: lo aprobás vos desde Alumnas.</small></span></label><label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-c="accs"');return h}return certCard()+h};
+function certList(){var L=D.students.filter(function(s){var c=course(s.cid);return s.st==="pagado"&&c&&c.tipo!=="pack"&&!c.certAuto});if(!L.length)return"";
+ return'<details class="card" style="margin-bottom:12px"'+(L.some(function(s){return!s.certOk})?" open":"")+'><summary style="font-weight:700;cursor:pointer">Certificados para aprobar ('+L.filter(function(s){return!s.certOk}).length+')</summary><p class="m" style="font-size:12.5px;margin:6px 0 8px">Al aprobarlo, el alumno lo descarga en PDF desde su campus.</p>'+
+  L.map(function(s){var c=course(s.cid);return'<div class="cxrow"><span style="min-width:0"><b>'+esc(s.name)+'</b><br><small class="cxm">'+esc(c.t)+(s.exam&&s.exam.score?" · Examen "+s.exam.score+"%":"")+'</small></span>'+(s.certOk?'<span style="display:flex;gap:6px;flex:none"><button class="btn s o" data-crtp="'+s.id+'">Ver</button><button class="btn s o" data-crtn="'+s.id+'">Quitar</button></span>':'<button class="btn s ok" style="flex:none" data-crty="'+s.id+'">Aprobar</button>')+'</div>'}).join("")+'</details>'}
+var _pAlumnosCert=pAlumnos;pAlumnos=function(){return certList()+_pAlumnosCert()};
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("[data-certpdf],[data-crty],[data-crtn],[data-crtp],#crtv,#crtx,#crtg"):null;if(!t)return;
+ var by=function(a){var id=t.getAttribute(a);return D.students.filter(function(x){return x.id===id})[0]};
+ if(t.hasAttribute("data-certpdf")){var s=by("data-certpdf"),c=s&&course(s.cid),ls=c?cxLs(c):[],dn=ls.filter(function(l){return cxDone(s,l)}).length,pc=ls.length?Math.round(dn*100/ls.length):0;if(!certOk(s,c,pc,s&&s.exam&&s.exam.score>=D.pay.passPct)){toast("Tu certificado todavía no está aprobado");return}certDownload(s);return}
+ if(t.id==="crtv"){certPreview(certSample());return}if(t.id==="crtg"){certGuide();return}
+ if(t.id==="crtx"){if(!confirm("¿Volver al certificado del sistema?"))return;delete D.site.certImg;save();panel();return}
+ if(t.hasAttribute("data-crtp")){certPreview(by("data-crtp"));return}
+ if(t.hasAttribute("data-crty")){var s1=by("data-crty");if(!s1)return;s1.certOk=true;s1.certAt=Date.now();s1.certCode=certCode(s1);D.certs=(D.certs||[]).filter(function(x){return x.code!==s1.certCode});D.certs.push({code:s1.certCode,name:s1.name,cid:s1.cid,at:s1.certAt,score:(s1.exam&&s1.exam.score)||100});save();toast("Certificado aprobado");panel();return}
+ if(t.hasAttribute("data-crtn")){var s2=by("data-crtn");if(!s2||!confirm("¿Quitar el certificado de "+s2.name+"?"))return;s2.certOk=false;D.certs=(D.certs||[]).filter(function(x){return x.code!==s2.certCode});save();toast("Certificado quitado");panel()}},true);
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="crtu")certUpload(e.target.files[0])});

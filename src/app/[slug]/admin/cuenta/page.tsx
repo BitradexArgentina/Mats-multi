@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 import { PlanOffer } from "@/components/plan-offer";
 import { matsOffer } from "@/lib/business";
-import { daysLeft, PLANS } from "@/lib/features";
+import { daysLeft, isLive, planKey, planLabel, type PlanMeta } from "@/lib/features";
 import { Save } from "@/components/form";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
@@ -39,6 +39,8 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
   const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
   const chip = "rounded-full border px-3 py-1 text-[12.5px] font-semibold";
   const offer = await matsOffer();
+  const { data: metaRaw } = await supabase.rpc("plan_meta");
+  const meta = (metaRaw ?? {}) as PlanMeta;
   const left = daysLeft(biz);
 
   return (
@@ -46,7 +48,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
       <section className="card space-y-2 p-4">
         <h2 className="eyebrow">⭐ Tu plan</h2>
         <p className="text-sm">
-          Plan <b>{PLANS.find((p) => p.key === biz.plan)?.label ?? biz.plan}</b>
+          Plan <b>{biz.plan === "free" ? `Prueba gratis (${planLabel(planKey({ plan: "pro", tier: biz.tier }), meta)} elegido)` : planLabel(planKey(biz), meta)}</b>
           {left != null ? (
             <>
               {" "}· vence en <b className="brand">{Math.max(0, left)} {left === 1 ? "día" : "días"}</b>
@@ -55,7 +57,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
             " · sin vencimiento"
           )}
         </p>
-        <PlanOffer slug={slug} name={biz.name} businessId={biz.id} supabase={supabase} mp={offer.mp} />
+        <PlanOffer slug={slug} name={biz.name} businessId={biz.id} supabase={supabase} mp={offer.mp} pick canPick={biz.plan === "free" || !isLive(biz)} />
       </section>
       {team && (
         <section className="space-y-2">

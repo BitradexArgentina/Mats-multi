@@ -28,7 +28,10 @@ Deno.serve(async (req: Request) => {
   const { data: sec } = await sb.from("platform_secrets").select("brevo_key, brevo_sender").eq("id", 1).maybeSingle();
   const key = Deno.env.get("BREVO_KEY") || sec?.brevo_key;
   const sender = Deno.env.get("BREVO_SENDER") || sec?.brevo_sender;
-  if (!key || !sender) return Response.json({ ok: true, skip: "sin_brevo" });
+  if (!key || !sender) {
+    await sb.rpc("aca_mail_fail", { p_ids: list.map((r) => r.id), p_pass: list.map((r) => r.pass).find(Boolean) ?? null });
+    return Response.json({ ok: false, skip: "sin_brevo" });
+  }
 
   const { data: st } = await sb.from("academia_students").select("id, business_id, name, email, course_id, status, user_id, data, created_at").eq("id", sid).maybeSingle();
   if (!st?.email || String(st.email).toLowerCase().endsWith("@alumnos.multimats.app")) return Response.json({ ok: true, skip: "sin_email" });
@@ -149,6 +152,10 @@ ${wa ? `¿Tenés alguna duda? Escribinos por <a href="https://wa.me/${wa}" style
       htmlContent: html,
     }),
   }).catch(() => null);
-  if (!res?.ok) console.log("brevo_fail", sid, res?.status, await res?.text().catch(() => ""));
+  if (!res?.ok) {
+    console.log("brevo_fail", sid, res?.status, await res?.text().catch(() => ""));
+    // Vuelve a la cola con su clave: el cron mats-aca-mail-retry lo reintenta en 5 minutos.
+    await sb.rpc("aca_mail_fail", { p_ids: list.map((r) => r.id), p_pass: pass || null });
+  }
   return Response.json({ ok: !!res?.ok, sent: list.length });
 });
