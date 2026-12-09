@@ -21,6 +21,9 @@ export type Brand = {
   palette?: string;
   panelPalette?: string;
   bg?: string;
+  /** Foto o textura de fondo (se oscurece con bgDim % para que se lea). */
+  bgImg?: string;
+  bgDim?: number;
   font?: string;
   welcome?: string;
   headline?: string;

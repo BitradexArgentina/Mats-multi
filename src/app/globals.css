@@ -225,3 +225,8 @@ select option { background: var(--s1); color: var(--ink); }
 .gc-opt .rd { width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--line); flex-shrink: 0; }
 .gc-opt.on .rd { border-color: var(--pk); background: radial-gradient(circle, var(--pk) 45%, transparent 50%); }
 @media print { body.gc-printing * { visibility: hidden; } body.gc-printing .gc-print, body.gc-printing .gc-print * { visibility: visible; } body.gc-printing .gc-print { position: fixed; left: 0; top: 0; width: 15.5cm; } }
+
+/* Foto o textura de fondo elegida por la tienda (oscurecida para que siempre se lea) */
+.store-bgimg { position: fixed; inset: 0; z-index: -2; pointer-events: none; background-size: cover; background-position: center; }
+.store-bgimg::after { content: ""; position: absolute; inset: 0; background: var(--bg-base, #080808); opacity: var(--dim, .72); }
+.store.light .store-bgimg::after { background: #f6f3ee; }

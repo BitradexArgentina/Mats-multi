@@ -22,6 +22,13 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
   return (
     <CartProvider slug={biz.slug} tz={biz.tz}>
       <div style={brandStyle(biz)} className={`store flex min-h-full flex-1 flex-col ${light ? "light" : ""}`}>
+        {biz.brand.bgImg && (
+          <div
+            aria-hidden
+            className="store-bgimg"
+            style={{ backgroundImage: `url("${biz.brand.bgImg.replace(/"/g, "")}")`, ["--dim" as string]: String(Math.min(95, Math.max(30, biz.brand.bgDim ?? 72)) / 100) }}
+          />
+        )}
         <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} cats={cats} contact={biz.contact} />
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16">{children}</main>
         <MatsFooter slug={biz.slug} name={biz.name} phone={phone} />

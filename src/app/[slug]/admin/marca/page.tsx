@@ -8,7 +8,7 @@ import { ImageUpload } from "@/components/image-upload";
 import { LimitedField } from "@/components/limited-field";
 import { hasFeature } from "@/lib/features";
 import { HEADLINE_MAX, TEXTS, WELCOME_MAX, ctxOf } from "@/lib/texts";
-import { requireMember, txt, url } from "@/lib/admin";
+import { num, requireMember, txt, url } from "@/lib/admin";
 import { brandColor } from "@/lib/business";
 import { BACKGROUNDS, FONTS, PALETTES, isHex } from "@/lib/themes";
 
@@ -40,6 +40,8 @@ async function save(slug: string, form: FormData) {
         ...biz.brand,
         logo: url(form, "logo"),
         cover: url(form, "cover"),
+        bgImg: url(form, "bgImg"),
+        bgDim: Math.round(num(form, "bgDim", 30, 95, 72)),
         palette: pickKey(PALETTES, form.get("palette")) || hexOf(form.get("palette")) || biz.brand.palette,
         panelPalette: pickKey(PALETTES, form.get("panelPalette")) || hexOf(form.get("panelPalette")),
         bg: pickKey(BACKGROUNDS, form.get("bg")) || hexOf(form.get("bg")) || "negro",
@@ -130,6 +132,15 @@ async function Marca({
                 max={2200}
                 wide
               />
+              <ImageUpload
+                label="Foto o textura de fondo de la tienda (opcional)"
+                name="bgImg"
+                businessId={biz.id}
+                folder="marca"
+                defaultValue={b.bgImg}
+                max={1800}
+                wide
+              />
             </>
           ) : (
             <>
@@ -143,8 +154,23 @@ async function Marca({
                 name="cover"
                 defaultValue={b.cover}
               />
+              <Field
+                label="Foto o textura de fondo (URL https, opcional)"
+                name="bgImg"
+                defaultValue={b.bgImg}
+              />
             </>
           )}
+          <label className="block space-y-1 text-sm">
+            <span className="muted">Si usás foto de fondo: cuánto se oscurece (para que se lea todo)</span>
+            <select name="bgDim" defaultValue={String(b.bgDim ?? 72)} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]">
+              {[50, 60, 72, 80, 90].map((x) => (
+                <option key={x} value={x}>
+                  {x}%{x === 72 ? " (recomendado)" : x <= 60 ? " (se ve más la foto)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
           <ThemePicker
             name={biz.name}
             legacy={brandColor(b.primary)}
