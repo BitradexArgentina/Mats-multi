@@ -1,6 +1,5 @@
 // Orden y visibilidad de las secciones de la tienda (la portada siempre va arriba).
 export const STORE_SECTIONS = [
-  { key: "perks", label: "Recuadro de 4 beneficios" },
   { key: "servicios", label: "Lista de servicios" },
   { key: "trabajos", label: "Carrusel de trabajos" },
   { key: "giftcards", label: "Gift cards" },

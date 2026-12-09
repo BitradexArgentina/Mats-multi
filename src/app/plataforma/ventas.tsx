@@ -67,7 +67,7 @@ export async function Solicitudes({ supabase }: { supabase: Sb }) {
         {list.map((s) => {
           const justNow = fresh?.id === s.id;
           const msg = justNow
-            ? `¡Hola ${s.owner}! 🎉 Tu tienda ${s.business} ya está lista en Multi Mats.\n\n🏪 Tu tienda: ${site}/${s.slug}\n🔐 Tu panel: ${site}/${s.slug}/admin\n\n📧 Tu usuario:\n${s.email}\n\n🔑 Tu contraseña:\n${fresh!.pw}\n\nCuando entres, cambiá la contraseña en Más → Cuenta. Cualquier duda, escribime por acá.`
+            ? `¡Hola ${s.owner}! 🎉 Tu tienda ${s.business} ya está lista en Multi Mats.\n\n🏪 Tu tienda: ${site}/${s.slug}\n🔐 Tu panel: ${site}/${s.slug}/admin\n\n📧 Tu usuario:\n${s.email}\n\n🔑 Tu contraseña:\n${fresh!.pw}\n\nCuando entres, cambiá la contraseña en Más → Cuenta.\n\n📸 Medidas para que tu tienda luzca:\n• Logo: cuadrado 1000×1000, PNG con fondo transparente (o fondo negro, nunca blanco).\n• Banner: horizontal 1600×1200, con tu nombre y lo importante en el centro.\n• Fotos de servicios: cuadradas 1080×1080, fotos reales de tu trabajo con buena luz.\n• Fondo (opcional): vertical 1080×1920, una textura suave sin texto.\n\nCualquier duda, escribime por acá.`
             : "";
           return (
             <li key={s.id} id={`sol-${s.id}`} className={`card scroll-mt-4 space-y-2 !rounded-xl p-3 ${s.status === "nueva" ? "border-amber-400/40" : ""}`}>

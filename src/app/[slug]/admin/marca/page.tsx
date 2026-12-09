@@ -24,7 +24,6 @@ function Tip({ children }: { children: React.ReactNode }) {
 
 const GROUP_ZONE: Record<string, [Zone | Zone[], string]> = {
   Portada: [["eyebrow", "buttons"], "El texto chico arriba del nombre y los 2 botones de la portada."],
-  "Recuadro de 4 beneficios": ["perks", "El recuadro con 4 íconos debajo de la portada."],
   "Lista de servicios": ["services", "El título que va arriba de tu lista de servicios."],
   "Ubicación": ["map", "El título de la parte del mapa."],
   "Cartel final": ["cartel", "El cartel con botón «Reservar» al final de la tienda."],
@@ -147,12 +146,12 @@ async function Marca({
           </Spot>
           {hasFeature(biz, "fotos") ? (
             <>
-              <Spot zone="logo" title="Tu logo" where="En un círculo sobre el borde del banner (o arriba de todo si no tenés banner). También en el pago y la confirmación.">
+              <Spot zone="logo" title="Tu logo" where="Arriba a la izquierda, al lado del menú, y en el pago y la confirmación. Si no tenés banner, va grande en la portada.">
                 <Tip>📐 Cuadrado, <b>1000 × 1000 px</b>. Ideal: <b>PNG con fondo transparente</b>. Si no tenés, con <b>fondo negro</b> (se funde con la tienda). Evitá el fondo blanco: queda un cuadrado blanco.</Tip>
                 <ImageUpload label="Subí tu logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
               </Spot>
               <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande de arriba de todo: es tu carta de presentación.">
-                <Tip>📐 Ideal <b>1600 × 1000 px</b> (horizontal, casi como la pantalla de una compu). Se ve <b>entera</b>, a todo el ancho y sin recortes: cuanto más alta, más presencia tiene en el celular. Un banner muy finito (tipo 3 a 1) queda chico, y uno vertical (como un flyer o una historia) se recorta arriba y abajo. Dejá lo importante (nombre, frase) en el centro, sin texto pegado a los bordes. El borde de abajo se funde con la tienda y tu logo va en un círculo abajo a la izquierda.</Tip>
+                <Tip>📐 Ideal <b>1600 × 1200 px</b> (horizontal, 4 de ancho por 3 de alto). Ocupa toda la parte de arriba de tu tienda y llega hasta tu nombre. Dejá el nombre, la frase y lo importante <b>en el centro</b>: los costados y la parte de abajo pueden recortarse o fundirse con el fondo. Evitá flyers verticales o banners muy finitos.</Tip>
                 <ImageUpload label="Subí tu banner" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
               </Spot>
               {free && (
