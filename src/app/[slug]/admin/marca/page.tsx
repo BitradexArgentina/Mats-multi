@@ -7,7 +7,12 @@ import { ImageUpload } from "@/components/image-upload";
 import { LimitedField } from "@/components/limited-field";
 import { hasFeature } from "@/lib/features";
 import { HEADLINE_MAX, TEXTS, WELCOME_MAX, ctxOf } from "@/lib/texts";
-import { color, requireMember, txt, url } from "@/lib/admin";
+import { requireMember, txt, url } from "@/lib/admin";
+import { brandColor } from "@/lib/business";
+import { BACKGROUNDS, FONTS, PALETTES } from "@/lib/themes";
+import { ThemePicker } from "@/components/theme-picker";
+
+const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) => (list.some((o) => o.key === v) ? String(v) : "");
 
 export const metadata = { title: "Marca" };
 
@@ -31,8 +36,10 @@ async function save(slug: string, form: FormData) {
         ...biz.brand,
         logo: url(form, "logo"),
         cover: url(form, "cover"),
-        primary: color(form, "primary"),
-        accent: color(form, "accent"),
+        palette: pickKey(PALETTES, form.get("palette")) || biz.brand.palette,
+        panelPalette: pickKey(PALETTES, form.get("panelPalette")),
+        bg: pickKey(BACKGROUNDS, form.get("bg")) || "negro",
+        font: pickKey(FONTS, form.get("font")) || "mats",
         theme: form.get("theme") === "light" ? "light" : "dark",
         headline: txt(form, "headline", HEADLINE_MAX),
         welcome: txt(form, "welcome", WELCOME_MAX),
@@ -119,31 +126,11 @@ async function Marca({
           />
         </>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="Color principal"
-          name="primary"
-          type="color"
-          defaultValue={b.primary ?? "#c084fc"}
-        />
-        <Field
-          label="Color secundario"
-          name="accent"
-          type="color"
-          defaultValue={b.accent ?? "#f0abfc"}
-        />
-      </div>
-      <label className="block space-y-1 text-sm">
-        <span className="muted">Tema</span>
-        <select
-          name="theme"
-          defaultValue={b.theme ?? "dark"}
-          className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5"
-        >
-          <option value="dark">Oscuro</option>
-          <option value="light">Claro</option>
-        </select>
-      </label>
+      <ThemePicker
+        name={biz.name}
+        legacy={brandColor(b.primary)}
+        initial={{ palette: b.palette, panelPalette: b.panelPalette, bg: b.bg, font: b.font, theme: b.theme }}
+      />
       <h2 className="pt-2 font-semibold">Textos de tu tienda</h2>
       <p className="muted text-xs">
         Cada texto tiene un máximo de letras para que tu tienda se vea siempre prolija. Si dejás uno vacío, se usa el

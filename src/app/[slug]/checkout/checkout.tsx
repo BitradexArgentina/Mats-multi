@@ -50,6 +50,9 @@ const ERRORS: Record<string, string> = {
   SIN_STOCK: "No queda stock de un producto del carrito.",
   FALTAN_DATOS: "Completá nombre, apellido, email y teléfono.",
   MEDIO_DE_PAGO_DESACTIVADO: "Ese medio de pago no está disponible. Elegí otro.",
+  TELEFONO_INVALIDO: "Revisá tu teléfono: tiene que tener código de área y número (ej. 11 2345 6789).",
+  DEMASIADAS_RESERVAS: "Ya tenés reservas esperando el pago con este teléfono. Completá esas o escribinos por WhatsApp.",
+  MUCHAS_RESERVAS: "Estamos recibiendo muchas reservas en este momento. Probá de nuevo en unos minutos.",
 };
 
 /** Checkout igual al de Luciana: Tus datos → Pago → Confirmación. */

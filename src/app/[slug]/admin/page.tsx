@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { MatsBrand } from "@/components/mats-brand";
+import { FirstSteps } from "@/components/first-steps";
+import { InstallApp } from "@/components/install-app";
 import { PushButton } from "@/components/push-button";
 import { hasFeature } from "@/lib/features";
 import { getBusiness } from "@/lib/business";
@@ -11,9 +13,7 @@ import { formatPrice } from "@/lib/format";
 import { dayKey, nowMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { Booking, Order } from "@/types/db";
-import { approveOrder } from "./actions";
-import { BookingList } from "./booking-card";
-import { bookingViews } from "./turnos-data";
+import { markSeen } from "./actions";
 import { FraseDelDia, Musica, Soporte } from "./panel-extras";
 
 export const metadata = { title: "Panel" };
@@ -38,7 +38,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
   // Todo en paralelo: permisos y datos a la vez (la base igual no muestra nada si no es del equipo).
   const now = nowMs();
-  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }] = await Promise.all([
+  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_platform_admin"),
     supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
@@ -51,6 +51,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       .order("starts_at")
       .limit(100),
     hasFeature(biz, "soporte") ? supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("notice_seen").select("ref").eq("business_id", biz.id).gte("seen_at", new Date(now - 30 * 864e5).toISOString()),
   ]);
   if (!allowed) {
     return (
@@ -66,12 +67,25 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   const today = dayKey(now, biz.tz);
   const toConfirm = all.filter((b) => b.status === "pendiente");
   const todays = all.filter((b) => b.status === "reservado" && dayKey(Date.parse(b.starts_at), biz.tz) === today);
-  const views = await bookingViews(supabase, biz, [...toConfirm, ...todays]);
-  const confirmViews = views.slice(0, toConfirm.length);
-  const todayViews = views.slice(toConfirm.length);
-  const pending = ((orders ?? []) as Order[]).filter((o) => o.pay_status === "pendiente");
-  const rest = ((orders ?? []) as Order[]).filter((o) => o.pay_status !== "pendiente").slice(0, 10);
-  const news = pending.length;
+  const seen = new Set((seenRows ?? []).map((r) => r.ref));
+  // Cada pedido de los últimos 14 días es un aviso hasta que se marca como leído o se toca «Ver».
+  const notices = ((orders ?? []) as Order[])
+    .filter((o) => Date.parse(o.created_at) >= now - 14 * 864e5 && !seen.has(`o:${o.id}`))
+    .map((o) => {
+      const who = `${o.customer.n ?? ""} ${o.customer.a ?? ""}`.trim() || "Cliente";
+      const review = o.pay_status === "pendiente";
+      const off = o.status === "cancelado";
+      return {
+        ref: `o:${o.id}`,
+        icon: off ? "❌" : review ? "🧾" : "✅",
+        title: off ? `Reserva cancelada #${o.no}` : review ? `Nueva reserva #${o.no} · pago por revisar` : `Reserva pagada #${o.no}`,
+        text: `${who} · ${$(review ? o.due : o.total)}${review ? ` por ${PAY_LABEL[o.pay]}` : ""}`,
+        when: new Intl.DateTimeFormat("es-AR", { timeZone: biz.tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(o.created_at)),
+        to: `/${slug}/admin/agenda?v=${review ? "confirmar" : off ? "cancelados" : "proximos"}`,
+        hot: review,
+      };
+    });
+  const news = notices.length;
   const email = String(claims.claims.email ?? "");
 
   return (
@@ -98,6 +112,18 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
             <b className="text-[13px]">👑 {master ? "Propietario de la plataforma" : "Dueño/a de la tienda"}</b>
             <small className="muted text-[11.5px]">{email}</small>
           </span>
+          <FirstSteps
+            steps={[
+              { icon: "🎨", title: "Tu marca", text: "Subí logo y banner, elegí colores y letras con vista previa.", href: `/${slug}/admin/marca` },
+              { icon: "💅", title: "Tus servicios", text: "Cargá servicios con foto, precio, duración y seña.", href: `/${slug}/admin/catalogo` },
+              { icon: "📅", title: "Horarios", text: "Definí días y horarios de atención en Turnos → Configuración.", href: `/${slug}/admin/agenda?s=config` },
+              { icon: "💳", title: "Cobros", text: "Cargá tu alias/CBU y Mercado Pago para recibir señas.", href: `/${slug}/admin/cobros` },
+              { icon: "🔔", title: "Avisos", text: "Tocá «Activar avisos» para enterarte al instante de cada reserva." },
+              { icon: "📲", title: "App del panel", text: "Instalá el panel como app para tenerlo a mano en tu celular." },
+              { icon: "🔗", title: "Compartí tu tienda", text: "Poné el link de tu tienda en Instagram y WhatsApp.", href: `/${slug}` },
+            ]}
+          />
+          <InstallApp />
           {hasFeature(biz, "push") && <PushButton />}
           <Link href={`/${slug}`} className="chip !h-10 gap-2">
             🏪 Ver tienda
@@ -128,60 +154,36 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         <div className="flex items-center gap-2">
           <span className={`h-3 w-3 rounded-full ${news ? "bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,.2)]" : "bg-emerald-400"}`} />
           <h2 className="font-head text-[20px] font-bold">Novedades ({news})</h2>
+          {news > 1 && (
+            <form action={markSeen.bind(null, slug, notices.map((n) => n.ref), undefined)} className="ml-auto">
+              <button className="text-[12.5px] text-[var(--soft)] underline-offset-2 hover:underline">Marcar todo leído</button>
+            </form>
+          )}
         </div>
         {news === 0 && <p className="muted text-sm">Todo al día. Cuando entre una reserva nueva te aparece acá.</p>}
-        {pending.map((o) => (
-          <article key={o.id} className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-400/[.05] p-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <b className="text-[15px]">
-                🧾 Pago por revisar · #{o.no}
-                <span className="block text-[13.5px] font-normal text-[var(--soft)]">
-                  {o.customer.n} {o.customer.a} · {$(o.due)} por {PAY_LABEL[o.pay]}
+        <ul className="space-y-2">
+          {notices.map((n) => (
+            <li
+              key={n.ref}
+              className={`flex items-center gap-3 rounded-xl border p-3 ${n.hot ? "border-amber-400/35 bg-amber-400/[.05]" : "border-[var(--hair)]"}`}
+            >
+              <span className="text-[20px] leading-none">{n.icon}</span>
+              <div className="min-w-0 flex-1">
+                <b className="block truncate text-[14px]">{n.title}</b>
+                <span className="block truncate text-[12.5px] text-[var(--soft)]">
+                  {n.text} · {n.when}
                 </span>
-              </b>
-            </div>
-            {o.customer.nota && <p className="muted text-xs">“{o.customer.nota}”</p>}
-            <form action={approveOrder.bind(null, slug, o.id)}>
-              <button className="flex min-h-10 w-full items-center justify-center rounded-full border border-transparent bg-emerald-500 px-4 text-[13.5px] font-semibold text-[#06130c]">
-                ✅ Pago recibido: confirmar turnos
-              </button>
-            </form>
-          </article>
-        ))}
+              </div>
+              <form action={markSeen.bind(null, slug, [n.ref], undefined)}>
+                <button className="h-9 rounded-full border border-[var(--hair)] px-3 text-[12.5px]">Leído</button>
+              </form>
+              <form action={markSeen.bind(null, slug, [n.ref], n.to)}>
+                <button className="h-9 rounded-full [background:var(--metal)] px-3 text-[12.5px] font-semibold text-[#17130b]">Ver</button>
+              </form>
+            </li>
+          ))}
+        </ul>
       </div>
-
-      {confirmViews.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="title-grad text-[26px] leading-none">Por confirmar</h2>
-          <BookingList items={confirmViews} slug={slug} bizName={biz.name} empty="" />
-        </div>
-      )}
-
-      <div className="space-y-3">
-        <h2 className="title-grad text-[26px] leading-none">Turnos de hoy</h2>
-        <BookingList items={todayViews} slug={slug} bizName={biz.name} empty="Hoy no tenés turnos reservados." />
-        <Link href={`/${slug}/admin/agenda`} className="btn btn-outline">
-          📅 Ver toda la agenda
-        </Link>
-      </div>
-
-      {rest.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="eyebrow">Últimos pedidos</h2>
-          <ul className="card divide-y divide-[var(--hair)] px-3 text-sm">
-            {rest.map((o) => (
-              <li key={o.id} className="flex justify-between gap-2 py-2">
-                <span>
-                  #{o.no} · {o.customer.n} {o.customer.a}
-                </span>
-                <span className={o.pay_status === "pagado" ? "text-emerald-300" : "text-red-300"}>
-                  {$(o.total)} · {o.pay_status === "pagado" ? "Pagado" : "No pagado"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </section>
   );
 }

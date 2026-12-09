@@ -112,7 +112,7 @@ async function Turnos({
     <Link
       href={href({ v: k })}
       className={`flex min-h-11 items-center justify-center rounded-xl border px-3 text-center text-[13.5px] font-semibold transition hover:brightness-125 ${
-        v === k ? "border-transparent bg-[var(--metal)] text-[#17130b]" : tone
+        v === k ? "border-transparent [background:var(--metal)] text-[#17130b]" : tone
       }`}
     >
       {label}
@@ -129,7 +129,7 @@ async function Turnos({
               key={k}
               href={`/${slug}/admin/agenda?s=${k}`}
               className={`flex min-h-11 items-center justify-center rounded-xl border px-2 text-center text-[13px] font-semibold ${
-                s === k ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--gold-line)] text-[var(--ink)]"
+                s === k ? "border-transparent [background:var(--metal)] text-[#17130b]" : "border-[var(--gold-line)] text-[var(--ink)]"
               }`}
             >
               {label}

@@ -41,6 +41,17 @@ body {
   --depth: 0 1px 2px rgba(0,0,0,.5), 0 12px 24px -10px rgba(0,0,0,.7), 0 32px 56px -28px rgba(0,0,0,.9);
 }
 body { background-color: #080808; }
+/* Bloque con su propio color (panel del dueño o vista previa): recalcula el metal con su --brand. */
+.repaint {
+  --pk: var(--brand, #d4aa55);
+  --pk-d: color-mix(in srgb, var(--pk) 58%, #000);
+  --pk-l: color-mix(in srgb, var(--pk) 70%, #fff8e8);
+  /* metal satinado: degradado muy suave, sin brillo intenso */
+  --metal: linear-gradient(180deg, color-mix(in srgb, var(--pk) 45%, #fff4cf) 0%, color-mix(in srgb, var(--pk) 88%, #fff) 30%, var(--pk) 55%, color-mix(in srgb, var(--pk) 70%, #5c3f10) 100%);
+  --metal-text: linear-gradient(180deg, color-mix(in srgb, var(--pk) 40%, #fff4d0) 5%, color-mix(in srgb, var(--pk) 90%, #fff) 45%, color-mix(in srgb, var(--pk) 78%, #6a4712) 100%);
+  --gold-line: color-mix(in srgb, var(--pk) 38%, transparent);
+  --gold-soft: color-mix(in srgb, var(--pk) 20%, transparent);
+}
 .store {
   --pk: var(--brand, #d4aa55);
   position: relative;
@@ -49,7 +60,7 @@ body { background-color: #080808; }
     radial-gradient(90% 38% at 50% -6%, rgba(214, 184, 130, .10), transparent 70%),
     radial-gradient(70% 40% at 100% 30%, rgba(214, 184, 130, .035), transparent 70%),
     radial-gradient(80% 50% at 0% 85%, rgba(214, 184, 130, .03), transparent 70%),
-    linear-gradient(180deg, #0d0c0b 0%, #080808 40%, #070707 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-base, #080808) 88%, #1c1813) 0%, var(--bg-base, #080808) 40%, color-mix(in srgb, var(--bg-base, #080808) 92%, #000) 100%);
   color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
   letter-spacing: .005em;

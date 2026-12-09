@@ -268,7 +268,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                 <span
                   key={i}
                   className={`grid h-7 w-7 place-items-center rounded-full border text-[13px] ${
-                    i < card.stamps ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--hair2)] text-[var(--soft)]"
+                    i < card.stamps ? "border-transparent [background:var(--metal)] text-[#17130b]" : "border-[var(--hair2)] text-[var(--soft)]"
                   }`}
                 >
                   {i < card.stamps ? "★" : i + 1}

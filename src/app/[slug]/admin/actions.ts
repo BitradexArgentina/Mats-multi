@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/admin";
 import { getBusiness } from "@/lib/business";
 import { zonedMs } from "@/lib/slots";
@@ -132,4 +133,15 @@ export async function waitlistSet(slug: string, id: string, status: "avisada" | 
   const { error } = status === "borrar" ? await q.delete().eq("id", id).eq("business_id", biz.id) : await q.update({ status }).eq("id", id).eq("business_id", biz.id);
   if (error) throw new Error("No se pudo actualizar");
   revalidatePath(`/${slug}/admin/agenda`);
+}
+
+/** Novedades del Inicio: marca un aviso como leído (y si viene "to", lleva a su sección). */
+export async function markSeen(slug: string, refs: string[], to?: string) {
+  const { biz, member } = await requireMember(slug);
+  if (!member) throw new Error("NO_AUTORIZADO");
+  const supabase = await createClient();
+  const rows = refs.slice(0, 100).map((ref) => ({ business_id: biz.id, ref: ref.slice(0, 80) }));
+  if (rows.length) await supabase.from("notice_seen").upsert(rows, { onConflict: "business_id,ref", ignoreDuplicates: true });
+  revalidatePath(`/${slug}/admin`);
+  if (to && to.startsWith(`/${slug}/admin`)) redirect(to);
 }

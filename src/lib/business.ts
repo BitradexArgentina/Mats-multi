@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
+import { paletteOf, themeVars } from "@/lib/themes";
 import type { Business, Item } from "@/types/db";
 
 /**
@@ -83,8 +84,27 @@ export function brandColor(primary?: string) {
 }
 
 export function brandStyle(b: Business): React.CSSProperties {
+  const br = b.brand ?? {};
   return {
-    "--brand": brandColor(b.brand.primary),
-    "--brand-accent": b.brand.accent ?? "#e6dcc6",
+    ...themeVars({ accent: br.palette, bg: br.bg, font: br.font }, brandColor(br.primary)),
+    "--brand-accent": br.accent ?? "#e6dcc6",
   } as React.CSSProperties;
+}
+
+/** Color del panel del dueño (puede ser distinto al de la tienda; si no eligió, el de la tienda). */
+export function panelColor(b: Business): string {
+  const br = b.brand ?? {};
+  return br.panelPalette ? paletteOf(br.panelPalette).c : br.palette ? paletteOf(br.palette).c : brandColor(br.primary);
+}
+
+/** WhatsApp de Multi Mats para el pie de todas las tiendas (en memoria; se renueva al guardarlo en el panel maestro). */
+export function matsContact(): Promise<string> {
+  return unstable_cache(
+    async () => {
+      const { data } = await createPublicClient().rpc("mats_contact");
+      return String(data ?? "");
+    },
+    ["mats-contact"],
+    { tags: ["mats-contact"], revalidate: 3600 },
+  )();
 }

@@ -3,8 +3,13 @@ import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
-import { getBusiness } from "@/lib/business";
+import { getBusiness, panelColor } from "@/lib/business";
 import { createClient } from "@/lib/supabase/server";
+
+export async function generateMetadata({ params }: LayoutProps<"/[slug]/admin">) {
+  const { slug } = await params;
+  return { manifest: `/${slug}/admin/manifest`, appleWebApp: { capable: true, title: "Panel", statusBarStyle: "black-translucent" as const } };
+}
 
 const TABS: [string, string, NavIcon][] = [
   ["", "Inicio", "home"],
@@ -17,12 +22,13 @@ const TABS: [string, string, NavIcon][] = [
   ["/cuenta", "Cuenta", "user"],
 ];
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
   params,
 }: LayoutProps<"/[slug]/admin">) {
+  const biz = await getBusiness((await params).slug);
   return (
-    <div className="space-y-6">
+    <div className="repaint space-y-5 pb-28" style={{ "--brand": panelColor(biz) } as React.CSSProperties}>
       <AdminNav params={params} />
       {children}
     </div>
@@ -68,6 +74,7 @@ async function AdminNav({
         </p>
       )}
       <BottomNav
+        color={panelColor(biz)}
         items={TABS.filter(
           ([path]) =>
             (!NEED[path] || can(NEED[path])) &&

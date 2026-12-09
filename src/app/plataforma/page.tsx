@@ -1,9 +1,11 @@
+import { revalidateTag } from "next/cache";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Field, Save } from "@/components/form";
+import { FirstSteps } from "@/components/first-steps";
 import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
@@ -160,12 +162,13 @@ async function saveSupport(form: FormData) {
   if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
   const wa = String(form.get("support_wa") ?? "").replace(/\D/g, "").slice(0, 20);
   await supabase.from("platform_cfg").update({ support_wa: wa, updated_at: new Date().toISOString() }).eq("id", 1);
+  revalidateTag("mats-contact", { expire: 0 });
   redirect("/plataforma");
 }
 
 export default function Page({ searchParams }: PageProps<"/plataforma">) {
   return (
-    <main className="store mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-16 pt-6">
+    <main className="store mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-28 pt-6">
       <div className="flex items-center justify-between">
         <MatsBrand link className="w-28" />
         <span className="eyebrow">Panel maestro</span>
@@ -176,12 +179,8 @@ export default function Page({ searchParams }: PageProps<"/plataforma">) {
       <BottomNav
         items={[
           { href: "/plataforma", label: "Tiendas", icon: "store", exact: true },
-          {
-            href: "/plataforma#nueva",
-            label: "Nueva",
-            icon: "plus",
-            exact: true,
-          },
+          { href: "/plataforma?s=nueva", label: "Nueva", icon: "plus", exact: true },
+          { href: "/plataforma?s=config", label: "Configuración", icon: "gear", exact: true },
           { href: "/demo", label: "Ver demo", icon: "eye" },
           { href: "/demo/admin", label: "Mi panel", icon: "home" },
         ]}
@@ -211,6 +210,7 @@ async function Master({
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
   const pwChanged = sp.pw === "1";
+  const sec = sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : "tiendas";
   const field =
     "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
 
@@ -243,6 +243,25 @@ async function Master({
         </p>
       )}
 
+      {sec === "tiendas" && (
+        <div className="flex flex-wrap gap-2">
+          <FirstSteps
+            title="Primeros pasos"
+            steps={[
+              { icon: "🛟", title: "Tu soporte", text: "Cargá tu WhatsApp en Configuración: aparece en el pie de todas las tiendas y en «Soporte Mats».", href: "/plataforma?s=config" },
+              { icon: "➕", title: "Creá una tienda", text: "En «Nueva» cargás nombre, link, email y contraseña del dueño, plan y días de prueba.", href: "/plataforma?s=nueva" },
+              { icon: "🎛️", title: "Prendé módulos", text: "En cada tienda elegí «según el plan», «prender todo» o tildá uno por uno." },
+              { icon: "⏳", title: "Vencimientos", text: "Al vencer, la tienda se pausa sola (no se borra). Sumá días para reactivarla." },
+              { icon: "🔑", title: "Entrá a cualquier panel", text: "Desde la tienda tocá «Panel»: tenés todos los permisos." },
+            ]}
+          />
+        </div>
+      )}
+
+      {sec === "config" && (
+      <section className="space-y-3">
+      <h1 className="title-grad text-3xl">Configuración</h1>
+      <p className="muted text-sm">Ajustes generales de Multi Mats que se aplican a todas las tiendas y sus paneles.</p>
       <form action={saveSupport} className="card flex flex-wrap items-end gap-2 p-4">
         <label className="min-w-0 flex-1 space-y-1 text-sm">
           <span className="muted">🛟 Tu WhatsApp de soporte (lo ven los dueños con «Soporte Mats»)</span>
@@ -250,7 +269,14 @@ async function Master({
         </label>
         <button className="btn btn-primary !w-auto px-4">Guardar</button>
       </form>
+      <p className="card p-4 text-sm text-[var(--soft)]">
+        👑 Como dueño de la plataforma tenés <b className="text-[var(--ink)]">todos los permisos</b> en cada tienda: entrás a cualquier panel desde
+        «Tiendas → Panel» y podés cambiar todo, igual que su dueño.
+      </p>
+      </section>
+      )}
 
+      {sec === "nueva" && (
       <section id="nueva" className="card scroll-mt-4 space-y-4 p-4">
         <h1 className="title-grad text-3xl">Nueva tienda</h1>
         <form action={create} className="space-y-3">
@@ -265,7 +291,7 @@ async function Master({
             name="slug"
             required
             placeholder="estetica-sofia"
-            hint="Queda como mats-multi.onrender.com/estetica-sofia"
+            hint="Queda como mats-multi.matiaslaferrere12.workers.dev/estetica-sofia"
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Email del dueño" name="email" type="email" required />
@@ -315,7 +341,9 @@ async function Master({
           <Save>Crear tienda</Save>
         </form>
       </section>
+      )}
 
+      {sec === "tiendas" && (
       <section className="space-y-3">
         <div className="flex items-end justify-between">
           <h2 className="title-grad text-3xl">Tiendas</h2>
@@ -508,6 +536,7 @@ async function Master({
           );
         })}
       </section>
+      )}
     </>
   );
 }

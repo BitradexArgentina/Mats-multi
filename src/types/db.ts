@@ -17,6 +17,11 @@ export type Brand = {
   primary?: string;
   accent?: string;
   theme?: "dark" | "light";
+  /** Estilo elegido (lib/themes.ts): paleta de la tienda, del panel, tono de fondo y letras. */
+  palette?: string;
+  panelPalette?: string;
+  bg?: string;
+  font?: string;
   welcome?: string;
   headline?: string;
   /** Textos editables de la tienda (ver lib/texts.ts). */
@@ -262,10 +267,12 @@ export type Database = {
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
       clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
+      notice_seen: Table<{ business_id: string; ref: string; seen_at: string }, "business_id" | "ref">;
     };
     Views: { [_ in never]: never };
     Functions: {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
+      mats_contact: { Args: Record<string, never>; Returns: string };
       is_member: { Args: { p_business: string }; Returns: boolean };
       is_owner: { Args: { p_business: string }; Returns: boolean };
       platform_owners: { Args: Record<string, never>; Returns: { business_id: string; email: string }[] };

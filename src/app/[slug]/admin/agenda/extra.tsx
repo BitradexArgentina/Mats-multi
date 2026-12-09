@@ -234,7 +234,7 @@ export async function Stats({ slug, biz, supabase, p, now }: { slug: string; biz
             key={n}
             href={`/${slug}/admin/agenda?s=resumen&p=${n}`}
             className={`rounded-xl border px-1 py-2 text-center text-[12.5px] font-semibold ${
-              n === period ? "border-transparent bg-[var(--metal)] text-[#17130b]" : "border-[var(--gold-line)]"
+              n === period ? "border-transparent [background:var(--metal)] text-[#17130b]" : "border-[var(--gold-line)]"
             }`}
           >
             {n === 365 ? "1 año" : `${n} días`}
@@ -283,7 +283,7 @@ function Bars({ title, rows, fmt }: { title: string; rows: [string, number][]; f
               <b>{fmt ? fmt(n) : n}</b>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-[var(--s2)]">
-              <div className="h-full rounded-full bg-[var(--metal)]" style={{ width: `${(n / max) * 100}%` }} />
+              <div className="h-full rounded-full [background:var(--metal)]" style={{ width: `${(n / max) * 100}%` }} />
             </div>
           </div>
         ))}

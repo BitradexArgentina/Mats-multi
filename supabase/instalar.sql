@@ -1486,3 +1486,61 @@ language sql stable security definer set search_path = '' as $$
   from public.orders o join public.businesses b on b.id = o.business_id
   where o.access_token = p_token and length(p_token) >= 32;
 $$;
+
+-- ===== 20261209010000_pie_mats.sql =====
+-- Pie de página Multi Mats: el WhatsApp de Mats se puede leer sin sesión (solo ese dato).
+create or replace function public.mats_contact()
+returns text language sql stable security definer set search_path = public as $$
+  select coalesce(support_wa, '') from public.platform_cfg where id = 1
+$$;
+grant execute on function public.mats_contact() to anon, authenticated;
+
+-- ===== 20261209020000_novedades.sql =====
+-- Novedades del Inicio: cada aviso (pedido nuevo, etc.) se marca como leído y deja de aparecer.
+create table if not exists public.notice_seen (
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  ref text not null check (length(ref) between 1 and 80),
+  seen_at timestamptz not null default now(),
+  primary key (business_id, ref)
+);
+alter table public.notice_seen enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where tablename = 'notice_seen' and policyname = 'seen: equipo') then
+    create policy "seen: equipo" on public.notice_seen for all
+      using (public.is_member(business_id)) with check (public.is_member(business_id));
+  end if;
+end $$;
+grant select, insert, delete on public.notice_seen to authenticated;
+
+-- ===== 20261209030000_turnero_blindado.sql =====
+-- Turnero blindado: nadie puede llenar la agenda con reservas falsas sin pagar.
+-- 1) Teléfono válido (8 a 15 números). 2) Máximo 2 reservas sin pagar por teléfono en cada tienda.
+-- 3) Freno por tienda: máx. 15 reservas nuevas cada 10 minutos y 80 turnos sin pagar a la vez.
+-- Los turnos sin pagar igual vencen solos según «horas para pagar» (bk_expire) y el dueño puede rechazarlos.
+create index if not exists orders_biz_created on public.orders (business_id, created_at desc);
+
+create or replace function public.order_guard(p_business uuid, p_phone text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare digits text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'); k text := public.phone_key(p_phone);
+begin
+  if length(digits) not between 8 and 15 then raise exception 'TELEFONO_INVALIDO'; end if;
+  if (select count(*) from public.orders o
+       where o.business_id = p_business and o.pay_status = 'pendiente'
+         and public.phone_key(o.customer->>'te') = k
+         and exists (select 1 from public.bookings b where b.order_id = o.id and b.status = 'pendiente')) >= 2 then
+    raise exception 'DEMASIADAS_RESERVAS';
+  end if;
+  if (select count(*) from public.orders where business_id = p_business and created_at > now() - interval '10 minutes') >= 15
+     or (select count(*) from public.bookings where business_id = p_business and status = 'pendiente' and ends_at > now()) >= 80 then
+    raise exception 'MUCHAS_RESERVAS';
+  end if;
+end $$;
+revoke all on function public.order_guard(uuid, text) from public, anon, authenticated;
+-- place_order llama al freno justo después de vencer los turnos sin pagar.
+do $$ declare d text; begin
+  d := pg_get_functiondef('public.place_order'::regproc);
+  if position('order_guard' in d) = 0 then
+    d := replace(d, '  perform public.bk_expire(biz.id);', E'  perform public.bk_expire(biz.id);\n  perform public.order_guard(biz.id, p_customer->>''te'');');
+    execute d;
+  end if;
+end $$;

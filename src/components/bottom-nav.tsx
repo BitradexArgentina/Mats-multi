@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 export type NavIcon =
@@ -16,7 +16,8 @@ export type NavIcon =
   | "plus"
   | "eye"
   | "people"
-  | "gift";
+  | "gift"
+  | "gear";
 
 const PATHS: Record<NavIcon, string> = {
   home: "M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10",
@@ -30,6 +31,7 @@ const PATHS: Record<NavIcon, string> = {
   plus: "M12 5v14M5 12h14",
   gift: "M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.2C7 7 9.5 7 12 7zM12 7c1.5-3 5-3.5 5-1.2C17 7 14.5 7 12 7z",
   people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19.5c.9-3.2 3.4-5 6.5-5s5.6 1.8 6.5 5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.7.7 2.9 2.3 3.5 4.7",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 
@@ -40,8 +42,19 @@ const noop = () => () => {};
  * Va directo al <body> (portal) para que nada de la página le pase por encima ni por detrás,
  * con fondo sólido. Es un carrete: se desliza con el dedo y en PC tiene flechas.
  */
-export function BottomNav({ items }: { items: { href: string; label: string; icon: NavIcon; exact?: boolean }[] }) {
+type NavProps = { items: { href: string; label: string; icon: NavIcon; exact?: boolean }[]; color?: string };
+
+export function BottomNav(props: NavProps) {
+  return (
+    <Suspense fallback={null}>
+      <Bar {...props} />
+    </Suspense>
+  );
+}
+
+function Bar({ items, color }: { items: { href: string; label: string; icon: NavIcon; exact?: boolean }[]; color?: string }) {
   const path = usePathname();
+  const qs = useSearchParams().toString();
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   const reel = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -67,7 +80,8 @@ export function BottomNav({ items }: { items: { href: string; label: string; ico
   const bar = (
     <nav
       aria-label="Menú del panel"
-      className="fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--gold-line)] bg-[#090807] pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_rgba(0,0,0,.65)]"
+      style={color ? ({ "--brand": color } as React.CSSProperties) : undefined}
+      className="repaint fixed inset-x-0 bottom-0 z-[100] border-t border-[var(--gold-line)] bg-[#090807] pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_rgba(0,0,0,.65)]"
     >
       <div className="relative mx-auto max-w-3xl">
         {edges.left && (
@@ -77,7 +91,12 @@ export function BottomNav({ items }: { items: { href: string; label: string; ico
         )}
         <ul ref={reel} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-1">
           {items.map((it) => {
-            const on = it.exact ? path === it.href.split("#")[0] && !it.href.includes("#") : path === it.href || path.startsWith(it.href + "/");
+            const base = it.href.split(/[?#]/)[0];
+            const on = it.exact
+              ? it.href.includes("?")
+                ? `${path}?${qs}` === it.href
+                : path === base && !qs.match(/(^|&)s=/)
+              : path === base || path.startsWith(base + "/");
             return (
               <li key={it.href} className="min-w-[64px] flex-1 shrink-0 snap-start">
                 <Link
@@ -108,10 +127,7 @@ export function BottomNav({ items }: { items: { href: string; label: string; ico
   );
 
   return (
-    <>
-      {/* Espacio para que el final de la página no quede tapado por la barra. */}
-      <div aria-hidden className="h-28" />
-      {mounted ? createPortal(bar, document.body) : null}
-    </>
+    // El espacio para que la barra no tape el final lo pone cada panel abajo de todo (pb-28).
+    mounted ? createPortal(bar, document.body) : null
   );
 }
