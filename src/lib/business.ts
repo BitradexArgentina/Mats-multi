@@ -73,8 +73,8 @@ export const getBusiness = cache(async function getBusiness(slug: string): Promi
     data = r.data;
   }
   if (!data) notFound();
-  const plans = await planDefaults();
-  return { ...data, plans, brand: withDemoBrand(data.slug, data.brand) };
+  const [plans, offer] = await Promise.all([planDefaults(), matsOffer()]);
+  return { ...data, plans, grace: offer.grace, brand: withDemoBrand(data.slug, data.brand) };
 });
 
 export const DEMO_SLUG = "demo";
@@ -132,7 +132,21 @@ export function matsContact(): Promise<string> {
   )());
 }
 
-export type MatsOffer = { wa: string; price: number | null; trial: number; mp: boolean };
+export type MatsOffer = {
+  wa: string;
+  price: number | null;
+  trial: number;
+  mp: boolean;
+  /** % de descuento por pagar durante la prueba (0 = no hay). */
+  early: number;
+  /** Días que la tienda sigue abierta después de vencer. */
+  grace: number;
+  /** Precio fundador (null = no hay) y lugares que quedan. */
+  founder: number | null;
+  left: number;
+  /** Meses que se pagan en el plan anual (10 = 2 gratis). */
+  months: number;
+};
 
 /** Precio, días de prueba y WhatsApp de Multi Mats para la página de venta. */
 export function matsOffer(): Promise<MatsOffer> {
@@ -140,7 +154,17 @@ export function matsOffer(): Promise<MatsOffer> {
     async () => {
       const { data } = await createPublicClient().rpc("mats_offer");
       const o = (data ?? {}) as Partial<MatsOffer>;
-      return { wa: String(o.wa ?? ""), price: o.price == null ? null : Number(o.price), trial: Number(o.trial ?? 15), mp: Boolean(o.mp) };
+      return {
+        wa: String(o.wa ?? ""),
+        price: o.price == null ? null : Number(o.price),
+        trial: Number(o.trial ?? 15),
+        mp: Boolean(o.mp),
+        early: Number(o.early ?? 0),
+        grace: Number(o.grace ?? 0),
+        founder: o.founder == null ? null : Number(o.founder),
+        left: Number(o.left ?? 0),
+        months: Number(o.months ?? 10),
+      };
     },
     ["mats-offer"],
     { tags: ["mats-offer"], revalidate: 3600 },

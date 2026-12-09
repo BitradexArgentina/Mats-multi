@@ -188,6 +188,12 @@ select option { background: var(--s1); color: var(--ink); }
 .logo-blend { mix-blend-mode: lighten; -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; }
 .store.light .logo-blend { mix-blend-mode: normal; }
 .store:not(.light) img.feather { mix-blend-mode: lighten; }
+/* Portada con banner: se ve entero y solo el borde de abajo se funde con la página (y apenas los costados en PC). */
+.cover-fade { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%); }
+@media (min-width: 640px) { .cover-fade { -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%); mask-composite: intersect; } }
+/* Sello del logo sobre el borde del banner: negro con filo dorado y sombra profunda. */
+.cover-seal { background: radial-gradient(circle at 50% 35%, #1b1812, #0a0907 70%); box-shadow: 0 0 0 1.5px var(--pk), 0 0 0 5px rgba(10,9,7,.92), 0 14px 32px rgba(0,0,0,.7); }
+.store.light .cover-seal { background: #fff; box-shadow: 0 0 0 1.5px var(--pk), 0 0 0 5px rgba(255,255,255,.92), 0 14px 28px rgba(0,0,0,.18); }
 
 /* Imprimir solo el QR de «Compartir mi tienda». */
 @media print {
@@ -230,3 +236,4 @@ select option { background: var(--s1); color: var(--ink); }
 .store-bgimg { position: fixed; inset: 0; z-index: -2; pointer-events: none; background-size: cover; background-position: center; }
 .store-bgimg::after { content: ""; position: absolute; inset: 0; background: var(--bg-base, #080808); opacity: var(--dim, .72); }
 .store.light .store-bgimg::after { background: #f6f3ee; }
+.cover-seal .seal-logo { -webkit-mask-image: none; mask-image: none; border-radius: 9999px; }

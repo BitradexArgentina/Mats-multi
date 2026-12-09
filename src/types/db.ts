@@ -97,6 +97,10 @@ export type Business = {
   features?: Partial<Record<string, boolean>>;
   /** Qué trae cada plan (lo agrega getBusiness; no es columna). */
   plans?: Record<string, string[]>;
+  /** Días de gracia después de vencer (lo agrega getBusiness). */
+  grace?: number;
+  founder?: boolean;
+  ref_by?: string | null;
   /** Fecha en que la tienda se pausa sola (null = sin vencimiento). */
   active_until?: string | null;
   /** Máximo de servicios/productos (null = sin límite). */
@@ -295,7 +299,7 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
-      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
+      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; early_pct: number; grace_days: number; founder_price: number | null; founder_slots: number; year_months: number; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
       cal_keys: Table<{ business_id: string; key: string; created_at: string }, "business_id">;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
@@ -312,6 +316,14 @@ export type Database = {
     Functions: {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       mats_contact: { Args: Record<string, never>; Returns: string };
+      signup_ref: { Args: { p_slug: string; p_ref: string }; Returns: undefined };
+      biz_wins: { Args: { p_business: string }; Returns: { turnos: number; plata: number; clientas: number } | null };
+      ref_count: { Args: { p_business: string }; Returns: number };
+      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; days: number } | null };
+      platform_trials: {
+        Args: Record<string, never>;
+        Returns: { id: string; slug: string; name: string; plan: string; status: string; created_at: string; active_until: string | null; servicios: number; turnos: number; plata: number; email: string | null; phone: string | null; last_in: string | null; logo: boolean }[];
+      };
       plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
       mats_offer: { Args: Record<string, never>; Returns: { wa: string; price: number | null; trial: number; mp: boolean } };

@@ -17,6 +17,11 @@ import { ThemePicker } from "@/components/theme-picker";
 import { SectionsEditor } from "@/components/sections-editor";
 import { SeeStore, Spot, type Zone } from "@/components/store-spot";
 
+/** Recomendación de medida y formato para cada foto. */
+function Tip({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-xl border border-[var(--gold-line)] bg-[var(--s1)] px-3 py-2 text-[12.5px] leading-snug text-[var(--soft)] [&_b]:text-[var(--ink)]">{children}</p>;
+}
+
 const GROUP_ZONE: Record<string, [Zone | Zone[], string]> = {
   Portada: [["eyebrow", "buttons"], "El texto chico arriba del nombre y los 2 botones de la portada."],
   "Recuadro de 4 beneficios": ["perks", "El recuadro con 4 íconos debajo de la portada."],
@@ -142,15 +147,18 @@ async function Marca({
           </Spot>
           {hasFeature(biz, "fotos") ? (
             <>
-              <Spot zone="logo" title="Tu logo" where="Arriba de todo, en el centro. También en la pantalla de pago y confirmación.">
-                <ImageUpload label="Subí tu logo (mejor con fondo transparente)" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
+              <Spot zone="logo" title="Tu logo" where="En un círculo sobre el borde del banner (o arriba de todo si no tenés banner). También en el pago y la confirmación.">
+                <Tip>📐 Cuadrado, <b>1000 × 1000 px</b>. Ideal: <b>PNG con fondo transparente</b>. Si no tenés, con <b>fondo negro</b> (se funde con la tienda). Evitá el fondo blanco: queda un cuadrado blanco.</Tip>
+                <ImageUpload label="Subí tu logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
               </Spot>
-              <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande y horizontal de arriba de todo, detrás del logo.">
-                <ImageUpload label="Subí una foto horizontal" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
+              <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande de arriba de todo: es tu carta de presentación.">
+                <Tip>📐 Ideal <b>1600 × 1000 px</b> (horizontal, casi como la pantalla de una compu). Se ve <b>entera</b>, a todo el ancho y sin recortes: cuanto más alta, más presencia tiene en el celular. Un banner muy finito (tipo 3 a 1) queda chico. Dejá lo importante (nombre, frase) en el centro, sin texto pegado a los bordes. El borde de abajo se funde con la tienda y tu logo va en un círculo abajo a la izquierda.</Tip>
+                <ImageUpload label="Subí tu banner" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
               </Spot>
               {free && (
                 <>
                   <Spot zone="bg" title="Foto de fondo (opcional)" where="Detrás de toda la tienda, oscurecida para que se lea bien. Si no ponés nada, queda el color de fondo.">
+                    <Tip>📐 Vertical, <b>1080 × 1920 px</b>. Usá una <b>textura suave sin texto</b> (mármol, tela, hojas, madera). Se oscurece sola para que se lea todo.</Tip>
                     <ImageUpload label="Subí una foto o textura" name="bgImg" businessId={biz.id} folder="marca" defaultValue={b.bgImg} max={1800} wide />
                     <label className="block space-y-1 text-sm">
                       <span className="muted">Cuánto se oscurece la foto</span>
@@ -164,6 +172,7 @@ async function Marca({
                     </label>
                   </Spot>
                   <Spot zone="tab" title="Iconito de la pestaña (opcional)" where="El dibujito chiquito que aparece en la pestaña del navegador y al guardar la tienda en el celular. Si no ponés nada, va tu logo.">
+                    <Tip>📐 Cuadrado, <b>512 × 512 px</b>, PNG. Un dibujo simple o tu inicial: las letras chicas no se leen.</Tip>
                     <ImageUpload label="Subí una imagen cuadrada" name="icon" businessId={biz.id} folder="marca" defaultValue={b.icon} max={256} />
                   </Spot>
                 </>

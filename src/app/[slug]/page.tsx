@@ -315,19 +315,23 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   return (
     <div className="space-y-6 pb-6">
       {biz.brand.cover && (
-        // Banner que sube el negocio: se respeta su diseño y se funde con el fondo en los 4 bordes.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={biz.brand.cover}
-          alt={biz.name}
-          className="feather -mx-4 block aspect-[3/1] w-[calc(100%+2rem)] max-w-none object-cover sm:mx-0 sm:mt-2 sm:w-full"
-        />
+        // Portada: el banner del negocio se ve ENTERO (sin recortar su diseño), a todo el ancho,
+        // fundido solo abajo con la página; el logo va en un sello redondo sobre el borde.
+        <div className="relative -mx-4 sm:mx-0 sm:mt-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block h-auto max-h-[80vh] w-full object-cover sm:rounded-t-2xl" />
+          {biz.brand.logo && (
+            <span className="cover-seal absolute -bottom-[56px] left-5 z-[2] grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-full">
+              <BrandLogo src={biz.brand.logo} alt="" className="seal-logo h-[86%] w-[86%]" />
+            </span>
+          )}
+        </div>
       )}
       <section
         className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "!mt-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}
       >
         <div
-          className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-3" : "mesh pt-10"}`}
+          className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? (biz.brand.logo ? "pt-[54px]" : "pt-4") : "mesh pt-10"}`}
         >
           {biz.brand.logo && !biz.brand.cover && (
             <BrandLogo

@@ -75,8 +75,8 @@ export function hasFeature(biz: Pick<Business, "plan" | "features"> & { plans?: 
 }
 
 /** La tienda está activa y no venció su plazo (misma regla que la base: biz_live). */
-export function isLive(biz: Pick<Business, "status" | "active_until">) {
-  return biz.status === "active" && (!biz.active_until || new Date(biz.active_until).getTime() > Date.now());
+export function isLive(biz: Pick<Business, "status" | "active_until" | "grace">) {
+  return biz.status === "active" && (!biz.active_until || new Date(biz.active_until).getTime() + (biz.grace ?? 0) * 864e5 > Date.now());
 }
 
 /** Días que le quedan (null = sin vencimiento; 0 o menos = vencida). */

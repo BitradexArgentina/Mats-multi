@@ -183,7 +183,7 @@ async function Catalogo({
         </p>
         {hasFeature(biz, "fotos") ? (
           <ImageUpload
-            label="Foto del servicio o producto"
+            label="Foto del servicio o producto (cuadrada, 1080 × 1080 px; una foto real de tu trabajo, con buena luz)"
             name="image"
             businessId={biz.id}
             folder="items"

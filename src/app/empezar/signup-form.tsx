@@ -65,6 +65,9 @@ export function SignupForm() {
           setState("idle");
           return;
         }
+        // Referido: si llegó con el link de otra tienda (?ref=...), queda anotado.
+        const ref = new URLSearchParams(window.location.search).get("ref");
+        if (ref && /^[a-z0-9-]{2,40}$/.test(ref)) await createClient().rpc("signup_ref", { p_slug: link, p_ref: ref });
         setState("ok");
       }}
     >

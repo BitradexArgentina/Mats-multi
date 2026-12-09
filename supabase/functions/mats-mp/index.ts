@@ -1,7 +1,7 @@
 // Mercado Pago automático de Multi Mats (Supabase Edge Function, gratis).
 // 1) POST {action:"pay", token, back}: crea el cobro con la cuenta de MP de la tienda y devuelve el link.
 // 2) Aviso de Mercado Pago (?biz=…): consulta el pago REAL con la clave de la tienda y, si está aprobado, confirma el turno.
-// 3) POST {action:"abono", slug, back}: cobro del abono mensual con la cuenta de MP de Mats.
+// 3) POST {action:"abono", slug, back, period?:"year"}: cobro del abono (mes o año) con la cuenta de MP de Mats.
 //    Aviso (?abono=1): consulta el pago con la clave de Mats y suma los días a la tienda.
 // 4) POST {action:"gift", slug, code, back}: cobro de una gift card con la cuenta de MP de la tienda.
 //    El aviso llega por ?biz=… con referencia "gc:<id>" y la activa sola (gc_mp_paid).
@@ -44,9 +44,10 @@ Deno.serve(async (req: Request) => {
       if (!r.ok) return json({ ok: false, mp: r.status }, 502);
       const p = await r.json();
       const ref = String(p.external_reference ?? "");
-      const biz = ref.startsWith("abono:") ? ref.slice(6) : "";
-      if (p.status !== "approved" || !UUID.test(biz)) return json({ ok: true, status: p.status });
-      const { data: res, error } = await sb.rpc("abono_confirm", { p_biz: biz, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
+      // Referencia abono:<id> (mes) o abono:<id>:y (año).
+      const [, biz = "", per = ""] = ref.split(":");
+      if (!ref.startsWith("abono:") || p.status !== "approved" || !UUID.test(biz)) return json({ ok: true, status: p.status });
+      const { data: res, error } = await sb.rpc("abono_paid", { p_biz: biz, p_payment: id, p_amount: Number(p.transaction_amount ?? 0), p_year: per === "y" });
       if (error) return json({ ok: false, error: error.message }, 500);
       return json({ ok: true, result: res });
     }
@@ -95,19 +96,24 @@ Deno.serve(async (req: Request) => {
       if (typeof b.slug !== "string" || !/^[a-z0-9-]{2,40}$/.test(b.slug)) return json({ error: "TIENDA_INVALIDA" }, 400);
       const [{ data: biz }, { data: cfg }, tok] = await Promise.all([
         sb.from("businesses").select("id, name").eq("slug", b.slug).maybeSingle(),
-        sb.from("platform_cfg").select("price_month, plan_days").eq("id", 1).maybeSingle(),
+        sb.from("platform_cfg").select("price_month, plan_days, year_months").eq("id", 1).maybeSingle(),
         matsKey(),
       ]);
       if (!biz) return json({ error: "TIENDA_INVALIDA" }, 404);
       if (!tok || !cfg?.price_month) return json({ error: "ABONO_NO_CONFIGURADO" }, 409);
       const back = typeof b.back === "string" && /^https:\/\/[^\s]{4,300}$/.test(b.back) ? b.back : undefined;
       const day = new Date().toISOString().slice(0, 10);
+      // Precio real de esta tienda (fundador / descuento de prueba) y si es por mes o por año.
+      const year = b.period === "year";
+      const { data: base } = await sb.rpc("abono_price", { p_biz: biz.id });
+      const unit = Number(base ?? cfg.price_month) * (year ? Number(cfg.year_months ?? 10) : 1);
+      const title = year ? `Multi Mats · 1 año · ${biz.name}` : `Multi Mats · ${cfg.plan_days ?? 30} días · ${biz.name}`;
       const r = await fetch(`${MP}/checkout/preferences`, {
         method: "POST",
-        headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `abono-${biz.id}-${day}-${cfg.price_month}` },
+        headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `abono-${biz.id}-${day}-${unit}-${year ? "y" : "m"}` },
         body: JSON.stringify({
-          items: [{ id: `abono-${biz.id}`, title: `Multi Mats · ${cfg.plan_days ?? 30} días · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: Number(cfg.price_month), currency_id: "ARS" }],
-          external_reference: `abono:${biz.id}`,
+          items: [{ id: `abono-${biz.id}`, title: title.slice(0, 120), quantity: 1, unit_price: unit, currency_id: "ARS" }],
+          external_reference: `abono:${biz.id}${year ? ":y" : ""}`,
           notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?abono=1`,
           statement_descriptor: "MULTI MATS",
           ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
