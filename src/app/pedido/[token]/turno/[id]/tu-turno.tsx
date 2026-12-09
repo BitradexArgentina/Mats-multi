@@ -8,6 +8,7 @@ import { IconArrow, IconCal, IconCheck, IconHourglass, IconPin, IconStore, IconW
 import { createClient } from "@/lib/supabase/client";
 import { dayKey, dayParts, freeSlots, hm, longDay, visibleDays, whenLabel, zonedMs, type Busy } from "@/lib/slots";
 import type { BookingConfig, StaffHours } from "@/types/db";
+import { TurnoCard, type CardData } from "@/components/turno-card";
 
 export type SelfCfg = { on: boolean; h: number; mv: boolean; cx: boolean; mx: number; txt: string };
 type B = { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number };
@@ -23,6 +24,8 @@ type Props = {
   booking: B;
   hours: StaffHours | null;
   now: number;
+  card: Omit<CardData, "handle">;
+  socials: { ig?: string; fb?: string; tk?: string };
 };
 
 const X = (p: { size?: number }) => (
@@ -254,6 +257,7 @@ export function TuTurno(p: Props) {
   return (
     <div className="space-y-5">
       {head("Tu turno")}
+      {(b.status === "reservado" || b.status === "completado") && <TurnoCard data={{ ...p.card, service: b.service }} socials={p.socials} />}
       {card(
         <>
           <Pill st={b.status} />

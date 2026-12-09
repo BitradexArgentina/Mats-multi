@@ -27,6 +27,7 @@ const GROUP_ZONE: Record<string, [Zone | Zone[], string]> = {
   "Lista de servicios": ["services", "El título que va arriba de tu lista de servicios."],
   "Ubicación": ["map", "El título de la parte del mapa."],
   "Cartel final": ["cartel", "El cartel con botón «Reservar» al final de la tienda."],
+  "Tarjeta del turno": ["hero", "La tarjeta «Turno confirmado» que tu clienta descarga y comparte en sus historias."],
 };
 
 const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) =>

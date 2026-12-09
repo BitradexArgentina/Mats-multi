@@ -18,6 +18,8 @@ export const TEXTS: TextDef[] = [
   { key: "cta_eyebrow", group: "Cartel final", label: "Texto chico", max: 20, def: () => "Agenda abierta" },
   { key: "cta_title", group: "Cartel final", label: "Frase", max: 34, def: () => "¿Lista para tu próximo turno?" },
   { key: "cta_btn", group: "Cartel final", label: "Botón", max: 12, def: () => "Reservar" },
+  { key: "tc_phrase", group: "Tarjeta del turno", label: "Frase de la tarjeta", max: 34, def: () => "Hoy me regalo un momento para mí" },
+  { key: "tc_tag", group: "Tarjeta del turno", label: "Palabras de abajo", max: 34, def: () => "Belleza · Cuidado · Bienestar" },
 ];
 
 /** Máximos de los textos que ya existían en Marca. */

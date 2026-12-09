@@ -29,6 +29,7 @@ async function save(slug: string, id: string | null, form: FormData) {
   if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
   const kind = form.get("kind") === "product" ? "product" : "service";
   const image = url(form, "image");
+  const image2 = url(form, "image2");
   const depRaw = txt(form, "deposit_pct", 5);
   const stockRaw = txt(form, "stock", 6);
   const row = {
@@ -50,7 +51,7 @@ async function save(slug: string, id: string | null, form: FormData) {
       kind === "product" && stockRaw !== ""
         ? num(form, "stock", 0, 1e6, 0)
         : null,
-    media: image ? [{ url: image, type: "image" as const }] : [],
+    media: [image, image2].filter(Boolean).map((u) => ({ url: u as string, type: "image" as const })),
     active: form.get("active") === "on",
     sort: num(form, "sort", -1e6, 1e6, 0),
     staff_id: kind === "service" ? txt(form, "staff_id", 40) || null : null,
@@ -182,13 +183,15 @@ async function Catalogo({
           Cuidados después”.
         </p>
         {hasFeature(biz, "fotos") ? (
-          <ImageUpload
-            label="Foto del servicio o producto (cuadrada, 1080 × 1080 px; una foto real de tu trabajo, con buena luz)"
-            name="image"
-            businessId={biz.id}
-            folder="items"
-            defaultValue={it?.media[0]?.url}
-          />
+          <div className="space-y-3">
+            <p className="text-[12.5px] text-[var(--soft)]">
+              Hasta 2 fotos por servicio. Ideal cuadradas de 1080 × 1080 px, fotos reales de tu trabajo con buena luz. Se achican solas para que tu tienda cargue rápido.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ImageUpload label="Foto 1 (la principal)" name="image" businessId={biz.id} folder="items" max={1080} defaultValue={it?.media[0]?.url} />
+              <ImageUpload label="Foto 2 (opcional)" name="image2" businessId={biz.id} folder="items" max={1080} defaultValue={it?.media[1]?.url} />
+            </div>
+          </div>
         ) : (
           <Field
             label="Foto (URL https)"

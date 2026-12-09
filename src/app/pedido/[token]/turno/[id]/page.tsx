@@ -4,13 +4,15 @@ import { BrandLogo } from "@/components/brand-logo";
 import { brandColor, withDemoBrand } from "@/lib/business";
 import { nowMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
+import { storeText } from "@/lib/texts";
 import type { BookingConfig, Brand, Contact, StaffHours } from "@/types/db";
 import { TuTurno, type SelfCfg } from "./tu-turno";
 
 export const metadata = { title: "Tu turno", robots: { index: false } };
 
 type V = {
-  business: { slug: string; name: string; contact: Contact; brand: Brand; tz: string; booking: BookingConfig; self: SelfCfg };
+  cn?: string | null;
+  business: { slug: string; name: string; contact: Contact; brand: Brand; payments: Record<string, unknown>; tz: string; booking: BookingConfig; self: SelfCfg };
   bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number }[];
 };
 
@@ -56,6 +58,15 @@ async function Turno({ params }: Pick<PageProps<"/pedido/[token]/turno/[id]">, "
           booking={{ ...k, moves: k.moves ?? 0 }}
           hours={hours}
           now={nowMs()}
+          card={{
+            biz: b.name,
+            logo,
+            name: o.cn ?? "",
+            service: k.service,
+            phrase: storeText(b as never, "tc_phrase", true),
+            tag: storeText(b as never, "tc_tag", true),
+          }}
+          socials={{ ig: b.contact?.instagram, fb: b.contact?.facebook, tk: b.contact?.tiktok }}
         />
       </section>
     </div>

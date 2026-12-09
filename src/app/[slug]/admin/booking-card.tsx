@@ -61,7 +61,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   // Mensaje de confirmación como Luciana: con el link «Tu turno» para verlo, cambiarlo o cancelarlo.
   const url = b.link && typeof window !== "undefined" ? `${window.location.origin}${b.link}` : "";
   const conf = url
-    ? `¡Hola ${first}! 💜 Tu turno quedó confirmado. ¡Muchas gracias por elegir ${bizName} y confiar en nuestro trabajo! ✨\n\n📅 ${b.service} · ${b.when}\n\n🎟️ Tu turno confirmado:\n👉 ${url}\n\n🔁 Si necesitás modificar o cancelar tu turno, podés hacerlo desde este mismo enlace.\n\n💜 ¡Nos encanta acompañarte y esperamos que disfrutes tu experiencia con nosotros!`
+    ? `¡Hola ${first}! 💜 Tu turno quedó confirmado. ¡Muchas gracias por elegir ${bizName} y confiar en nuestro trabajo! ✨\n\n📅 ${b.service} · ${b.when}\n\n🎟️ Tu tarjeta con el turno confirmado:\n👉 ${url}\n\n🔁 Si necesitás modificar o cancelar tu turno, podés hacerlo desde este mismo enlace.\n\n💜 ¡Nos encanta acompañarte y esperamos que disfrutes tu experiencia con nosotros!`
     : "";
   const MSG: Partial<Record<Kind, string>> = {
     aceptar: conf || `¡Hola ${first}! Te confirmamos tu turno de ${b.service} el ${b.when} en ${bizName}.${b.no ? ` Reserva ${b.no}.` : ""} ¡Te esperamos! ✨`,

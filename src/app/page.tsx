@@ -8,8 +8,8 @@ import { formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 
 export const metadata = {
-  title: "Multi Mats · Turnos online y tienda para tu centro de estética",
-  description: "Tu tienda con turnero, seña por Mercado Pago o transferencia y panel para manejar todo desde el celular. Sin comisión por venta.",
+  title: "Multi Mats · Reservas online, webs y sistemas a tu medida",
+  description: "Tienda con turnero para cualquier negocio que trabaje con reservas, webs profesionales y sistemas automatizados con tu marca. Sin comisión por venta.",
 };
 
 type Offer = Awaited<ReturnType<typeof matsOffer>>;
@@ -40,7 +40,7 @@ function Lead({ children }: { children: ReactNode }) {
 
 const PAINS = [
   "Respondés el mismo «¿tenés turno?» veinte veces por día.",
-  "Clientas que reservan, no avisan y no vienen.",
+  "Clientes que reservan, no avisan y no vienen.",
   "Huecos en la agenda que nadie ve.",
   "Señas que hay que perseguir y anotar a mano.",
 ];
@@ -50,7 +50,7 @@ const SHOWCASE = [
     img: "/landing/servicios.jpg",
     kicker: "Tu vidriera",
     title: "Una tienda que se ve como una marca de lujo",
-    text: "Tu banner, tu logo y tus colores en una página pensada para vender. Cada servicio con su foto, duración, precio y descuento, para que tu clienta elija sin escribirte.",
+    text: "Tu banner, tu logo y tus colores en una página pensada para vender. Cada servicio con su foto, duración, precio y descuento, para que tu cliente elija sin escribirte.",
     points: ["Tu link propio para Instagram y WhatsApp", "Ofertas, novedades y productos a la vista", "Código QR listo para imprimir"],
   },
   {
@@ -58,7 +58,7 @@ const SHOWCASE = [
     kicker: "Turnero 24 h",
     title: "Reservan solas, a cualquier hora",
     text: "Eligen el día y el horario libre, dejan la seña y listo. El sistema bloquea cada horario al instante: dos turnos jamás se pisan.",
-    points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "La clienta reprograma o cancela sola"],
+    points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "El cliente reprograma o cancela solo"],
   },
 ];
 
@@ -66,12 +66,23 @@ const FEATURES: [(p: { size?: number }) => ReactNode, string, string][] = [
   [IconCal, "Agenda por profesional", "Cada una con su horario, francos y su columna en la agenda del día."],
   [IconCard, "Cobro directo", "Mercado Pago o transferencia. El 100% del dinero va a tu cuenta."],
   [IconSpark, "Avisos al instante", "Una notificación en tu celular con cada reserva nueva."],
-  [IconClock, "Recordatorios", "Cada clienta recibe su recordatorio antes del turno."],
-  [IconUser, "Ficha de clientas", "Historial, cuánto gastó, cumpleaños y quién no vino."],
-  [IconHeart, "Fidelidad", "Tarjeta de puntos, cupones y gift cards que traen clientas de vuelta."],
+  [IconClock, "Recordatorios", "Cada cliente recibe su recordatorio antes del turno."],
+  [IconUser, "Ficha de clientes", "Historial, cuánto gastó, cumpleaños y quién no vino."],
+  [IconHeart, "Fidelidad", "Tarjeta de puntos, cupones y gift cards que traen clientes de vuelta."],
   [IconStore, "Tu marca", "Logo, banner, colores y textos propios. Nada de plantillas genéricas."],
   [IconLock, "Datos protegidos", "Cada negocio aislado, con su acceso y su equipo con permisos."],
 ];
+
+const RUBROS = ["Estética", "Barberías", "Peluquerías", "Uñas y pestañas", "Spa y masajes", "Consultorios", "Psicología", "Nutrición", "Kinesiología", "Odontología", "Tatuajes", "Fotografía", "Clases y talleres", "Entrenadores", "Veterinarias", "Canchas y espacios"];
+
+const CUSTOM = [
+  ["Seña a tu manera", "Con seña o sin seña, el porcentaje que quieras, o el pago total por adelantado. Servicio por servicio."],
+  ["Cómo te pagan", "Mercado Pago automático, transferencia o en el local. Vos elegís qué medios ofrecer."],
+  ["Tus horarios", "Días, horarios, francos y descansos de cada profesional. Bloqueás lo que quieras."],
+  ["Cambios y cancelaciones", "Hasta cuántas horas antes y cuántas veces puede reprogramar cada cliente."],
+  ["Tu imagen", "Logo, banner, colores, fondo, tipografía y cada texto de tu tienda."],
+  ["Qué se muestra", "Ordenás y ocultás secciones, y prendés solo las funciones que vas a usar."],
+] as const;
 
 const STEPS = [
   ["Te anotás", "Nombre de tu negocio y tu WhatsApp. Te activamos la prueba en el día."],
@@ -92,8 +103,10 @@ const FAQ = [
   ["¿Necesito saber de tecnología?", "No. Si usás WhatsApp, podés usar Multi Mats. Te acompañamos en la puesta en marcha y el panel te guía en cada paso."],
   ["¿Cobran comisión por cada turno?", "No. Pagás un abono fijo por mes y el 100% de lo que cobrás es tuyo, directo en tu Mercado Pago o tu cuenta."],
   ["¿Qué pasa cuando termina la prueba?", "Elegís si seguís. Si no activás, tu tienda se pausa sin borrar nada, y la retomás cuando quieras."],
-  ["¿Puedo tener varias profesionales?", "Sí. Cada una con su horario, sus francos y su agenda. El sistema nunca superpone turnos."],
-  ["¿Mis clientas tienen que descargar algo?", "No. Reservan desde el link en el navegador del celular, en menos de un minuto."],
+  ["¿Sirve para mi rubro?", "Sí. Funciona para cualquier negocio que trabaje con turnos o reservas: estética, barberías, consultorios, estudios, clases, canchas y mucho más. Y si necesitás algo distinto, lo armamos a tu medida."],
+  ["¿Puedo tener varios profesionales?", "Sí. Cada uno con su horario, sus francos y su agenda. El sistema nunca superpone turnos."],
+  ["¿Puedo elegir si cobro seña?", "Sí. Elegís si pedís seña o no, qué porcentaje, o si cobrás el total por adelantado. Lo podés definir servicio por servicio."],
+  ["¿Mis clientes tienen que descargar algo?", "No. Reservan desde el link en el navegador del celular, en menos de un minuto."],
 ];
 
 /* ---------- página ---------- */
@@ -107,13 +120,13 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-8 lg:grid-cols-[1.1fr_.9fr] lg:pt-16">
           <div className="space-y-7 text-center lg:text-left">
             <MatsBrand full className="mx-auto w-full max-w-[360px] lg:mx-0" />
-            <span className="tagc">Turnos online para centros de estética</span>
+            <span className="tagc">Reservas online para todo tipo de negocio</span>
             <h1 className="title-grad text-[44px] leading-[1.02] sm:text-[64px]">
               Tu agenda llena.
               <span className="block bg-[image:var(--metal-text)] bg-clip-text italic text-transparent">Sin responder mensajes.</span>
             </h1>
             <p className="mx-auto max-w-lg text-[17px] leading-relaxed text-[var(--soft)] lg:mx-0">
-              La tienda con turnero que trabaja por vos las 24 horas: tus clientas reservan, dejan la seña y reciben su recordatorio. Vos solo atendés.
+              La tienda con turnero que trabaja por vos las 24 horas: tus clientes reservan, dejan la seña si la pedís y reciben su recordatorio. Vos solo atendés.
             </p>
             <Suspense fallback={<Ctas o={null} />}>
               <OfferCtas />
@@ -121,7 +134,7 @@ export default function Home() {
           </div>
           <div className="relative mx-auto w-full max-w-[330px]">
             <div aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
-            <Phone src="/landing/tienda.jpg" alt="Tienda online de un centro de estética" className="relative" />
+            <Phone src="/landing/tienda.jpg" alt="Tienda online con turnero" className="relative" />
             <div className="card !absolute -left-10 bottom-[7%] hidden w-[190px] !rounded-2xl p-3.5 sm:block">
               <p className="eyebrow !text-[9.5px]">Nueva reserva</p>
               <b className="mt-1 block text-[14px]">Lifting de pestañas</b>
@@ -156,11 +169,24 @@ export default function Home() {
         </div>
       </section>
 
+
+      {/* RUBROS */}
+      <section className="mx-auto max-w-5xl space-y-5 px-5 pt-16 text-center">
+        <p className="eyebrow">Para cualquier negocio que trabaje con reservas</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          {RUBROS.map((r) => (
+            <span key={r} className="rounded-full border border-[var(--gold-soft)] bg-[var(--layer2)] px-3.5 py-1.5 text-[13px] text-[var(--ink)]">
+              {r}
+            </span>
+          ))}
+        </div>
+      </section>
+
       <div className="mx-auto max-w-6xl space-y-28 px-5 py-24">
         {/* DOLOR */}
         <section className="mx-auto max-w-3xl space-y-8">
           <Kicker>El problema</Kicker>
-          <H2>Tu talento está en la camilla, no en el chat</H2>
+          <H2>Tu tiempo vale más que contestar el chat</H2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {PAINS.map((p) => (
               <li key={p} className="card-soft flex items-start gap-3 p-4 text-[15px] leading-snug">
@@ -170,7 +196,7 @@ export default function Home() {
             ))}
           </ul>
           <p className="text-center text-[18px] leading-relaxed">
-            Multi Mats ordena todo eso en <b className="text-[var(--pk)]">un solo link</b>. Tus clientas reservan y pagan solas; vos ves la agenda del día en el celular.
+            Multi Mats ordena todo eso en <b className="text-[var(--pk)]">un solo link</b>. Tus clientes reservan y pagan solos; vos ves la agenda del día en el celular.
           </p>
         </section>
 
@@ -179,7 +205,7 @@ export default function Home() {
           <div className="space-y-4">
             <Kicker>El producto</Kicker>
             <H2>Diseñado para que tu negocio se vea premium</H2>
-            <Lead>Cada detalle está pensado para que tu clienta confíe, elija y reserve en menos de un minuto.</Lead>
+            <Lead>Cada detalle está pensado para que tu cliente confíe, elija y reserve en menos de un minuto.</Lead>
           </div>
           {SHOWCASE.map((s, i) => (
             <div key={s.title} className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-20 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
@@ -227,6 +253,26 @@ export default function Home() {
           </div>
         </section>
 
+        {/* PERSONALIZABLE */}
+        <section className="space-y-10">
+          <div className="space-y-4">
+            <Kicker>Todo personalizable</Kicker>
+            <H2>Tu negocio, tus reglas</H2>
+            <Lead>Cada tienda se configura a su medida. Nada de reglas fijas que no encajan con tu forma de trabajar.</Lead>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CUSTOM.map(([t, d], i) => (
+              <div key={t} className="card-soft flex gap-4 p-5">
+                <span className="price text-[30px] leading-none opacity-80">{String(i + 1).padStart(2, "0")}</span>
+                <span>
+                  <b className="block text-[16px]">{t}</b>
+                  <span className="mt-1 block text-[14px] leading-snug text-[var(--soft)]">{d}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* CÓMO FUNCIONA */}
         <section className="space-y-10">
           <div className="space-y-4">
@@ -245,6 +291,42 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* AGENCIA */}
+        <section className="relative overflow-hidden rounded-[28px] border border-[var(--gold-line)] bg-[linear-gradient(160deg,#16120c,#080706)] px-6 py-14 sm:px-12">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
+          <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_.9fr]">
+            <div className="space-y-5 text-center lg:text-left">
+              <p className="eyebrow">Más que un turnero</p>
+              <h2 className="title-grad text-[34px] leading-[1.08] sm:text-[46px]">
+                Diseñamos lo que tu negocio <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">necesita</em>
+              </h2>
+              <p className="text-[16px] leading-relaxed text-[var(--soft)]">
+                Multi Mats es también un estudio digital. Creamos webs profesionales a tu manera, en cualquier rubro, y armamos sistemas automatizados o semiautomatizados según lo que necesite tu negocio. Todo con tu marca, cuidado al detalle.
+              </p>
+              <Suspense fallback={null}>
+                <AgencyCta />
+              </Suspense>
+            </div>
+            <ul className="space-y-3">
+              {[
+                ["Webs profesionales", "Sitios a medida para cualquier nicho, rápidos y pensados para vender."],
+                ["Sistemas automatizados", "Pedidos, reservas, cobros, avisos y reportes que trabajan solos."],
+                ["Tu marca al detalle", "Identidad, colores y textos coherentes en cada pantalla."],
+              ].map(([t, d]) => (
+                <li key={t} className="card flex items-start gap-4 !rounded-2xl p-5">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] text-[var(--pk)]">
+                    <IconCheck size={14} />
+                  </span>
+                  <span>
+                    <b className="block text-[16px]">{t}</b>
+                    <span className="mt-1 block text-[14px] leading-snug text-[var(--soft)]">{d}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         {/* COMPARACIÓN */}
@@ -291,7 +373,7 @@ export default function Home() {
         <section className="mx-auto max-w-3xl space-y-10">
           <div className="space-y-4">
             <Kicker>Preguntas frecuentes</Kicker>
-            <H2>Lo que todas preguntan</H2>
+            <H2>Lo que más nos preguntan</H2>
           </div>
           <div className="space-y-3">
             {FAQ.map(([q, a]) => (
@@ -316,7 +398,7 @@ export default function Home() {
               ))}
             </span>
             <h2 className="title-grad text-[38px] leading-[1.05] sm:text-[54px]">
-              Tu próxima clienta está buscando turno <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">ahora mismo</em>
+              Tu próximo cliente está buscando turno <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">ahora mismo</em>
             </h2>
             <p className="text-[17px] text-[var(--soft)]">Que te encuentre lista. Activá tu tienda hoy y recibí tu primera reserva esta semana.</p>
             <Suspense fallback={<Ctas o={null} />}>
@@ -337,6 +419,20 @@ export default function Home() {
         </p>
       </footer>
     </main>
+  );
+}
+
+async function AgencyCta() {
+  const o = await matsOffer();
+  if (!o.wa) return null;
+  return (
+    <a
+      href={waLink(o.wa, "Hola, quiero contarles mi proyecto para una web o un sistema a medida.")}
+      target="_blank"
+      className="btn btn-outline mx-auto !min-h-[54px] max-w-xs !rounded-2xl lg:mx-0"
+    >
+      <IconWhatsApp size={18} /> Contanos tu proyecto
+    </a>
   );
 }
 
@@ -409,7 +505,7 @@ async function Price() {
             <p className="text-[16px] text-[var(--soft)]">Un abono mensual fijo, sin comisión por venta. Escribinos y te pasamos el precio.</p>
           )}
           <ul className="space-y-2.5 text-left text-[15px]">
-            {["Tienda con tu marca y link propio", "Turnero 24 h con seña", "Agenda por profesional", "Recordatorios y avisos", "Ficha de clientas, cupones y gift cards", "Soporte directo por WhatsApp"].map((t) => (
+            {["Tienda con tu marca y link propio", "Turnero 24 h con seña", "Agenda por profesional", "Recordatorios y avisos", "Ficha de clientes, cupones y gift cards", "Soporte directo por WhatsApp"].map((t) => (
               <li key={t} className="flex items-center gap-3">
                 <span className="text-[var(--pk)]">
                   <IconCheck size={16} />
