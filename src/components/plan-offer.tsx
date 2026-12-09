@@ -1,5 +1,6 @@
 import { AbonoPay } from "@/components/abono-pay";
 import { formatPrice } from "@/lib/format";
+import { MatsWa } from "@/components/mats-wa";
 import type { createClient } from "@/lib/supabase/server";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
@@ -8,9 +9,10 @@ type Sb = Awaited<ReturnType<typeof createClient>>;
  * Botones para activar el plan: por mes y por año (2 meses gratis), con el precio real de la tienda
  * (precio fundador y descuento por pagar durante la prueba ya aplicados por la base).
  */
-export async function PlanOffer({ slug, businessId, supabase, mp }: { slug: string; businessId: string; supabase: Sb; mp: boolean }) {
+export async function PlanOffer({ slug, name, businessId, supabase, mp }: { slug: string; name: string; businessId: string; supabase: Sb; mp: boolean }) {
   const { data: q } = await supabase.rpc("abono_quote", { p_business: businessId });
-  if (!q?.month || !mp) return <p className="muted text-[13px]">Para activar tu plan escribile a Mats por WhatsApp.</p>;
+  const wa = <MatsWa label="Activar mi plan por WhatsApp" text={`¡Hola Multi Mats! Soy de ${name} (/${slug}). Quiero activar mi plan.`} />;
+  if (!q?.month || !mp) return wa;
   const free = q.months < 12 ? 12 - q.months : 0;
   const off = q.list && q.month < q.list ? Math.round((1 - q.month / q.list) * 100) : 0;
   return (
@@ -25,11 +27,12 @@ export async function PlanOffer({ slug, businessId, supabase, mp }: { slug: stri
           )}
         </p>
       )}
-      <AbonoPay slug={slug} label={`Activar por ${formatPrice(q.month, "ARS")} al mes`} />
+      {wa}
+      <AbonoPay slug={slug} outline label={`Pagar ${formatPrice(q.month, "ARS")} al mes con Mercado Pago`} />
       {q.year && (
         <AbonoPay slug={slug} period="year" outline label={`1 año por ${formatPrice(q.year, "ARS")}${free > 0 ? ` (${free} meses gratis)` : ""}`} />
       )}
-      <p className="muted text-[11.5px]">Pagás con Mercado Pago y se activa solo, al instante.</p>
+      <p className="muted text-[11.5px]">Con Mercado Pago se activa solo, al instante.</p>
     </div>
   );
 }

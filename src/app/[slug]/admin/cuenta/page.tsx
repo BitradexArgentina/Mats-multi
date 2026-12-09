@@ -55,7 +55,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
             " · sin vencimiento"
           )}
         </p>
-        <PlanOffer slug={slug} businessId={biz.id} supabase={supabase} mp={offer.mp} />
+        <PlanOffer slug={slug} name={biz.name} businessId={biz.id} supabase={supabase} mp={offer.mp} />
       </section>
       {team && (
         <section className="space-y-2">

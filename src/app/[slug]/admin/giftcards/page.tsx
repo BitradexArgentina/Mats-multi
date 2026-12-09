@@ -1,4 +1,5 @@
 import Loading from "@/app/[slug]/admin/loading";
+import { NotInPlan } from "@/components/mats-wa";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/form";
 import { requireMember } from "@/lib/admin";
@@ -22,7 +23,7 @@ async function Gifts({ params }: Pick<PageProps<"/[slug]/admin/giftcards">, "par
   const { slug } = await params;
   const { biz, supabase, member, owner, can } = await requireMember(slug);
   if (!member || !can("promos")) return <NoAccess />;
-  if (!hasFeature(biz, "giftcards")) return <p className="card p-4 text-sm">Las gift cards no están activas en tu plan. Escribile a Mats para sumarlas.</p>;
+  if (!hasFeature(biz, "giftcards")) return <NotInPlan what="Las gift cards" biz={biz} />;
   const [{ data }, items] = await Promise.all([
     supabase.from("giftcards").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(500),
     listItems(biz.id),

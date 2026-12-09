@@ -1,4 +1,5 @@
 import Loading from "@/app/[slug]/admin/loading";
+import { NotInPlan } from "@/components/mats-wa";
 import { refreshStore } from "@/lib/business";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -75,7 +76,7 @@ async function Promos({ params, searchParams }: Pick<PageProps<"/[slug]/admin/pr
   const fid = hasFeature(biz, "fidelidad");
   const cup = hasFeature(biz, "cupones");
   const gif = hasFeature(biz, "giftcards");
-  if (!fid && !cup && !gif) return <p className="card p-4 text-sm">Las promos no están activas en tu plan. Escribile a Mats para sumarlas.</p>;
+  if (!fid && !cup && !gif) return <NotInPlan what="Las promos" biz={biz} />;
   const { data: cs } = cup ? await supabase.from("coupons").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }) : { data: [] };
   const coupons = (cs ?? []) as Coupon[];
   const $ = (n: number) => formatPrice(Number(n), biz.currency);

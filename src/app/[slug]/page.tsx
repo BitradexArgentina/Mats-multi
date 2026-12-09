@@ -60,14 +60,14 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       : null;
   const perks = [
     {
-      i: services ? <IconCal size={20} /> : <IconCart size={20} />,
+      i: services ? <IconCal size={16} /> : <IconCart size={16} />,
       t: t("perk1_t"),
       s: t("perk1_s"),
     },
-    { i: <IconCard size={20} />, t: t("perk2_t"), s: t("perk2_s") },
-    { i: <IconAward size={20} />, t: t("perk3_t"), s: t("perk3_s") },
+    { i: <IconCard size={16} />, t: t("perk2_t"), s: t("perk2_s") },
+    { i: <IconAward size={16} />, t: t("perk3_t"), s: t("perk3_s") },
     {
-      i: c.whatsapp ? <IconWhatsApp size={20} /> : <IconLock size={20} />,
+      i: c.whatsapp ? <IconWhatsApp size={16} /> : <IconLock size={16} />,
       t: t("perk4_t"),
       s: t("perk4_s"),
     },
@@ -88,13 +88,13 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   const blocks: Record<SectionKey, React.ReactNode> = {
     perks: (
       <>
-        <ul className="card grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4">
+        <ul className="card grid grid-cols-2 gap-x-3 gap-y-2.5 px-3 py-2.5">
           {perks.map((x, n) => (
-            <li key={n} className="flex items-center gap-2.5">
-              <span className="icn h-9 w-9 shrink-0">{x.i}</span>
-              <span className="min-w-0 leading-tight">
-                <b className="block text-[13px] font-semibold">{x.t}</b>
-                <small className="text-[11.5px] text-[var(--soft)]">
+            <li key={n} className="flex items-center gap-2">
+              <span className="icn h-7 w-7 shrink-0">{x.i}</span>
+              <span className="min-w-0 leading-[1.15]">
+                <b className="block text-[11.5px] font-semibold">{x.t}</b>
+                <small className="text-[10.5px] text-[var(--soft)]">
                   {x.s}
                 </small>
               </span>
@@ -321,7 +321,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={biz.brand.cover} alt={biz.name} className="cover-fade block h-auto max-h-[min(66vw,470px)] w-full object-cover object-center sm:rounded-t-2xl" />
           {biz.brand.logo && (
-            <span className="cover-seal absolute -bottom-[56px] left-5 z-[2] grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-full">
+            <span className="cover-seal absolute -bottom-[44px] left-5 z-[2] grid h-[60px] w-[60px] place-items-center overflow-hidden rounded-full">
               <BrandLogo src={biz.brand.logo} alt="" className="seal-logo h-[86%] w-[86%]" />
             </span>
           )}
@@ -331,7 +331,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "!mt-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}
       >
         <div
-          className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? (biz.brand.logo ? "pt-[54px]" : "pt-4") : "mesh pt-10"}`}
+          className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? (biz.brand.logo ? "pt-[50px]" : "pt-4") : "mesh pt-10"}`}
         >
           {biz.brand.logo && !biz.brand.cover && (
             <BrandLogo

@@ -5,6 +5,7 @@ import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
 import { getBusiness, matsOffer, panelColor } from "@/lib/business";
 import { PlanOffer } from "@/components/plan-offer";
+import { waLink } from "@/lib/whatsapp";
 import type { Business } from "@/types/db";
 import { createClient } from "@/lib/supabase/server";
 
@@ -86,7 +87,7 @@ async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Busi
   const live = isLive(biz);
   // Fuera de la prueba solo avisamos los últimos 5 días.
   if (!trial && live && left > 5) return null;
-  const pay = <PlanOffer slug={slug} businessId={biz.id} supabase={supabase} mp={offer.mp} />;
+  const pay = <PlanOffer slug={slug} name={biz.name} businessId={biz.id} supabase={supabase} mp={offer.mp} />;
   const n = (x: number) => `${x} ${x === 1 ? "día" : "días"}`;
   if (!live) {
     const { data: w } = await supabase.rpc("biz_wins", { p_business: biz.id });
@@ -118,7 +119,18 @@ async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Busi
           <span>
             🎁 Prueba gratis: te quedan <b className="brand">{n(left)}</b>
           </span>
-          <span className="chip !h-8 shrink-0 text-[12.5px]">Activar</span>
+          {offer.wa ? (
+            <a
+              href={waLink(offer.wa, `¡Hola Multi Mats! Soy de ${biz.name} (/${slug}). Quiero activar mi plan.`)}
+              target="_blank"
+              rel="noopener"
+              className="chip !h-8 shrink-0 !border-[#25d366]/60 text-[12.5px] !text-[#5ee08f]"
+            >
+              Activar por WhatsApp
+            </a>
+          ) : (
+            <span className="chip !h-8 shrink-0 text-[12.5px]">Activar ▾</span>
+          )}
         </summary>
         <div className="mt-3 space-y-2">
           {offer.early > 0 && (

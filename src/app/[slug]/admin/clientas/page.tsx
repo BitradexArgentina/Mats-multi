@@ -1,4 +1,5 @@
 import Loading from "@/app/[slug]/admin/loading";
+import { NotInPlan } from "@/components/mats-wa";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -75,7 +76,7 @@ async function Clientas({
   const { biz, supabase, member, can } = await requireMember(slug);
   if (!member || !can("clientas")) return <NoAccess />;
   if (!hasFeature(biz, "clientes"))
-    return <p className="card p-4 text-sm">La ficha de clientas no está activa en tu plan. Escribile a Mats para sumarla.</p>;
+    return <NotInPlan what="La ficha de clientas" biz={biz} />;
 
   const { data } = await supabase.rpc("clients_summary", { p_business: biz.id });
   const all = (data ?? []) as ClientRow[];

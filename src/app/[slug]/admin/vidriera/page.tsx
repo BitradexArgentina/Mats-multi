@@ -1,4 +1,5 @@
 import Loading from "@/app/[slug]/admin/loading";
+import { NotInPlan } from "@/components/mats-wa";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -61,7 +62,7 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
   const tr = hasFeature(biz, "trabajos");
   const st = hasFeature(biz, "studio");
   const pr = hasFeature(biz, "promo");
-  if (!tr && !st && !pr) return <p className="card p-4 text-sm">La vidriera no está activa en tu plan. Escribile a Mats para sumarla.</p>;
+  if (!tr && !st && !pr) return <NotInPlan what="La vidriera" biz={biz} />;
   const b = biz.brand;
   const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
 
