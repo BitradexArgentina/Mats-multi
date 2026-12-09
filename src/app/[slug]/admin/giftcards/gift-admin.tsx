@@ -101,7 +101,7 @@ export function GiftAdmin(p: Props) {
       window.addEventListener("afterprint", done);
       window.print();
       setTimeout(done, 1500);
-    }, 250);
+    }, 900);
   }
 
   const send = (g: Look) => waLink(g.tel, gcMsgSend(g, site, p.slug, p.address, p.name));
