@@ -15,7 +15,7 @@ export const FEATURE_GROUPS = [
 export const FEATURES = [
   { key: "turnero", group: "base", label: "Turnero", hint: "Reservas de turnos online" },
   { key: "fotos", group: "base", label: "Subir fotos", hint: "Logo, banner y fotos de servicios" },
-  { key: "mp_auto", group: "base", label: "Mercado Pago automático", hint: "El turno se confirma solo al pagar", soon: true },
+  { key: "mp_auto", group: "base", label: "Mercado Pago automático", hint: "El turno se confirma solo al pagar" },
   { key: "reagendar", group: "turnos", label: "Clienta reagenda o cancela sola", hint: "Desde el link de su reserva, con plazo y máx. 2 cambios" },
   { key: "semana", group: "turnos", label: "Agenda semanal", hint: "Vista de la semana completa" },
   { key: "espera", group: "turnos", label: "Lista de espera", hint: "Se anota y se le avisa si se libera" },

@@ -1,15 +1,17 @@
 import { refreshStore } from "@/lib/business";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { hasFeature } from "@/lib/features";
 import { Suspense } from "react";
 import { Check, Field, NoAccess, Save } from "@/components/form";
 import { requireMember, txt, url } from "@/lib/admin";
 
 export const metadata = { title: "Cobros" };
 
-export default function Page({ params }: PageProps<"/[slug]/admin/cobros">) {
+export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/cobros">) {
   return (
     <Suspense>
-      <Cobros params={params} />
+      <Cobros params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -23,8 +25,9 @@ async function save(slug: string, form: FormData) {
     .from("businesses")
     .update({
       payments: {
+        mpauto: biz.payments?.mpauto,
         transfer: form.get("transfer") === "on",
-        mp: form.get("mp") === "on" && Boolean(mplink),
+        mp: form.get("mp") === "on" && (Boolean(mplink) || Boolean(biz.payments?.mpauto)),
         titular: txt(form, "titular", 80),
         banco: txt(form, "banco", 80),
         alias: txt(form, "alias", 40),
@@ -40,16 +43,65 @@ async function save(slug: string, form: FormData) {
   refreshStore(slug, biz.id);
 }
 
+async function saveMp(slug: string, form: FormData) {
+  "use server";
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) throw new Error("NO_AUTORIZADO");
+  const token = form.get("off") === "1" ? "" : String(form.get("token") ?? "").trim();
+  const { error } = await supabase.rpc("mp_set_token", { p_business: biz.id, p_token: token });
+  if (error) redirect(`/${slug}/admin/cobros?mp=${error.message.includes("CLAVE_MP_INVALIDA") ? "mala" : "error"}`);
+  revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
+  redirect(`/${slug}/admin/cobros?mp=${token ? "ok" : "off"}`);
+}
+
 async function Cobros({
   params,
-}: Pick<PageProps<"/[slug]/admin/cobros">, "params">) {
+  searchParams,
+}: Pick<PageProps<"/[slug]/admin/cobros">, "params" | "searchParams">) {
   const { slug } = await params;
   const { biz, owner } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
   const p = biz.payments;
+  const mpMsg = { ok: "✅ Listo: Mercado Pago automático conectado.", off: "Mercado Pago automático desconectado.", mala: "Esa clave no es válida. Tiene que empezar con APP_USR-", error: "No se pudo guardar. Probá de nuevo." }[String((await searchParams).mp ?? "")];
 
   return (
-    <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
+    <div className="max-w-xl space-y-4">
+    {hasFeature(biz, "mp_auto") && (
+      <section className="card space-y-3 p-4">
+        <h2 className="font-head text-[18px] font-bold">⚡ Mercado Pago automático</h2>
+        <p className="text-[13.5px] text-[var(--soft)]">
+          La clienta paga con Mercado Pago y el turno se confirma solo, sin que revises nada. La plata entra directo a tu cuenta.
+        </p>
+        {mpMsg && <p className="rounded-xl border border-[var(--hair2)] p-2.5 text-sm">{mpMsg}</p>}
+        {p.mpauto ? (
+          <form action={saveMp.bind(null, slug)} className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-emerald-300">● Conectado</span>
+            <input type="hidden" name="off" value="1" />
+            <button className="btn btn-outline !min-h-10 !w-auto !px-4 !text-[13px]">Desconectar</button>
+          </form>
+        ) : (
+          <form action={saveMp.bind(null, slug)} className="space-y-3">
+            <ol className="list-decimal space-y-1 pl-5 text-[13px] text-[var(--soft)]">
+              <li>
+                Entrá a{" "}
+                <a className="brand underline" href="https://www.mercadopago.com.ar/developers/panel/app" target="_blank" rel="noreferrer">
+                  Mercado Pago Developers
+                </a>{" "}
+                con tu cuenta de Mercado Pago.
+              </li>
+              <li>Tocá «Crear aplicación», ponele el nombre de tu negocio y elegí «Pagos online» → «Checkout Pro».</li>
+              <li>Entrá a «Credenciales de producción» y copiá el «Access Token» (empieza con APP_USR-).</li>
+              <li>Pegalo acá abajo y tocá Conectar.</li>
+            </ol>
+            <input name="token" required placeholder="APP_USR-…" autoComplete="off" className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]" />
+            <button className="btn btn-primary">Conectar Mercado Pago</button>
+            <p className="muted text-[12px]">Tu clave queda guardada en secreto: nadie la puede ver, ni siquiera desde el panel.</p>
+          </form>
+        )}
+      </section>
+    )}
+    <form action={save.bind(null, slug)} className="space-y-4">
       <h1 className="title-grad text-3xl">Cobros</h1>
       <h2 className="eyebrow">Transferencia</h2>
       <Check
@@ -86,9 +138,10 @@ async function Cobros({
         name="mplink"
         defaultValue={p.mplink}
         placeholder="https://mpago.la/..."
-        hint="Creá un link de pago en tu cuenta de Mercado Pago y pegalo acá. El cobro automático llega en la fase 4."
+        hint={p.mpauto ? "Opcional: con Mercado Pago automático conectado no hace falta." : "Creá un link de pago en tu cuenta de Mercado Pago y pegalo acá (o conectá Mercado Pago automático arriba)."}
       />
       <Save />
     </form>
+    </div>
   );
 }

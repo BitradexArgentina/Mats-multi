@@ -52,6 +52,8 @@ export type Payments = {
   cvu?: string;
   instrucciones?: string;
   mplink?: string;
+  /** Mercado Pago automático conectado (la clave queda en mp_keys, nunca acá). */
+  mpauto?: boolean;
 };
 
 export type DaySchedule = { on: boolean; from: string; to: string };
@@ -273,6 +275,7 @@ export type Database = {
     Functions: {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       mats_contact: { Args: Record<string, never>; Returns: string };
+      mp_set_token: { Args: { p_business: string; p_token: string }; Returns: boolean };
       is_member: { Args: { p_business: string }; Returns: boolean };
       is_owner: { Args: { p_business: string }; Returns: boolean };
       platform_owners: { Args: Record<string, never>; Returns: { business_id: string; email: string }[] };

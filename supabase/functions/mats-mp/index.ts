@@ -1,0 +1,89 @@
+// Mercado Pago automático de Multi Mats (Supabase Edge Function, gratis).
+// 1) POST {action:"pay", token, back}: crea el cobro con la cuenta de MP de la tienda y devuelve el link.
+// 2) Aviso de Mercado Pago (?biz=…): consulta el pago REAL con la clave de la tienda y, si está aprobado, confirma el turno.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const MP = "https://api.mercadopago.com";
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "access-control-allow-methods": "POST, GET, OPTIONS",
+};
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "content-type": "application/json" } });
+const UUID = /^[0-9a-f-]{36}$/i;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const url = new URL(req.url);
+  const keyOf = async (biz: string) => (await sb.from("mp_keys").select("token").eq("business_id", biz).maybeSingle()).data?.token as string | undefined;
+
+  try {
+    // ---- Aviso de Mercado Pago ----
+    const bizQ = url.searchParams.get("biz");
+    if (bizQ) {
+      if (!UUID.test(bizQ)) return json({ ok: false }, 400);
+      let body: Record<string, unknown> = {};
+      try {
+        body = await req.json();
+      } catch { /* MP a veces manda solo query */ }
+      const type = String(body.type ?? body.topic ?? url.searchParams.get("type") ?? url.searchParams.get("topic") ?? "");
+      const id = String((body.data as { id?: string })?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "");
+      if (type !== "payment" || !/^\d{3,30}$/.test(id)) return json({ ok: true, skip: true });
+      const tok = await keyOf(bizQ);
+      if (!tok) return json({ ok: true, skip: "sin_clave" });
+      const r = await fetch(`${MP}/v1/payments/${id}`, { headers: { authorization: `Bearer ${tok}` } });
+      if (!r.ok) return json({ ok: false, mp: r.status }, 502);
+      const p = await r.json();
+      const ref = String(p.external_reference ?? "");
+      if (p.status !== "approved" || !UUID.test(ref)) return json({ ok: true, status: p.status });
+      const { data: o } = await sb.from("orders").select("id, business_id").eq("id", ref).maybeSingle();
+      if (!o || o.business_id !== bizQ) return json({ ok: true, skip: "otro_negocio" });
+      const { data: res, error } = await sb.rpc("mp_confirm", { p_order: ref, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
+      if (error) return json({ ok: false, error: error.message }, 500);
+      if (res === "ok") {
+        // Aviso push al equipo (si está configurado).
+        const { data: cfg } = await sb.from("push_cfg").select("secret").eq("id", 1).maybeSingle();
+        if (cfg?.secret)
+          await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-push`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-push-secret": cfg.secret, authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+            body: JSON.stringify({ kind: "order", order: ref }),
+          }).catch(() => {});
+      }
+      return json({ ok: true, result: res });
+    }
+
+    // ---- Crear el cobro para un pedido ----
+    const b = await req.json();
+    if (b?.action !== "pay" || typeof b.token !== "string" || b.token.length < 10 || b.token.length > 100) return json({ error: "PEDIDO_INVALIDO" }, 400);
+    const { data: o } = await sb.from("orders").select("id, no, business_id, due, pay, pay_status, customer").eq("access_token", b.token).maybeSingle();
+    if (!o) return json({ error: "PEDIDO_INVALIDO" }, 404);
+    if (o.pay_status === "pagado") return json({ error: "YA_PAGADO" }, 409);
+    const { count } = await sb.from("bookings").select("id", { count: "exact", head: true }).eq("order_id", o.id).eq("status", "pendiente");
+    const { count: all } = await sb.from("bookings").select("id", { count: "exact", head: true }).eq("order_id", o.id);
+    if ((all ?? 0) > 0 && !count) return json({ error: "VENCIDO" }, 409);
+    const { data: biz } = await sb.from("businesses").select("id, name, slug, payments").eq("id", o.business_id).single();
+    const tok = await keyOf(o.business_id);
+    if (!tok || !biz?.payments?.mpauto) return json({ error: "MP_NO_CONFIGURADO" }, 409);
+    const back = typeof b.back === "string" && /^https:\/\/[^\s]{4,300}$/.test(b.back) ? b.back : undefined;
+    const pref = {
+      items: [{ id: o.id, title: `Reserva #${o.no} · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: Number(o.due), currency_id: "ARS" }],
+      external_reference: o.id,
+      notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?biz=${o.business_id}`,
+      statement_descriptor: biz.name.slice(0, 22),
+      payer: o.customer?.em ? { email: String(o.customer.em).slice(0, 120) } : undefined,
+      ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
+    };
+    const r = await fetch(`${MP}/checkout/preferences`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `${o.id}-${o.due}` },
+      body: JSON.stringify(pref),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.init_point) return json({ error: "MP_ERROR", detail: j?.message ?? r.status }, 502);
+    return json({ url: j.init_point });
+  } catch (e) {
+    return json({ error: "ERROR", detail: String(e).slice(0, 200) }, 500);
+  }
+});

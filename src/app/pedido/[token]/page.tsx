@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/format";
 import { nowMs, whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingConfig, Brand, Contact, Payments } from "@/types/db";
+import { MpPay } from "./mp-pay";
 import { CambiarTurno } from "./cambiar-turno";
 import { AplicarCodigo } from "./codigo";
 
@@ -202,7 +203,9 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           </section>
         )}
 
-        {!paid && !expired && o.pay === "mp" && p.mplink && (
+        {!paid && !expired && o.pay === "mp" && p.mpauto && <MpPay token={token} label={`Pagar ${$(o.due)} con Mercado Pago`} />}
+
+        {!paid && !expired && o.pay === "mp" && !p.mpauto && p.mplink && (
           <a href={p.mplink} target="_blank" rel="noopener" className="btn btn-primary">
             Pagar {$(o.due)} con Mercado Pago <IconArrow />
           </a>
