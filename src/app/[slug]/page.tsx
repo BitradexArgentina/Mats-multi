@@ -323,16 +323,17 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
   return (
     <div className="space-y-6">
+      <div className={`space-y-6 ${biz.brand.cover ? "lg:mt-6 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-center lg:gap-10 lg:space-y-0" : ""}`}>
       {biz.brand.cover && (
         // Portada: el banner del negocio se ve ENTERO (sin recortar su diseño), a todo el ancho,
         // fundido solo abajo con la página; el logo va en un sello redondo sobre el borde.
         <div className="relative -mx-4 sm:mx-0 sm:mt-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block aspect-[16/9] w-full object-cover object-bottom sm:rounded-t-2xl" />
+          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block aspect-[16/9] w-full object-cover object-bottom sm:rounded-t-2xl lg:rounded-2xl" />
         </div>
       )}
       <section
-        className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "z-[1] !-mt-12" : "sm:mt-4 sm:rounded-2xl sm:border"}`}
+        className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "z-[1] !-mt-12 lg:!mt-0 lg:border-b-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}
       >
         <div
           className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-0" : "mesh pt-10"}`}
@@ -345,7 +346,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
             />
           )}
           <p className="eyebrow">{t("hero_eyebrow")}</p>
-          <h1 className="title-grad text-[2.6rem] leading-[1.02]">
+          <h1 className="title-grad text-[2.6rem] leading-[1.02] lg:text-[3.4rem]">
             {(biz.brand.headline || biz.name).slice(0, HEADLINE_MAX)}
           </h1>
           {biz.brand.welcome && (
@@ -375,6 +376,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-60"
         />
       </section>
+      </div>
 
       {plan.map(({ key, show }) =>
         show ? <Fragment key={key}>{blocks[key]}</Fragment> : null,

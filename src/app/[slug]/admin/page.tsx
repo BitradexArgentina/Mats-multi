@@ -151,9 +151,9 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   ];
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
       {/* Bienvenida como el panel de Luciana */}
-      <div className="card relative space-y-4 overflow-hidden px-4 pb-5 pt-6 text-center">
+      <div className="card relative space-y-4 overflow-hidden px-4 pb-5 pt-6 text-center lg:col-span-2">
         <div className="flex justify-center">
           {biz.brand.logo ? (
             <BrandLogo src={biz.brand.logo} alt={biz.name} className="h-20 max-w-[78%]" />
@@ -218,7 +218,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}
       {hasFeature(biz, "soporte") && <Soporte phone={cfg?.support_wa ?? ""} biz={biz.name} />}
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 lg:col-span-2">
         <Link href={`/${slug}/admin/agenda?v=confirmar`} className="card !rounded-xl border-amber-400/40 px-2 py-3 text-center">
           <b className="block text-[24px] leading-none">{toConfirm.length}</b>
           <span className="muted text-[11.5px]">Por confirmar</span>
@@ -233,7 +233,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         </Link>
       </div>
 
-      <div className="card space-y-3 p-4">
+      <div className="card space-y-3 p-4 lg:col-span-2">
         <div className="flex items-center gap-2">
           <span className={`h-3 w-3 rounded-full ${news ? "bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,.2)]" : "bg-emerald-400"}`} />
           <h2 className="font-head text-[20px] font-bold">Novedades ({news})</h2>

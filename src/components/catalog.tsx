@@ -81,7 +81,7 @@ export function Catalog({
       {list.length === 0 && (
         <p className="muted">{items.length === 0 ? "Pronto vas a ver acá todo lo que ofrecemos." : "No encontramos nada con esa búsqueda."}</p>
       )}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
         {list.map((i, n) => (
           <ItemCard key={i.id} slug={slug} currency={currency} item={i} delay={Math.min(n, 8) * 50} />
         ))}

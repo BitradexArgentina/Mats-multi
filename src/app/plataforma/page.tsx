@@ -212,7 +212,7 @@ async function saveSupport(form: FormData) {
 
 export default function Page({ searchParams }: PageProps<"/plataforma">) {
   return (
-    <main className="store mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-28 pt-6">
+    <main className="store mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-28 pt-6 lg:max-w-5xl">
       <div className="flex items-center justify-between">
         <MatsBrand link className="w-28" />
         <div className="flex items-center gap-2">

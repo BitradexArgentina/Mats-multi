@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { CartProvider } from "@/components/cart";
 import { StoreHeader } from "@/components/store-header";
 import { MatsFooter } from "@/components/mats-footer";
+import { StoreMain } from "@/components/store-main";
 import { brandStyle, getBusiness, storeOg, listItems, matsContact } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
 
@@ -43,7 +44,7 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
           />
         )}
         <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} cats={cats} contact={biz.contact} />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-1">{children}</main>
+        <StoreMain slug={biz.slug}>{children}</StoreMain>
         <MatsFooter slug={biz.slug} name={biz.name} phone={phone} />
       </div>
     </CartProvider>

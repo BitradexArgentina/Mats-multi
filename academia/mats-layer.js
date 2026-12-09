@@ -370,3 +370,8 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  if(t.hasAttribute("data-crty")){var s1=by("data-crty");if(!s1)return;s1.certOk=true;s1.certAt=Date.now();s1.certCode=certCode(s1);D.certs=(D.certs||[]).filter(function(x){return x.code!==s1.certCode});D.certs.push({code:s1.certCode,name:s1.name,cid:s1.cid,at:s1.certAt,score:(s1.exam&&s1.exam.score)||100});save();toast("Certificado aprobado");panel();return}
  if(t.hasAttribute("data-crtn")){var s2=by("data-crtn");if(!s2||!confirm("¿Quitar el certificado de "+s2.name+"?"))return;s2.certOk=false;D.certs=(D.certs||[]).filter(function(x){return x.code!==s2.certCode});save();toast("Certificado quitado");panel()}},true);
 document.addEventListener("change",function(e){if(e.target&&e.target.id==="crtu")certUpload(e.target.files[0])});
+
+/* Computadora y iPad horizontal (solo pantallas de 900 px o más: el celular no cambia). */
+(function(){var st=document.createElement("style");st.textContent=
+"@media(min-width:900px){.ban9{min-height:360px}.ban9 .in{width:100%;max-width:1050px;margin:0 auto;padding:32px 18px}.ban9 h1{font-size:44px}}";
+document.head.appendChild(st)})();

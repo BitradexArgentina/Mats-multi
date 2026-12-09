@@ -14,7 +14,7 @@ export function StoreHeader({ slug, name, logo, cats = [], contact = {} }: { slu
   if (path.endsWith("/checkout") || path.includes("/admin")) return null;
   return (
     <header className="sticky top-0 z-20 glass">
-      <div className="mx-auto flex h-[64px] max-w-3xl items-center gap-2 px-3.5">
+      <div className="mx-auto flex h-[64px] max-w-3xl items-center lg:max-w-6xl gap-2 px-3.5">
         <Menu slug={slug} name={name} cats={cats} contact={contact} />
         <Link href={`/${slug}`} className="flex min-w-0 shrink-0 items-center gap-2">
           {logo ? (

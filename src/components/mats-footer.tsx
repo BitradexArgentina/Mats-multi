@@ -7,7 +7,7 @@ export function MatsFooter({ slug, name, phone }: { slug: string; name: string; 
   const wa = phone ? `https://wa.me/${phone.length <= 10 ? `549${phone}` : phone}?text=${encodeURIComponent("Hola Multi Mats, quiero mi tienda online 🙌")}` : "";
   return (
     <footer className="border-t border-[var(--hair)] px-4 py-4 text-[11.5px] text-[var(--soft)]">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="mx-auto flex max-w-3xl flex-wrap lg:max-w-6xl items-center justify-between gap-x-4 gap-y-2">
         <p className="leading-snug">
           © {new Date(nowMs()).getFullYear()} {name}. Todos los derechos reservados ·{" "}
           <Link href={`/${slug}/terminos`} className="underline-offset-2 hover:underline">
