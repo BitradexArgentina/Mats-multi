@@ -70,6 +70,14 @@ const SHOWCASE: { img: string; kicker: string; title: string; text: string; poin
     points: ["Recordatorio antes del turno", "Link para reprogramar o cancelar", "Formato historia con tu @"],
     wide: true,
   },
+  {
+    img: "/landing/gift-card.jpg",
+    kicker: "Gift cards",
+    title: "Vendé gift cards con tu marca",
+    text: "Tus clientes regalan un servicio o un monto desde tu tienda. La gift card llega digital, lista para mandar por WhatsApp, imprimir o subir a la historia. Ventas extra y clientes nuevos que llegan regalados.",
+    points: ["Pago por Mercado Pago o transferencia", "Código único con saldo y vencimiento", "Se usa al reservar, sin hacer nada a mano"],
+    wide: true,
+  },
 ];
 
 const FEATURES: [(p: { size?: number }) => ReactNode, string, string][] = [
