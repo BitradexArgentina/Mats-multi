@@ -183,6 +183,7 @@ export type Order = {
   receipt_path: string | null;
   access_token: string;
   mp_payment_id: string | null;
+  wa_sent_at?: string | null;
   discount?: number;
   code?: string | null;
   code_kind?: "cupon" | "giftcard" | null;
@@ -308,6 +309,7 @@ export type Database = {
       clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
       notice_seen: Table<{ business_id: string; ref: string; seen_at: string }, "business_id" | "ref">;
+      biz_events: Table<{ id: string; business_id: string; kind: string; icon: string; title: string; body: string; url: string; ref: string | null; created_at: string }, "business_id" | "kind" | "title">;
       signups: Table<
         { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: "nueva" | "aprobada" | "descartada"; business_id: string | null },
         "business" | "slug" | "owner" | "email" | "phone"
@@ -359,6 +361,7 @@ export type Database = {
         Returns: Json;
       };
       order_view: { Args: { p_token: string }; Returns: Json };
+      order_wa: { Args: { p_token: string }; Returns: boolean };
       clients_summary: { Args: { p_business: string }; Returns: Json };
       bk_manual: {
         Args: {

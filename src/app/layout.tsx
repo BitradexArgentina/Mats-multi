@@ -13,6 +13,7 @@ const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600"
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mats-multi.matiaslaferrere12.workers.dev"),
   title: { default: "Mats", template: "%s · Mats" },
   description: "Tienda, turnos y pagos para tu negocio, en un solo link.",
   openGraph: { images: [{ url: "/brand/mats-banner.webp", width: 2172, height: 724, alt: "Mats" }] },

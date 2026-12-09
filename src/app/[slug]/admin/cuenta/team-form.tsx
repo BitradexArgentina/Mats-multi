@@ -28,7 +28,7 @@ export function TeamForm({ slug }: { slug: string }) {
       <button disabled={pending} className="btn btn-primary">
         {pending ? "Sumando…" : "Sumar al equipo"}
       </button>
-      {state?.ok && <p className="text-emerald-300">Listo. Ya puede entrar en mats-multi.onrender.com/login con ese email.</p>}
+      {state?.ok && <p className="text-emerald-300">Listo. Ya puede entrar en mats-multi.matiaslaferrere12.workers.dev/login con ese email.</p>}
       {state?.error && <p className="text-red-300">{state.error}</p>}
     </form>
   );

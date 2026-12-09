@@ -49,7 +49,24 @@ Deno.serve(async (req: Request) => {
         url: biz ? `/${biz.slug}/admin/agenda` : "/",
         tag: `turno-${b.booking}`,
       });
+      // También queda como novedad en el Inicio del panel.
+      await sb.from("biz_events").insert({
+        business_id: k.business_id,
+        kind: "cambio",
+        icon: b.action === "cancel" ? "❌" : "🔄",
+        title: b.action === "cancel" ? "Turno cancelado por la clienta" : "Turno reprogramado por la clienta",
+        body: `${name} · ${k.service}${b.action === "cancel" ? "" : ` · ahora ${when(k.starts_at, biz?.tz)}`}`,
+        url: biz ? `/${biz.slug}/admin/agenda` : "",
+        ref: `cb:${b.booking}:${Date.now()}`,
+      });
       const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", k.business_id);
+      userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
+    } else if (b.kind === "event") {
+      // Novedad del panel (gift card, lista de espera, retoques, cumpleaños, turnos de mañana).
+      const { data: ev } = await sb.from("biz_events").select("*").eq("id", b.event).single();
+      if (!ev) return new Response("sin novedad", { status: 404 });
+      payload = JSON.stringify({ title: `${ev.icon} ${ev.title}`, body: ev.body, url: ev.url || "/", tag: `ev-${ev.id}` });
+      const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", ev.business_id);
       userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
     } else {
       return new Response("tipo desconocido", { status: 400 });

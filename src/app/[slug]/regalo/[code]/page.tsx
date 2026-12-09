@@ -1,13 +1,21 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { GiftCardView } from "@/components/gift-card";
-import { getBusiness } from "@/lib/business";
+import { getBusiness, storeOg } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { GCS, gcFD, gcFDT, gcFmt, type GcView } from "@/lib/giftcard";
 import { createPublicClient } from "@/lib/supabase/public";
-import { GiftUseBtn, GiftShare } from "./actions";
+import { GiftKit, GiftUseBtn, GiftShare } from "./actions";
 
-export const metadata = { title: "Gift card" };
+export async function generateMetadata({ params }: PageProps<"/[slug]/regalo/[code]">) {
+  const { slug } = await params;
+  try {
+    const biz = await getBusiness(slug);
+    return { ...storeOg(biz, `Una gift card de ${biz.name} para vos`, "Alguien especial te hizo un regalo. Abrila y reservá tu turno."), robots: { index: false } };
+  } catch {
+    return { title: "Gift card" };
+  }
+}
 
 export default function Page({ params }: PageProps<"/[slug]/regalo/[code]">) {
   return (
@@ -61,6 +69,22 @@ async function View({ params }: Pick<PageProps<"/[slug]/regalo/[code]">, "params
         <span className={`inline-block rounded-full border px-3 py-1 text-[13px] font-semibold ${pill[1] === "w" ? "border-amber-400/50 text-amber-200" : "border-[var(--hair2)] text-[var(--soft)]"}`}>
           {pill[0]}
         </span>
+      )}
+      {ok && (
+        <GiftKit
+          socials={{ ig: biz.contact?.instagram, fb: biz.contact?.facebook, tk: biz.contact?.tiktok }}
+          g={{
+            biz: biz.name,
+            logo: biz.brand.logo,
+            para: g.para || "",
+            de: g.de || "",
+            msg: g.msg || "",
+            label: gift ? "SERVICIO" : "MONTO",
+            value: gift ? String(g.svc) : $(g.amount),
+            code: gcFmt(g.code),
+            exp: g.expires_at ? `Vence el ${gcFD(g.expires_at)}` : "Válida al activarse",
+          }}
+        />
       )}
       {s === "pendiente" && <p className="card p-3.5 text-[14px]">⏳ Esta gift card se activa cuando el local confirma el pago.</p>}
       {ok && (

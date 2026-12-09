@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { waLink } from "@/lib/whatsapp";
+import { clientMsg } from "@/lib/client-msg";
 import { bookingStatus, markNoshow } from "./actions";
 
 export type BookingView = {
@@ -25,6 +26,12 @@ export type BookingView = {
   no: string;
   /** Link «Tu turno» de la clienta (ver, cambiar o cancelar). */
   link?: string;
+  /** La clienta todavía no tocó «Enviar comprobante por WhatsApp». */
+  noWa?: boolean;
+  /** La tienda deja que la clienta cambie o cancele su turno. */
+  selfOn?: boolean;
+  /** Dirección del local (para el recordatorio). */
+  addr?: string;
   past: boolean;
   noshow: boolean;
   canNoshow: boolean;
@@ -58,20 +65,28 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   const [sure, setSure] = useState<Kind | null>(null);
   const first = b.client.split(" ")[0] || "";
 
-  // Mensaje de confirmación como Luciana: con el link «Tu turno» para verlo, cambiarlo o cancelarlo.
-  const url = b.link && typeof window !== "undefined" ? `${window.location.origin}${b.link}` : "";
-  const conf = url
-    ? `¡Hola ${first}! 💜 Tu turno quedó confirmado. ¡Muchas gracias por elegir ${bizName} y confiar en nuestro trabajo! ✨\n\n📅 ${b.service} · ${b.when}\n\n🎟️ Tu tarjeta con el turno confirmado:\n👉 ${url}\n\n🔁 Si necesitás modificar o cancelar tu turno, podés hacerlo desde este mismo enlace.\n\n💜 ¡Nos encanta acompañarte y esperamos que disfrutes tu experiencia con nosotros!`
-    : "";
+  // Mensajes como Luciana: cortos, cálidos, con la marca y el link (tarjeta del turno o la tienda).
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const c = {
+    first,
+    biz: bizName,
+    service: b.service,
+    when: b.when,
+    time: b.time,
+    addr: b.addr,
+    link: b.link && origin ? `${origin}${b.link}` : "",
+    store: origin ? `${origin}/${slug}` : "",
+    selfOn: b.selfOn,
+  };
   const MSG: Partial<Record<Kind, string>> = {
-    aceptar: conf || `¡Hola ${first}! Te confirmamos tu turno de ${b.service} el ${b.when} en ${bizName}.${b.no ? ` Reserva ${b.no}.` : ""} ¡Te esperamos! ✨`,
-    confirmado: conf || `¡Hola ${first}! Tu turno de ${b.service} el ${b.when} en ${bizName} está reservado ✅.${b.no ? ` Reserva ${b.no}.` : ""}`,
-    rechazar: `Hola ${first}, te escribimos de ${bizName}: no pudimos confirmar tu reserva de ${b.service} del ${b.when}. Si querés, elegí otro horario y te lo confirmamos.`,
-    recordar: `¡Hola ${first}! Te recordamos tu turno de ${b.service} el ${b.when} en ${bizName}. ¡Te esperamos! 💛`,
-    demora: `Hola ${first}, te escribimos de ${bizName}: estamos con una demora de unos 15 minutos para tu turno de las ${b.time} h. ¡Perdón y gracias por la paciencia!`,
-    libre: `¡Hola ${first}! Te escribimos de ${bizName}: ya estamos libres, si querés podés venir antes para tu turno de ${b.service}.`,
-    reprogramar: `Hola ${first}, te escribimos de ${bizName} para reprogramar tu turno de ${b.service} del ${b.when}. ¿Qué día y horario te queda mejor?`,
-    cancelar: `Hola ${first}, te escribimos de ${bizName}: tuvimos que cancelar tu turno de ${b.service} del ${b.when}. Escribinos y lo reprogramamos.`,
+    aceptar: clientMsg.confirmado(c),
+    confirmado: clientMsg.confirmado(c),
+    rechazar: clientMsg.rechazar(c),
+    recordar: clientMsg.recordar(c),
+    demora: clientMsg.demora(c),
+    libre: clientMsg.libre(c),
+    reprogramar: clientMsg.reprogramar(c),
+    cancelar: clientMsg.cancelar(c),
   };
 
   const NEXT: Partial<Record<Kind, "reservado" | "cancelado" | "completado">> = {
@@ -152,6 +167,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
             </span>
           </div>
           {b.client && <span className="block text-[14px] text-[var(--soft)]">{b.client}</span>}
+          {b.noWa && <span className="block rounded-lg border border-amber-400/40 bg-amber-400/[.08] px-2.5 py-1 text-[12.5px] text-amber-200">⏳ Todavía no envió el comprobante por WhatsApp</span>}
           {b.phone && (
             <a
               href={`tel:${b.phone}`}

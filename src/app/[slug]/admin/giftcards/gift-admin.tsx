@@ -104,11 +104,11 @@ export function GiftAdmin(p: Props) {
     }, 250);
   }
 
-  const send = (g: Look) => waLink(g.tel, gcMsgSend(g, site, p.slug, p.address));
+  const send = (g: Look) => waLink(g.tel, gcMsgSend(g, site, p.slug, p.address, p.name));
   const askProof = (g: GiftCard) =>
     waLink(
       g.tel,
-      `¡Hola ${g.from_name.split(" ")[0]}! 💜 Vimos tu pedido de gift card para ${g.to_name} (${gcFmt(g.code)}) por ${$(Number(g.charge ?? g.initial))}. ¿Nos mandás el comprobante así la activamos? 🎁`,
+      `¡Hola ${g.from_name.split(" ")[0]}! 💜 Vimos tu pedido de gift card para ${g.to_name} (${gcFmt(g.code)}) por ${$(Number(g.charge ?? g.initial))}. ¿Nos mandás el comprobante así la activamos? 🎁\n\n¡Gracias por elegir *${p.name}*! ✨`,
     );
 
   const item = (g: GiftCard) => {
