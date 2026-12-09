@@ -4,8 +4,8 @@ import { MatsBrand } from "@/components/mats-brand";
 import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
 import { getBusiness, matsOffer, panelColor } from "@/lib/business";
-import { AbonoPay } from "@/components/abono-pay";
-import { formatPrice } from "@/lib/format";
+import { PlanOffer } from "@/components/plan-offer";
+import type { Business } from "@/types/db";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: LayoutProps<"/[slug]/admin">) {
@@ -44,8 +44,6 @@ async function AdminNav({
   const { slug } = await params;
   const supabase = await createClient();
   const [{ data: master }, biz, { can, owner }, offer] = await Promise.all([supabase.rpc("is_platform_admin"), getBusiness(slug), requireMember(slug), matsOffer()]);
-  const pay = owner && offer.mp && offer.price ? <AbonoPay slug={slug} label={`Pagar ${formatPrice(offer.price, "ARS")} con Mercado Pago`} /> : null;
-  const left = daysLeft(biz);
   const NEED: Record<string, Perm> = { "/agenda": "turnos", "/clientas": "clientas", "/catalogo": "servicios", "/promos": "promos" };
   return (
     <>
@@ -59,24 +57,7 @@ async function AdminNav({
           <span className="eyebrow">Panel del negocio</span>
         )}
       </div>
-      {biz && !isLive(biz) && (
-        <div className="card mt-3 border-red-400/40 p-3 text-sm text-red-200">
-          Tu tienda está <b>pausada</b>: los clientes ven &quot;no disponible
-          por el momento&quot;. Tus datos están guardados. Escribile a Mats para
-          renovar y se vuelve a ver al instante.
-          {pay && <div className="mt-2">{pay}</div>}
-        </div>
-      )}
-      {biz && isLive(biz) && left != null && left <= 5 && (
-        <div className="card mt-3 p-3 text-sm">
-          Tu plan vence en{" "}
-          <b className="brand">
-            {left} {left === 1 ? "día" : "días"}
-          </b>
-          . {pay ? "Renová con un toque y se suman los días solos:" : "Escribile a Mats para renovar."}
-          {pay && <div className="mt-2">{pay}</div>}
-        </div>
-      )}
+      {biz && owner && <PlanBar slug={slug} biz={biz} offer={offer} supabase={supabase} />}
       <BottomNav
         color={panelColor(biz)}
         items={TABS.filter(
@@ -92,5 +73,69 @@ async function AdminNav({
         }))}
       />
     </>
+  );
+}
+
+type Sb = Awaited<ReturnType<typeof createClient>>;
+
+/** Cartel del plan arriba del panel: prueba (días que quedan), días de gracia, pausada o por vencer. */
+async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Business; offer: Awaited<ReturnType<typeof matsOffer>>; supabase: Sb }) {
+  const left = daysLeft(biz);
+  if (left == null) return null;
+  const trial = biz.plan === "free";
+  const live = isLive(biz);
+  // Fuera de la prueba solo avisamos los últimos 5 días.
+  if (!trial && live && left > 5) return null;
+  const pay = <PlanOffer slug={slug} businessId={biz.id} supabase={supabase} mp={offer.mp} />;
+  const n = (x: number) => `${x} ${x === 1 ? "día" : "días"}`;
+  if (!live) {
+    const { data: w } = await supabase.rpc("biz_wins", { p_business: biz.id });
+    return (
+      <div className="card mt-3 space-y-2 border-red-400/40 p-3.5 text-sm">
+        <b className="block text-[15px]">⏸️ Tu tienda está en pausa</b>
+        <p className="text-[var(--soft)]">
+          Tus clientas ven «no disponible por el momento». <b className="text-[var(--ink)]">No se borró nada</b>
+          {w && w.turnos > 0 ? `: tus ${w.turnos} reservas y ${w.clientas} clientas te esperan` : ": tus servicios y tus datos te esperan"}. Activala y vuelve al instante.
+        </p>
+        {pay}
+      </div>
+    );
+  }
+  if (left <= 0) {
+    const g = Math.max(1, offer.grace + left);
+    return (
+      <div className="card mt-3 space-y-2 border-amber-300/40 p-3.5 text-sm">
+        <b className="block text-[15px]">⏳ {trial ? "Terminó tu prueba gratis" : "Venció tu plan"}</b>
+        <p className="text-[var(--soft)]">Te dejamos la tienda abierta <b className="brand">{n(g)} más</b> para que no pierdas reservas. Activala ahora y sigue todo igual.</p>
+        {pay}
+      </div>
+    );
+  }
+  if (trial)
+    return (
+      <details className="card mt-3 p-3.5 text-sm" open={left <= 3}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+          <span>
+            🎁 Prueba gratis: te quedan <b className="brand">{n(left)}</b>
+          </span>
+          <span className="chip !h-8 shrink-0 text-[12.5px]">Activar</span>
+        </summary>
+        <div className="mt-3 space-y-2">
+          {offer.early > 0 && (
+            <p className="text-[13px]">
+              ⚡ Si activás <b>antes de que termine la prueba</b>, tenés <b className="brand">{offer.early}% de descuento</b>.
+            </p>
+          )}
+          {pay}
+        </div>
+      </details>
+    );
+  return (
+    <div className="card mt-3 space-y-2 p-3.5 text-sm">
+      <p>
+        Tu plan vence en <b className="brand">{n(left)}</b>. Renová con un toque y se suman los días solos:
+      </p>
+      {pay}
+    </div>
   );
 }

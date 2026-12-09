@@ -135,7 +135,17 @@ async function saveSales(form: FormData) {
   };
   await supabase
     .from("platform_cfg")
-    .update({ price_month: n("price", 1, 10_000_000), trial_days: n("trial", 1, 90) ?? 15, plan_days: n("plan_days", 7, 365) ?? 30, updated_at: new Date().toISOString() })
+    .update({
+      price_month: n("price", 1, 10_000_000),
+      trial_days: n("trial", 1, 90) ?? 15,
+      plan_days: n("plan_days", 7, 365) ?? 30,
+      early_pct: n("early", 0, 90) ?? 0,
+      grace_days: n("grace", 0, 30) ?? 0,
+      founder_price: n("founder", 1, 10_000_000),
+      founder_slots: n("slots", 0, 100000) ?? 100,
+      year_months: n("months", 1, 12) ?? 10,
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", 1);
   revalidateTag("mats-offer", { expire: 0 });
   forget("mats-offer");
@@ -155,7 +165,7 @@ async function saveMatsMp(form: FormData) {
 
 export async function VentasConfig({ supabase, mp, saved }: { supabase: Sb; mp?: string; saved?: boolean }) {
   const [{ data: cfg }, { data: offer }] = await Promise.all([
-    supabase.from("platform_cfg").select("price_month, trial_days, plan_days").eq("id", 1).maybeSingle(),
+    supabase.from("platform_cfg").select("price_month, trial_days, plan_days, early_pct, grace_days, founder_price, founder_slots, year_months").eq("id", 1).maybeSingle(),
     supabase.rpc("mats_offer"),
   ]);
   const connected = Boolean((offer as { mp?: boolean } | null)?.mp);
@@ -179,6 +189,32 @@ export async function VentasConfig({ supabase, mp, saved }: { supabase: Sb; mp?:
             <input name="plan_days" inputMode="numeric" defaultValue={cfg?.plan_days ?? 30} className={field} />
           </label>
         </div>
+        <b className="block pt-2">🎯 Para cerrar ventas</b>
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <label className="space-y-1">
+            <span className="muted">% off si paga durante la prueba (0 = no)</span>
+            <input name="early" inputMode="numeric" defaultValue={cfg?.early_pct ?? 0} className={field} />
+          </label>
+          <label className="space-y-1">
+            <span className="muted">Días de gracia al vencer</span>
+            <input name="grace" inputMode="numeric" defaultValue={cfg?.grace_days ?? 3} className={field} />
+          </label>
+          <label className="space-y-1">
+            <span className="muted">Precio fundador por mes ($, vacío = no)</span>
+            <input name="founder" inputMode="numeric" defaultValue={cfg?.founder_price ?? ""} placeholder="Ej: 6900" className={field} />
+          </label>
+          <label className="space-y-1">
+            <span className="muted">Lugares de fundador</span>
+            <input name="slots" inputMode="numeric" defaultValue={cfg?.founder_slots ?? 100} className={field} />
+          </label>
+          <label className="col-span-2 space-y-1">
+            <span className="muted">Plan anual: cuántos meses paga por 1 año (10 = 2 meses gratis)</span>
+            <input name="months" inputMode="numeric" defaultValue={cfg?.year_months ?? 10} className={field} />
+          </label>
+        </div>
+        <p className="muted text-xs">
+          El precio fundador queda fijo para siempre en las primeras tiendas que pagan. El descuento por pagar en la prueba se suma arriba del precio que le toque. Referidos: cada tienda que llega con el link de otra y paga le regala {cfg?.plan_days ?? 30} días a la que la invitó.
+        </p>
         {saved && <p className="text-sm text-emerald-300">✓ Guardado</p>}
         <button className="btn btn-primary !w-auto px-5">Guardar</button>
       </form>

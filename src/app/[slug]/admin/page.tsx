@@ -7,6 +7,7 @@ import { MatsBrand } from "@/components/mats-brand";
 import { FirstSteps } from "@/components/first-steps";
 import { InstallApp } from "@/components/install-app";
 import { SetupProgress } from "@/components/setup-progress";
+import { Referidos } from "@/components/referidos";
 import { PushButton } from "@/components/push-button";
 import { hasFeature } from "@/lib/features";
 import { getBusiness } from "@/lib/business";
@@ -41,7 +42,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
   // Todo en paralelo: permisos y datos a la vez (la base igual no muestra nada si no es del equipo).
   const now = nowMs();
-  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }, { data: itemRows }] = await Promise.all([
+  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }, { data: itemRows }, { data: wins }, { data: refs }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_platform_admin"),
     supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
@@ -56,6 +57,8 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
     hasFeature(biz, "soporte") ? supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("notice_seen").select("ref").eq("business_id", biz.id).gte("seen_at", new Date(now - 30 * 864e5).toISOString()),
     supabase.from("items").select("name, media").eq("business_id", biz.id).eq("active", true).limit(60),
+    supabase.rpc("biz_wins", { p_business: biz.id }),
+    supabase.rpc("ref_count", { p_business: biz.id }),
   ]);
   if (!allowed) {
     return (
@@ -171,6 +174,25 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </div>
 
       <SetupProgress slug={slug} steps={setup} />
+
+      {/* Lo que ya ganó con Multi Mats: la mejor razón para quedarse. */}
+      {wins && wins.turnos > 0 && (
+        <div className="card flex items-center gap-3 p-3.5">
+          <span className="text-3xl">🏆</span>
+          <p className="text-[13.5px] leading-snug">
+            Con Multi Mats ya recibiste <b className="brand">{wins.turnos} {wins.turnos === 1 ? "reserva" : "reservas"}</b>
+            {wins.plata > 0 && (
+              <>
+                {" "}por <b className="brand">{formatPrice(wins.plata, biz.currency)}</b>
+              </>
+            )}{" "}
+            de <b>{wins.clientas} {wins.clientas === 1 ? "clienta" : "clientas"}</b>. ¡Seguí así!
+          </p>
+        </div>
+      )}
+
+      {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
+      <Referidos slug={slug} name={biz.name} count={refs ?? 0} />
 
       {hasFeature(biz, "frases") && <FraseDelDia dayKey={today} />}
       {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}

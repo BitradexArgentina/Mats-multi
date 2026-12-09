@@ -2,10 +2,9 @@ import { MusicEditor } from "../music-player";
 import { musicList } from "@/lib/music";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { AbonoPay } from "@/components/abono-pay";
+import { PlanOffer } from "@/components/plan-offer";
 import { matsOffer } from "@/lib/business";
 import { daysLeft, PLANS } from "@/lib/features";
-import { formatPrice } from "@/lib/format";
 import { Save } from "@/components/form";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
@@ -56,11 +55,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
             " · sin vencimiento"
           )}
         </p>
-        {offer.mp && offer.price ? (
-          <AbonoPay slug={slug} label={`Pagar ${formatPrice(offer.price, "ARS")} con Mercado Pago`} />
-        ) : (
-          <p className="muted text-[13px]">Para renovar escribile a Mats por WhatsApp.</p>
-        )}
+        <PlanOffer slug={slug} businessId={biz.id} supabase={supabase} mp={offer.mp} />
       </section>
       {team && (
         <section className="space-y-2">

@@ -148,10 +148,26 @@ async function Price() {
     <section className="card space-y-3 p-5 text-center">
       <p className="eyebrow">Precio</p>
       {o.price ? (
-        <p>
-          <b className="title-metal font-head text-[44px] leading-none">{formatPrice(o.price, "ARS")}</b>
-          <span className="block text-[14px] text-[var(--soft)]">por mes · todo incluido · sin comisión por venta</span>
-        </p>
+        <div className="space-y-2">
+          {o.founder && o.founder < o.price && o.left > 0 ? (
+            <>
+              <span className="inline-block rounded-full border border-[var(--gold-line)] px-3 py-1 text-[12px] font-semibold text-[var(--pk)]">
+                Precio fundador · quedan {o.left} lugares
+              </span>
+              <p>
+                <s className="muted mr-2 text-[18px]">{formatPrice(o.price, "ARS")}</s>
+                <b className="title-metal font-head text-[44px] leading-none">{formatPrice(o.founder, "ARS")}</b>
+                <span className="block text-[14px] text-[var(--soft)]">por mes, fijo para siempre · todo incluido · sin comisión por venta</span>
+              </p>
+            </>
+          ) : (
+            <p>
+              <b className="title-metal font-head text-[44px] leading-none">{formatPrice(o.price, "ARS")}</b>
+              <span className="block text-[14px] text-[var(--soft)]">por mes · todo incluido · sin comisión por venta</span>
+            </p>
+          )}
+          {o.months < 12 && <p className="text-[13px] text-[var(--soft)]">O pagá el año y llevate {12 - o.months} meses gratis.</p>}
+        </div>
       ) : (
         <p className="text-[15px] text-[var(--soft)]">Un abono mensual fijo, sin comisión por venta. Escribinos y te pasamos el precio.</p>
       )}

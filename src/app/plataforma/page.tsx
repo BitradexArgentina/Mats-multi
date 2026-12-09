@@ -15,6 +15,7 @@ import { FEATURE_GROUPS, FEATURES, PLANS, planList, daysLeft, hasFeature, isLive
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 import { Solicitudes, VentasConfig } from "./ventas";
+import { Seguimiento } from "./seguimiento";
 
 export const metadata = { title: "Panel maestro" };
 
@@ -200,6 +201,7 @@ export default function Page({ searchParams }: PageProps<"/plataforma">) {
         items={[
           { href: "/plataforma", label: "Tiendas", icon: "store", exact: true },
           { href: "/plataforma?s=solicitudes", label: "Solicitudes", icon: "people", exact: true },
+          { href: "/plataforma?s=seguimiento", label: "Seguimiento", icon: "cash", exact: true },
           { href: "/plataforma?s=nueva", label: "Nueva", icon: "plus", exact: true },
           { href: "/plataforma?s=planes", label: "Planes", icon: "gift", exact: true },
           { href: "/plataforma?s=config", label: "Configuración", icon: "gear", exact: true },
@@ -234,7 +236,7 @@ async function Master({
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
   const pwChanged = sp.pw === "1";
-  const sec = sp.s === "planes" ? "planes" : sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : sp.s === "solicitudes" ? "solicitudes" : "tiendas";
+  const sec = sp.s === "seguimiento" ? "seguimiento" : sp.s === "planes" ? "planes" : sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : sp.s === "solicitudes" ? "solicitudes" : "tiendas";
   const field =
     "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
 
@@ -283,6 +285,8 @@ async function Master({
       )}
 
       {sec === "solicitudes" && <Solicitudes supabase={supabase} />}
+
+      {sec === "seguimiento" && <Seguimiento supabase={supabase} />}
 
       {sec === "planes" && (
         <section className="space-y-3">

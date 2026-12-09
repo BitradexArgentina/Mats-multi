@@ -1,0 +1,41 @@
+"use client";
+
+import { useState } from "react";
+
+/** Invitá a otro negocio: cuando activa su plan, a vos se te suma 1 mes gratis. */
+export function Referidos({ slug, name, count }: { slug: string; name: string; count: number }) {
+  const [ok, setOk] = useState(false);
+  const link = `https://mats-multi.matiaslaferrere12.workers.dev/empezar?ref=${slug}`;
+  const msg = `¡Hola! Yo uso Multi Mats para ${name}: mis clientas reservan y pagan la seña solas, online. Probalo gratis con mi link:\n${link}`;
+  return (
+    <div className="card space-y-2.5 p-3.5">
+      <div className="flex items-center gap-3">
+        <span className="text-3xl">🎁</span>
+        <p className="text-[13.5px] leading-snug">
+          <b className="block text-[15px]">Invitá y ganá 1 mes gratis</b>
+          Por cada negocio que se sume con tu link y active su plan, te regalamos un mes.
+          {count > 0 && (
+            <span className="brand block font-semibold">
+              Ya trajiste {count} {count === 1 ? "negocio" : "negocios"} 🙌
+            </span>
+          )}
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" className="btn btn-primary !min-h-11 text-[13.5px]">
+          Mandar por WhatsApp
+        </a>
+        <button
+          type="button"
+          className="btn btn-outline !min-h-11 text-[13.5px]"
+          onClick={async () => {
+            await navigator.clipboard?.writeText(link).catch(() => {});
+            setOk(true);
+          }}
+        >
+          {ok ? "✓ Link copiado" : "Copiar mi link"}
+        </button>
+      </div>
+    </div>
+  );
+}
