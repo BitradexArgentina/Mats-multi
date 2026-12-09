@@ -1,4 +1,4 @@
-import { hasFeature } from "@/lib/features";
+import { hasFeature, type PlanMap } from "@/lib/features";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { forget, memo } from "@/lib/memo";
 import { notFound } from "next/navigation";
@@ -19,6 +19,20 @@ function publicBusiness(slug: string): Promise<Business | null> {
 async function fetchBusiness(slug: string): Promise<Business | null> {
   const { data } = await createPublicClient().from("businesses").select("*").eq("slug", slug).maybeSingle();
   return (data as Business | null) ?? null;
+}
+
+/** Qué trae cada plan (lo arma Mats en el panel maestro → Planes). */
+export function planDefaults(): Promise<PlanMap> {
+  return memo("plans", 20_000, () =>
+    unstable_cache(
+      async () => {
+        const { data } = await createPublicClient().rpc("plan_defaults");
+        return (data ?? {}) as PlanMap;
+      },
+      ["plans"],
+      { tags: ["stores"], revalidate: 60 },
+    )(),
+  );
 }
 
 function publicItems(businessId: string): Promise<Item[]> {
@@ -59,7 +73,8 @@ export const getBusiness = cache(async function getBusiness(slug: string): Promi
     data = r.data;
   }
   if (!data) notFound();
-  return { ...data, brand: withDemoBrand(data.slug, data.brand) };
+  const plans = await planDefaults();
+  return { ...data, plans, brand: withDemoBrand(data.slug, data.brand) };
 });
 
 export const DEMO_SLUG = "demo";

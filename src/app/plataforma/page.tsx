@@ -11,7 +11,7 @@ import { FirstSteps } from "@/components/first-steps";
 import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
-import { FEATURE_GROUPS, FEATURES, PLANS, planFeatures, daysLeft, hasFeature, isLive } from "@/lib/features";
+import { FEATURE_GROUPS, FEATURES, PLANS, planList, daysLeft, hasFeature, isLive, type PlanMap } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 import { Solicitudes, VentasConfig } from "./ventas";
@@ -109,7 +109,7 @@ async function update(id: string, form: FormData) {
   const preset = String(form.get("preset") ?? "");
   const features =
     preset === "plan"
-      ? planFeatures(plan)
+      ? {} // vacío = sigue lo que arme Mats en «Planes», también cuando lo cambie después
       : Object.fromEntries(
           FEATURES.map((f) => [f.key, preset === "all" ? true : preset === "none" ? false : form.get(`f_${f.key}`) === "on"]),
         );
@@ -159,6 +159,22 @@ async function setPassword(id: string, form: FormData) {
   redirect("/plataforma?pw=1");
 }
 
+async function savePlans(form: FormData) {
+  "use server";
+  const { supabase, ok } = await requirePlatform();
+  if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
+  const plans = Object.fromEntries(PLANS.map((p) => [p.key, FEATURES.filter((f) => form.get(`${p.key}_${f.key}`) === "on").map((f) => f.key)]));
+  const { error } = await supabase.rpc("platform_set_plans", { p: plans });
+  if (error) redirect(`/plataforma?s=planes&error=${encodeURIComponent(error.message.slice(0, 120))}`);
+  // Opcional: las tiendas de ese plan vuelven a seguir el plan (se borran sus ajustes a mano).
+  for (const p of PLANS) {
+    if (form.get(`apply_${p.key}`) === "on") await supabase.from("businesses").update({ features: {} }).eq("plan", p.key);
+  }
+  refreshStore();
+  revalidatePath("/", "layout");
+  redirect("/plataforma?s=planes&ok_planes=1");
+}
+
 async function saveSupport(form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
@@ -185,6 +201,7 @@ export default function Page({ searchParams }: PageProps<"/plataforma">) {
           { href: "/plataforma", label: "Tiendas", icon: "store", exact: true },
           { href: "/plataforma?s=solicitudes", label: "Solicitudes", icon: "people", exact: true },
           { href: "/plataforma?s=nueva", label: "Nueva", icon: "plus", exact: true },
+          { href: "/plataforma?s=planes", label: "Planes", icon: "gift", exact: true },
           { href: "/plataforma?s=config", label: "Configuración", icon: "gear", exact: true },
           { href: "/demo", label: "Ver demo", icon: "eye" },
           { href: "/demo/admin", label: "Mi panel", icon: "home" },
@@ -204,7 +221,9 @@ async function Master({
     .from("businesses")
     .select("*")
     .order("created_at", { ascending: false });
-  const list = (data ?? []) as Business[];
+  const { data: plansRaw } = await supabase.rpc("plan_defaults");
+  const plans = (plansRaw ?? {}) as PlanMap;
+  const list = ((data ?? []) as Business[]).map((b) => ({ ...b, plans }));
   const { data: owners } = await supabase.rpc("platform_owners");
   const ownerOf = (id: string) =>
     (owners ?? [])
@@ -215,7 +234,7 @@ async function Master({
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
   const pwChanged = sp.pw === "1";
-  const sec = sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : sp.s === "solicitudes" ? "solicitudes" : "tiendas";
+  const sec = sp.s === "planes" ? "planes" : sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : sp.s === "solicitudes" ? "solicitudes" : "tiendas";
   const field =
     "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
 
@@ -264,6 +283,52 @@ async function Master({
       )}
 
       {sec === "solicitudes" && <Solicitudes supabase={supabase} />}
+
+      {sec === "planes" && (
+        <section className="space-y-3">
+          <h1 className="title-grad text-3xl">Planes</h1>
+          <p className="muted text-sm">
+            Tildá qué trae cada plan. Una tienda nueva (o en prueba) recibe lo del plan <b>Prueba</b>; al pagar el abono pasa a <b>Pro</b>. Si a una tienda le cambiaste algo a mano en «Tiendas», eso se respeta, salvo que marques «Aplicar a todas».
+          </p>
+          {sp.ok_planes === "1" && <p className="card p-3 text-sm">✅ Planes guardados.</p>}
+          <form action={savePlans} className="space-y-4">
+            {PLANS.map((p) => {
+              const on = planList(p.key, plans);
+              return (
+                <div key={p.key} className="card space-y-3 p-4">
+                  <h2 className="text-lg font-semibold">
+                    {p.key === "free" ? "🎁 Plan Prueba (gratis)" : "👑 Plan Pro (con abono)"}
+                  </h2>
+                  {FEATURE_GROUPS.map((g) => (
+                    <fieldset key={g.key} className="grid gap-2 sm:grid-cols-2">
+                      <legend className="eyebrow mb-2">{g.label}</legend>
+                      {FEATURES.filter((f) => f.group === g.key).map((f) => (
+                        <label key={f.key} className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm">
+                          <input type="checkbox" name={`${p.key}_${f.key}`} defaultChecked={on.includes(f.key)} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
+                          <span>
+                            <b className="block font-semibold">{f.label}</b>
+                            <small className="muted">{f.hint}</small>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ))}
+                  <label className="flex items-start gap-2.5 rounded-xl border border-dashed border-[var(--gold-line)] p-2.5 text-sm">
+                    <input type="checkbox" name={`apply_${p.key}`} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
+                    <span>
+                      <b className="block">Aplicar a todas las tiendas que ya están en este plan</b>
+                      <small className="muted">Borra lo que les cambiaste a mano y quedan igual que el plan ({list.filter((b) => b.plan === p.key).length} tiendas).</small>
+                    </span>
+                  </label>
+                </div>
+              );
+            })}
+            <div className="sticky bottom-24 z-[5]">
+              <Save>💾 Guardar planes</Save>
+            </div>
+          </form>
+        </section>
+      )}
 
       {sec === "config" && (
       <section className="space-y-3">

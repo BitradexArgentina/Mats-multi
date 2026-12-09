@@ -50,21 +50,28 @@ export const PLANS = [
   { key: "pro", label: "Pro" },
 ] as const;
 
-/** Lo que trae cada plan si no se tocó el interruptor. */
-const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
+/** Lo que trae cada plan si Mats todavía no lo armó en el panel maestro (Planes). */
+export const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
   free: ["turnero", "fotos", "reagendar", "push", "diseno"],
   pro: FEATURES.map((f) => f.key),
 };
 
 /** Interruptores que trae un plan, uno por uno (para el botón "Según el plan"). */
-export function planFeatures(plan: string) {
-  const on = PLAN_DEFAULTS[plan] ?? [];
+export type PlanMap = Record<string, string[]>;
+/** Lista de módulos de un plan: la que armó Mats en «Planes» o, si no, la de fábrica. */
+export function planList(plan: string, plans?: PlanMap | null): readonly string[] {
+  const own = plans?.[plan];
+  return Array.isArray(own) ? own : (PLAN_DEFAULTS[plan] ?? []);
+}
+
+export function planFeatures(plan: string, plans?: PlanMap | null) {
+  const on = planList(plan, plans);
   return Object.fromEntries(FEATURES.map((f) => [f.key, on.includes(f.key)])) as Record<FeatureKey, boolean>;
 }
 
-export function hasFeature(biz: Pick<Business, "plan" | "features">, key: FeatureKey) {
+export function hasFeature(biz: Pick<Business, "plan" | "features"> & { plans?: PlanMap | null }, key: FeatureKey) {
   const v = biz.features?.[key];
-  return typeof v === "boolean" ? v : (PLAN_DEFAULTS[biz.plan] ?? []).includes(key);
+  return typeof v === "boolean" ? v : planList(biz.plan, biz.plans).includes(key);
 }
 
 /** La tienda está activa y no venció su plazo (misma regla que la base: biz_live). */

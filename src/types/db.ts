@@ -95,6 +95,8 @@ export type Business = {
   booking: BookingConfig;
   /** Servicios prendidos por la plataforma: {mp_auto: true, cupones: false, ...} */
   features?: Partial<Record<string, boolean>>;
+  /** Qué trae cada plan (lo agrega getBusiness; no es columna). */
+  plans?: Record<string, string[]>;
   /** Fecha en que la tienda se pausa sola (null = sin vencimiento). */
   active_until?: string | null;
   /** Máximo de servicios/productos (null = sin límite). */
@@ -293,7 +295,7 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
-      platform_cfg: Table<{ id: number; support_wa: string; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
+      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
       cal_keys: Table<{ business_id: string; key: string; created_at: string }, "business_id">;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
@@ -310,6 +312,8 @@ export type Database = {
     Functions: {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       mats_contact: { Args: Record<string, never>; Returns: string };
+      plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
+      platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
       mats_offer: { Args: Record<string, never>; Returns: { wa: string; price: number | null; trial: number; mp: boolean } };
       platform_set_mp: { Args: { p_token: string | null }; Returns: boolean };
       platform_approve_signup: { Args: { p_id: string; p_password: string }; Returns: string };
