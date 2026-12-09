@@ -17,7 +17,9 @@ export type NavIcon =
   | "eye"
   | "people"
   | "gift"
-  | "gear";
+  | "gear"
+  | "more"
+  | "share";
 
 const PATHS: Record<NavIcon, string> = {
   home: "M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10",
@@ -32,6 +34,8 @@ const PATHS: Record<NavIcon, string> = {
   gift: "M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.2C7 7 9.5 7 12 7zM12 7c1.5-3 5-3.5 5-1.2C17 7 14.5 7 12 7z",
   people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19.5c.9-3.2 3.4-5 6.5-5s5.6 1.8 6.5 5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.7.7 2.9 2.3 3.5 4.7",
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  more: "M5 12h.01M12 12h.01M19 12h.01M4 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0M18 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0",
+  share: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
   eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 
@@ -42,7 +46,8 @@ const noop = () => () => {};
  * Va directo al <body> (portal) para que nada de la página le pase por encima ni por detrás,
  * con fondo sólido. Es un carrete: se desliza con el dedo y en PC tiene flechas.
  */
-type NavProps = { items: { href: string; label: string; icon: NavIcon; exact?: boolean }[]; color?: string };
+type NavItem = { href: string; label: string; icon: NavIcon; exact?: boolean; also?: string[] };
+type NavProps = { items: NavItem[]; color?: string };
 
 export function BottomNav(props: NavProps) {
   return (
@@ -52,7 +57,7 @@ export function BottomNav(props: NavProps) {
   );
 }
 
-function Bar({ items, color }: { items: { href: string; label: string; icon: NavIcon; exact?: boolean }[]; color?: string }) {
+function Bar({ items, color }: NavProps) {
   const path = usePathname();
   const qs = useSearchParams().toString();
   const mounted = useSyncExternalStore(noop, () => true, () => false);
@@ -96,7 +101,7 @@ function Bar({ items, color }: { items: { href: string; label: string; icon: Nav
               ? it.href.includes("?")
                 ? `${path}?${qs}` === it.href
                 : path === base && !qs.match(/(^|&)s=/)
-              : path === base || path.startsWith(base + "/");
+              : path === base || path.startsWith(base + "/") || !!it.also?.some((a) => path === a || path.startsWith(a + "/"));
             return (
               <li key={it.href} className="min-w-[64px] flex-1 shrink-0 snap-start">
                 <Link

@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { MatsBrand } from "@/components/mats-brand";
 import { FirstSteps } from "@/components/first-steps";
 import { InstallApp } from "@/components/install-app";
+import { SetupProgress } from "@/components/setup-progress";
 import { PushButton } from "@/components/push-button";
 import { hasFeature } from "@/lib/features";
 import { getBusiness } from "@/lib/business";
@@ -38,7 +39,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
   // Todo en paralelo: permisos y datos a la vez (la base igual no muestra nada si no es del equipo).
   const now = nowMs();
-  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }] = await Promise.all([
+  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }, { data: itemRows }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_platform_admin"),
     supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
@@ -52,6 +53,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       .limit(100),
     hasFeature(biz, "soporte") ? supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("notice_seen").select("ref").eq("business_id", biz.id).gte("seen_at", new Date(now - 30 * 864e5).toISOString()),
+    supabase.from("items").select("name, media").eq("business_id", biz.id).eq("active", true).limit(60),
   ]);
   if (!allowed) {
     return (
@@ -88,6 +90,41 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   const news = notices.length;
   const email = String(claims.claims.email ?? "");
 
+  // Arranque guiado: qué le falta a la tienda (lo de muestra de Mats no cuenta como hecho).
+  const SEED = ["Lifting de pestañas", "Perfilado de cejas", "Esmaltado semipermanente", "Limpieza facial profunda"];
+  const own = (u?: string) => !!u && !u.startsWith("/brand/");
+  const itemsList = (itemRows ?? []) as { name: string; media: { type: string; url: string }[] | null }[];
+  const p = biz.payments ?? {};
+  const setup = [
+    { key: "logo", icon: "🎨", title: "Subí tu logo", text: "Tu logo y tu banner arriba de la tienda.", href: `/${slug}/admin/marca`, done: own(biz.brand.logo) },
+    {
+      key: "items",
+      icon: "💅",
+      title: "Cargá tus servicios",
+      text: "Con foto, precio y duración. Podés editar los de muestra.",
+      href: `/${slug}/admin/catalogo`,
+      done: itemsList.some((i) => !SEED.includes(i.name) || (i.media ?? []).some((m) => own(m.url))),
+    },
+    {
+      key: "hours",
+      icon: "📅",
+      title: "Elegí tus días y horarios",
+      text: "Cuándo atendés y cada cuánto se dan turnos.",
+      href: `/${slug}/admin/agenda?s=config`,
+      done: Object.values(biz.booking?.days ?? {}).some((d) => d?.on),
+    },
+    {
+      key: "pay",
+      icon: "💳",
+      title: "Configurá cómo cobrás",
+      text: "Alias o CBU para la seña, o Mercado Pago.",
+      href: `/${slug}/admin/cobros`,
+      done: !!(p.alias || p.cbu || p.cvu || p.mpauto || p.mplink),
+    },
+    { key: "wa", icon: "💬", title: "Poné tu WhatsApp", text: "Para que las clientas te escriban.", href: `/${slug}/admin/marca`, done: !!biz.contact?.whatsapp },
+    { key: "share", icon: "📲", title: "Compartí tu tienda", text: "Link para Instagram y QR para el local.", href: `/${slug}/admin/compartir`, done: false },
+  ];
+
   return (
     <section className="space-y-5">
       {/* Bienvenida como el panel de Luciana */}
@@ -120,7 +157,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
               { icon: "💳", title: "Cobros", text: "Cargá tu alias/CBU y Mercado Pago para recibir señas.", href: `/${slug}/admin/cobros` },
               { icon: "🔔", title: "Avisos", text: "Tocá «Activar avisos» para enterarte al instante de cada reserva." },
               { icon: "📲", title: "App del panel", text: "Instalá el panel como app para tenerlo a mano en tu celular." },
-              { icon: "🔗", title: "Compartí tu tienda", text: "Poné el link de tu tienda en Instagram y WhatsApp.", href: `/${slug}` },
+              { icon: "🔗", title: "Compartí tu tienda", text: "Link para Instagram y WhatsApp, y QR para imprimir.", href: `/${slug}/admin/compartir` },
             ]}
           />
           <InstallApp />
@@ -130,6 +167,8 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           </Link>
         </div>
       </div>
+
+      <SetupProgress slug={slug} steps={setup} />
 
       {hasFeature(biz, "frases") && <FraseDelDia dayKey={today} />}
       {hasFeature(biz, "musica") && <Musica url={biz.panel?.music} slug={slug} />}

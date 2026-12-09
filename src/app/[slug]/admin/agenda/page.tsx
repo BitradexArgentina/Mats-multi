@@ -13,6 +13,8 @@ import { bookingViews } from "../turnos-data";
 import { hasFeature } from "@/lib/features";
 import { Caja, Espera, Retoques, Semana, Stats } from "./extra";
 import { OverForm } from "../over-form";
+import { StaffHoursEditor } from "./staff-hours";
+import { DiaColumnas } from "./dia";
 
 export const metadata = { title: "Turnos" };
 
@@ -38,6 +40,7 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 
 const SECTIONS = [
   ["agenda", "📅 Agenda", null],
+  ["dia", "👥 Día por profesional", null],
   ["semana", "🗓️ Semana", "semana"],
   ["caja", "💵 Caja del día", "cobros"],
   ["espera", "⏳ Espera", "espera"],
@@ -140,10 +143,15 @@ async function Turnos({
 
       {s === "config" ? (
         owner ? (
-          <AgendaConfig slug={slug} biz={biz} />
+          <>
+            <AgendaConfig slug={slug} biz={biz} />
+            <StaffHoursEditor slug={slug} biz={biz} staff={(staffRows ?? []) as Staff[]} saved={typeof sp.ok === "string" ? sp.ok : undefined} />
+          </>
         ) : (
           <NoAccess owner />
         )
+      ) : s === "dia" ? (
+        <DiaColumnas slug={slug} biz={biz} supabase={supabase} d={typeof sp.d === "string" ? sp.d : ""} now={now} />
       ) : s === "semana" && hasFeature(biz, "semana") ? (
         <Semana slug={slug} biz={biz} supabase={supabase} w={Number(sp.w) || 0} now={now} />
       ) : s === "espera" && hasFeature(biz, "espera") ? (

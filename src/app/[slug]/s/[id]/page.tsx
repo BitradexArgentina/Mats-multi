@@ -1,3 +1,4 @@
+import type { StaffHours } from "@/types/db";
 import { notFound } from "next/navigation";
 import { PhotoWaves, ServiceArt } from "@/components/service-art";
 import { Suspense } from "react";
@@ -47,7 +48,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
 
   // Profesional fijo del servicio (solo si está activo; si no, agenda general como en la base).
   const pro = item.staff_id
-    ? (await (await createClient()).from("staff").select("id, name").eq("id", item.staff_id).eq("active", true).maybeSingle()).data
+    ? (await (await createClient()).from("staff").select("id, name, hours").eq("id", item.staff_id).eq("active", true).maybeSingle()).data
     : null;
   const turnero = hasFeature(biz, "turnero");
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
@@ -138,7 +139,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
           config={biz.booking}
           whatsapp={biz.contact.whatsapp}
           waitlistForm={hasFeature(biz, "espera")}
-          item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image, staff: pro?.id ?? null }}
+          item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image, staff: pro?.id ?? null, hours: (pro?.hours as StaffHours | null) ?? null }}
         />
       ) : (
         <AddProduct slug={biz.slug} item={{ id: item.id, name: item.name, price, image }} />

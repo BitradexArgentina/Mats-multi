@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { dayParts, freeSlots, hm, longDay, visibleDays, zonedMs, type Busy } from "@/lib/slots";
-import type { BookingConfig } from "@/types/db";
+import type { BookingConfig, StaffHours } from "@/types/db";
 import { useCart } from "./cart";
 import { IconArrow, IconCal, IconCart, IconCheck } from "./icons";
 
@@ -14,7 +14,7 @@ type Props = {
   waitlistForm?: boolean;
   tz: string;
   config: BookingConfig;
-  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null };
+  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null; hours?: StaffHours | null };
 };
 
 /** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
@@ -51,19 +51,19 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm }: Prop
     if (!busy) return [];
     return visibleDays(config, tz).map((k) => ({
       k,
-      n: freeSlots({ config, tz, key: k, duration: item.duration, busy, staff: item.staff }).length,
+      n: freeSlots({ config, tz, key: k, duration: item.duration, busy, staff: item.staff, hours: item.hours }).length,
     }));
-  }, [busy, config, tz, item.duration, item.staff]);
+  }, [busy, config, tz, item.duration, item.staff, item.hours]);
 
   const current = day && days.some((d) => d.k === day && d.n) ? day : (days.find((d) => d.n)?.k ?? null);
-  const slots = current && busy ? freeSlots({ config, tz, key: current, duration: item.duration, busy, staff: item.staff }) : [];
+  const slots = current && busy ? freeSlots({ config, tz, key: current, duration: item.duration, busy, staff: item.staff, hours: item.hours }) : [];
   const chosen = slot != null && slots.includes(slot) ? slot : null;
 
   async function add(goCheckout: boolean) {
     if (!current || chosen == null) return;
     const fresh = await fetchBusy();
     setBusy(fresh);
-    if (!freeSlots({ config, tz, key: current, duration: item.duration, busy: fresh, staff: item.staff }).includes(chosen)) {
+    if (!freeSlots({ config, tz, key: current, duration: item.duration, busy: fresh, staff: item.staff, hours: item.hours }).includes(chosen)) {
       setMsg("Ese horario se acaba de ocupar. Elegí otro.");
       setSlot(null);
       return;

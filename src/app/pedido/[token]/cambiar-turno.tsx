@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { IconCal, IconCheck } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { dayParts, freeSlots, hm, longDay, visibleDays, zonedMs, type Busy } from "@/lib/slots";
-import type { BookingConfig } from "@/types/db";
+import type { BookingConfig, StaffHours } from "@/types/db";
 
 type Props = {
   token: string;
@@ -31,6 +31,7 @@ export function CambiarTurno({ token, slug, tz, config, changeHours, booking }: 
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "move" | "cancel">("idle");
   const [busy, setBusy] = useState<Busy[] | null>(null);
+  const [hours, setHours] = useState<StaffHours | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -42,6 +43,14 @@ export function CambiarTurno({ token, slug, tz, config, changeHours, booking }: 
     if (mode !== "move" || busy) return;
     let alive = true;
     const to = new Date(Date.now() + (Number(config.ahead ?? 30) + 2) * 864e5).toISOString();
+    // Horario propio del profesional (si tiene).
+    if (booking.staff)
+      createClient()
+        .from("staff")
+        .select("hours")
+        .eq("id", booking.staff)
+        .maybeSingle()
+        .then(({ data }) => alive && setHours((data?.hours as StaffHours | null) ?? null));
     createClient()
       .rpc("bk_busy", { p_slug: slug, p_from: new Date().toISOString(), p_to: to })
       .then(({ data }) => {
@@ -60,10 +69,10 @@ export function CambiarTurno({ token, slug, tz, config, changeHours, booking }: 
 
   const days = useMemo(() => {
     if (!busy) return [];
-    return visibleDays(config, tz).map((k) => ({ k, n: freeSlots({ config, tz, key: k, duration, busy, staff: booking.staff }).length }));
-  }, [busy, config, tz, duration, booking.staff]);
+    return visibleDays(config, tz).map((k) => ({ k, n: freeSlots({ config, tz, key: k, duration, busy, staff: booking.staff, hours }).length }));
+  }, [busy, config, tz, duration, booking.staff, hours]);
   const current = day && days.some((d) => d.k === day && d.n) ? day : (days.find((d) => d.n)?.k ?? null);
-  const slots = current && busy ? freeSlots({ config, tz, key: current, duration, busy, staff: booking.staff }) : [];
+  const slots = current && busy ? freeSlots({ config, tz, key: current, duration, busy, staff: booking.staff, hours }) : [];
   const chosen = slot != null && slots.includes(slot) ? slot : null;
 
   async function send(start: string | null) {

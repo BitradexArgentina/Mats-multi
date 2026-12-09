@@ -142,8 +142,11 @@ export type Staff = {
   photo: string | null;
   active: boolean;
   sort: number;
+  /** Horario propio; null = usa el de la tienda. */
+  hours?: StaffHours | null;
   created_at: string;
 };
+export type StaffHours = { days?: BookingConfig["days"]; off?: string[] };
 export type StaffItem = { staff_id: string; item_id: string };
 
 export type PayMode = "sena" | "total" | "vip";

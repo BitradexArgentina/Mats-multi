@@ -11,16 +11,15 @@ export async function generateMetadata({ params }: LayoutProps<"/[slug]/admin">)
   return { manifest: `/${slug}/admin/manifest`, appleWebApp: { capable: true, title: "Panel", statusBarStyle: "black-translucent" as const } };
 }
 
+// Menú corto: lo de todos los días abajo; el resto adentro de «Más».
 const TABS: [string, string, NavIcon][] = [
   ["", "Inicio", "home"],
   ["/agenda", "Turnos", "cal"],
-  ["/clientas", "Clientas", "people"],
   ["/catalogo", "Servicios", "list"],
-  ["/promos", "Promos", "gift"],
-  ["/cobros", "Cobros", "cash"],
-  ["/marca", "Marca", "brush"],
-  ["/cuenta", "Cuenta", "user"],
+  ["/clientas", "Clientas", "people"],
+  ["/mas", "Más", "more"],
 ];
+const MORE = ["/promos", "/cobros", "/marca", "/vidriera", "/cuenta", "/compartir", "/backup"];
 
 export default async function AdminLayout({
   children,
@@ -78,13 +77,13 @@ async function AdminNav({
         items={TABS.filter(
           ([path]) =>
             (!NEED[path] || can(NEED[path])) &&
-            (path !== "/clientas" || (biz && hasFeature(biz, "clientes"))) &&
-            (path !== "/promos" || (biz && ["fidelidad", "cupones", "giftcards"].some((k) => hasFeature(biz, k as "cupones")))),
+            (path !== "/clientas" || (biz && hasFeature(biz, "clientes"))),
         ).map(([path, label, icon]) => ({
           href: `/${slug}/admin${path}`,
           label,
           icon,
           exact: path === "",
+          also: path === "/mas" ? MORE.map((m) => `/${slug}/admin${m}`) : undefined,
         }))}
       />
     </>

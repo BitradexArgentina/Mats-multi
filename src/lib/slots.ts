@@ -1,6 +1,6 @@
 // Turnero: cálculo de días y horarios libres (portado de Luciana Moyano Studio).
 // La base vuelve a validar todo en place_order(); esto es solo para mostrar.
-import type { BookingConfig } from "@/types/db";
+import type { BookingConfig, StaffHours } from "@/types/db";
 
 export type Busy = { s: number; e: number; staff: string | null };
 
@@ -63,14 +63,17 @@ export function freeSlots(opts: {
   duration: number;
   busy: Busy[];
   staff?: string | null;
+  /** Horario propio del profesional (si tiene, reemplaza los días de la tienda). */
+  hours?: StaffHours | null;
   now?: number;
 }): number[] {
   const c = cfg(opts.config);
   const now = opts.now ?? Date.now();
   const [y, mo, d] = opts.key.split("-").map(Number);
   const dow = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
-  const day = c.days[String(dow) as keyof typeof c.days];
-  if (!day || !day.on || c.off.includes(opts.key)) return [];
+  const own = opts.hours?.days && typeof opts.hours.days === "object" ? opts.hours.days : null;
+  const day = (own ?? c.days)[String(dow) as keyof typeof c.days];
+  if (!day || !day.on || c.off.includes(opts.key) || opts.hours?.off?.includes(opts.key)) return [];
 
   const from = toMin(day.from);
   const to = toMin(day.to);
