@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BACKGROUNDS, FONTS, PALETTES, paletteOf, themeVars, type Opt } from "@/lib/themes";
+import { BACKGROUNDS, FONTS, PALETTES, bgOf, paletteOf, themeVars, type Opt } from "@/lib/themes";
 
 type Val = { palette: string; panelPalette: string; bg: string; font: string; theme: "dark" | "light" };
 
@@ -55,6 +55,17 @@ export function ThemePicker({ initial, name, legacy }: { initial: Partial<Val>; 
               </button>
             </li>
           ))}
+          <li className="col-span-2">
+            <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[var(--gold-line)] p-2 text-[12.5px]">
+              <input
+                type="color"
+                value={/^#[0-9a-f]{6}$/i.test(cur.c) ? cur.c : "#d4aa55"}
+                onChange={(e) => setV((o) => ({ ...o, [k]: e.target.value.toLowerCase() }))}
+                className="h-7 w-9 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+              />
+              🎨 Elegir cualquier otro color{/^#/.test(cur.key) ? ` · ${cur.key}` : ""}
+            </label>
+          </li>
         </ul>
       )}
     </div>
@@ -67,7 +78,7 @@ export function ThemePicker({ initial, name, legacy }: { initial: Partial<Val>; 
       <h2 className="pt-2 font-semibold">Estilo de tu tienda y tu panel</h2>
       {row("palette", "🛍️", "Colores de la tienda online", palOpts, paletteOf(v.palette), storeVars["--brand"])}
       {row("panelPalette", "🎨", "Colores de tu panel", palOpts, v.panelPalette ? paletteOf(v.panelPalette) : { key: "", label: "Igual que la tienda", c: panelC }, panelC)}
-      {row("bg", "🖤", "Color de fondo de la tienda", BACKGROUNDS, BACKGROUNDS.find((b) => b.key === v.bg) ?? BACKGROUNDS[0], (BACKGROUNDS.find((b) => b.key === v.bg) ?? BACKGROUNDS[0]).c)}
+      {row("bg", "🖤", "Color de fondo de la tienda", BACKGROUNDS, bgOf(v.bg), bgOf(v.bg).c)}
       <div className="card overflow-hidden">
         <button type="button" onClick={() => setOpen(open === "font" ? null : "font")} className="flex w-full items-center gap-3 p-3 text-left">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[var(--hair2)] text-[22px]" style={{ fontFamily: fontCur.title }}>

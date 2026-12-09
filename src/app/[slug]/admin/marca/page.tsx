@@ -10,7 +10,9 @@ import { hasFeature } from "@/lib/features";
 import { HEADLINE_MAX, TEXTS, WELCOME_MAX, ctxOf } from "@/lib/texts";
 import { requireMember, txt, url } from "@/lib/admin";
 import { brandColor } from "@/lib/business";
-import { BACKGROUNDS, FONTS, PALETTES } from "@/lib/themes";
+import { BACKGROUNDS, FONTS, PALETTES, isHex } from "@/lib/themes";
+
+const hexOf = (v: FormDataEntryValue | null) => (isHex(String(v ?? "")) ? String(v).toLowerCase() : undefined);
 import { ThemePicker } from "@/components/theme-picker";
 
 const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) =>
@@ -38,9 +40,9 @@ async function save(slug: string, form: FormData) {
         ...biz.brand,
         logo: url(form, "logo"),
         cover: url(form, "cover"),
-        palette: pickKey(PALETTES, form.get("palette")) || biz.brand.palette,
-        panelPalette: pickKey(PALETTES, form.get("panelPalette")),
-        bg: pickKey(BACKGROUNDS, form.get("bg")) || "negro",
+        palette: pickKey(PALETTES, form.get("palette")) || hexOf(form.get("palette")) || biz.brand.palette,
+        panelPalette: pickKey(PALETTES, form.get("panelPalette")) || hexOf(form.get("panelPalette")),
+        bg: pickKey(BACKGROUNDS, form.get("bg")) || hexOf(form.get("bg")) || "negro",
         font: pickKey(FONTS, form.get("font")) || "mats",
         theme: form.get("theme") === "light" ? "light" : "dark",
         headline: txt(form, "headline", HEADLINE_MAX),

@@ -37,7 +37,9 @@ export const FONTS: { key: string; label: string; title: string; head: string }[
   { key: "moderna", label: "Moderna (Montserrat)", title: "var(--font-montserrat)", head: "var(--font-montserrat)" },
 ];
 
-const pick = (list: Opt[], k?: string) => list.find((o) => o.key === k) ?? list[0];
+/** Además de la lista, cada tienda puede elegir cualquier color (#rrggbb). */
+export const isHex = (k?: string | null): k is string => /^#[0-9a-f]{6}$/i.test(String(k ?? ""));
+const pick = (list: Opt[], k?: string) => (isHex(k) ? { key: k, label: "Color propio", c: k } : (list.find((o) => o.key === k) ?? list[0]));
 export const paletteOf = (k?: string) => pick(PALETTES, k);
 export const bgOf = (k?: string) => pick(BACKGROUNDS, k);
 export const fontOf = (k?: string) => FONTS.find((f) => f.key === k) ?? FONTS[0];
