@@ -5,6 +5,8 @@ import { Children, useState, type ReactNode } from "react";
 /**
  * Pestañas dentro de un mismo formulario: las otras pestañas solo se ocultan,
  * así «Guardar» guarda todo junto y no se pierde nada.
+ * Ojo: cada pestaña tiene que ser UN elemento (un <div>), no un fragmento <>…</>:
+ * desde el servidor los fragmentos llegan como listas y se desarman en varias pestañas.
  */
 export function FormTabs({ labels, children, initial = 0 }: { labels: string[]; children: ReactNode; initial?: number }) {
   const [on, setOn] = useState(initial);

@@ -101,7 +101,7 @@ async function Marca({
         </Link>
       )}
       <FormTabs labels={["🎨 Estilo", "✍️ Textos", "📞 Contacto"]}>
-        <>
+        <div className="space-y-4">
           <Field
             label="Nombre del negocio"
             name="name"
@@ -154,8 +154,8 @@ async function Marca({
               theme: b.theme,
             }}
           />
-        </>
-        <>
+        </div>
+        <div className="space-y-4">
           <h2 className="pt-2 font-semibold">Textos de tu tienda</h2>
           <p className="muted text-xs">
             Cada texto tiene un máximo de letras para que tu tienda se vea
@@ -192,8 +192,8 @@ async function Marca({
               ))}
             </fieldset>
           ))}
-        </>
-        <>
+        </div>
+        <div className="space-y-4">
           <h2 className="pt-2 font-semibold">Contacto</h2>
           <Field
             label="WhatsApp (con código de país)"
@@ -215,7 +215,7 @@ async function Marca({
             />
             <Field label="TikTok" name="tiktok" defaultValue={c.tiktok} />
           </div>
-        </>
+        </div>
       </FormTabs>
       <div className="sticky bottom-24 z-[5]">
         <Save />
