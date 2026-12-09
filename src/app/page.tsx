@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { MatsBrand } from "@/components/mats-brand";
+import { LandingAcademia } from "@/components/landing-academia";
 import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
 import { matsOffer, planDefaults, planMeta } from "@/lib/business";
 import { planList } from "@/lib/features";
@@ -107,6 +108,8 @@ const FAQ = [
   ["¿Sirve para mi rubro?", "Sí. Funciona para cualquier negocio que trabaje con turnos o reservas: estética, barberías, consultorios, estudios, clases, canchas y mucho más. Y si necesitás algo distinto, lo armamos a tu medida."],
   ["¿Puedo tener varios profesionales?", "Sí. Cada uno con su horario, sus francos y su agenda. El sistema nunca superpone turnos."],
   ["¿Puedo elegir si cobro seña?", "Sí. Elegís si pedís seña o no, qué porcentaje, o si cobrás el total por adelantado. Lo podés definir servicio por servicio."],
+  ["¿Puedo vender cursos sin tener tienda de turnos?", "Sí. El plan Academia trae solo la academia con su campus: tu link abre directo en tus cursos. Y si después querés turnos, lo sumás sin perder nada."],
+  ["¿Cómo reciben el acceso mis alumnos?", "Solos. Cuando el pago se aprueba, por Mercado Pago al instante o cuando confirmás una transferencia, al alumno le llega por mail su usuario, su clave y el comprobante, con tu marca."],
   ["¿Mis clientes tienen que descargar algo?", "No. Reservan desde el link en el navegador del celular, en menos de un minuto."],
 ];
 
@@ -132,6 +135,18 @@ export default function Home() {
             <Suspense fallback={<Ctas o={null} />}>
               <OfferCtas />
             </Suspense>
+            <a href="#academia" className="mx-auto flex w-fit items-center gap-3 rounded-2xl border border-[var(--gold-line)] bg-[rgba(212,170,85,.06)] px-4 py-3 text-left transition hover:bg-[rgba(212,170,85,.12)] lg:mx-0">
+              <span className="icn h-9 w-9 shrink-0">
+                <IconAward size={18} />
+              </span>
+              <span>
+                <b className="block text-[14.5px]">¿Das cursos? Tené tu academia online</b>
+                <span className="block text-[12.5px] text-[var(--soft)]">Campus propio, cobro en pesos y certificado</span>
+              </span>
+              <span className="text-[var(--pk)]">
+                <IconArrow size={16} />
+              </span>
+            </a>
           </div>
           <div className="relative mx-auto w-full max-w-[330px]">
             <div aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
@@ -235,6 +250,9 @@ export default function Home() {
           ))}
         </section>
 
+        {/* ACADEMIA: plato fuerte */}
+        <LandingAcademia />
+
         {/* FUNCIONES */}
         <section className="space-y-10">
           <div className="space-y-4">
@@ -271,43 +289,6 @@ export default function Home() {
                 </span>
               </div>
             ))}
-          </div>
-        </section>
-
-        {/* ACADEMIA */}
-        <section className="relative overflow-hidden rounded-[28px] border border-[var(--gold-line)] bg-[linear-gradient(160deg,#16120c,#080706)] px-6 py-14 sm:px-12">
-          <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.18),transparent)]" />
-          <div className="relative grid items-center gap-10 lg:grid-cols-[.8fr_1.2fr]">
-            <Phone src="/landing/academia.jpg" alt="Academia online con campus propio" className="mx-auto w-[min(300px,80%)]" />
-            <div className="space-y-6">
-              <div className="space-y-4 text-center lg:text-left">
-                <p className="eyebrow">Academia online</p>
-                <h2 className="title-grad text-[34px] leading-[1.08] sm:text-[46px]">
-                  Vendé tus cursos con <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">tu propio campus</em>
-                </h2>
-                <p className="text-[16px] leading-relaxed text-[var(--soft)]">
-                  Sumá a tu tienda una academia con tu logo y tus colores. Tus clientas compran la formación y entran a un campus privado desde el celular, sin que tengas que hacer nada a mano.
-                </p>
-              </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {[
-                  ["Cobro flexible", "Seña, cuotas o pago total, con Mercado Pago o transferencia. Sin comisión."],
-                  ["Acceso al instante", "Al aprobarse el pago, la alumna recibe su usuario y clave por WhatsApp."],
-                  ["Campus completo", "Clases en video, avance, examen final y certificado verificable."],
-                  ["Todo bajo control", "Alumnas, pagos, cuotas y vencimientos en tu panel."],
-                ].map(([t, d]) => (
-                  <li key={t} className="card flex items-start gap-4 !rounded-2xl p-5">
-                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] text-[var(--pk)]">
-                      <IconCheck size={14} />
-                    </span>
-                    <span>
-                      <b className="block text-[16px]">{t}</b>
-                      <span className="mt-1 block text-[14px] leading-snug text-[var(--soft)]">{d}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </section>
 

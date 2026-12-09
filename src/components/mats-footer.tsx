@@ -20,6 +20,9 @@ export function MatsFooter({ slug, name, phone }: { slug: string; name: string; 
           <b className="font-semibold">Multi Mats</b>
           {phone && <span className="opacity-70">· WhatsApp {phone}</span>}
         </a>
+        <Link href="/" className="w-full rounded-xl border border-[var(--gold-soft)] px-3 py-2 text-center text-[12px] text-[var(--ink)] transition hover:border-[var(--gold-line)]">
+          ¿Querés tu tienda de turnos o tu academia online? <b className="text-[var(--pk)]">Creala gratis con Multi Mats</b>
+        </Link>
       </div>
     </footer>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const ERR: Record<string, string> = {
@@ -52,6 +52,14 @@ export function SignupForm() {
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "ok">("idle");
   const [kind, setKind] = useState<string>("pro");
+  // Desde la página de ventas (?plan=academia) llega con el plan ya elegido.
+  useEffect(() => {
+    const p = new URLSearchParams(location.search).get("plan");
+    if (p && ["pro", "academia", "total"].includes(p)) {
+      const t = setTimeout(() => setKind(p), 0);
+      return () => clearTimeout(t);
+    }
+  }, []);
   const [done, setDone] = useState<{ slug: string; days: number; email: string } | null>(null);
   const [err, setErr] = useState("");
   const link = touched ? slug : toSlug(name);

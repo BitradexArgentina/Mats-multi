@@ -375,3 +375,7 @@ document.addEventListener("change",function(e){if(e.target&&e.target.id==="crtu"
 (function(){var st=document.createElement("style");st.textContent=
 "@media(min-width:900px){.ban9{min-height:360px}.ban9 .in{width:100%;max-width:1050px;margin:0 auto;padding:32px 18px}.ban9 h1{font-size:44px}}";
 document.head.appendChild(st)})();
+
+/* Pie de la academia: link a la página de ventas de Multi Mats (así nos conocen nuevos clientes). */
+(function(){function add(){document.querySelectorAll("footer .w").forEach(function(w){if(w.querySelector(".mm-by"))return;var a=document.createElement("a");a.className="mm-by";a.href="/";a.textContent="¿Querés tu propia academia online? Creala gratis con Multi Mats";a.style.cssText="display:block;margin-top:10px;font-size:12px;color:var(--g);text-decoration:none";w.appendChild(a)})}
+add();new MutationObserver(add).observe(document.body,{childList:true,subtree:true})})();
