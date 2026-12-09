@@ -1,3 +1,4 @@
+import Loading from "@/app/[slug]/admin/loading";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -15,7 +16,7 @@ const FAQS = 6;
 
 export default function Page({ params }: PageProps<"/[slug]/admin/vidriera">) {
   return (
-    <Suspense fallback={<p className="muted text-sm">Cargando…</p>}>
+    <Suspense fallback={<Loading />}>
       <Vidriera params={params} />
     </Suspense>
   );

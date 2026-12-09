@@ -18,12 +18,20 @@ export const BK_LABEL: Record<string, string> = {
 };
 
 /** Arma las tarjetas de turno (con pedido, profesional y montos) para el panel, como en Luciana. */
-export async function bookingViews(supabase: Sb, biz: Business, bookings: Booking[]): Promise<BookingView[]> {
-  const orderIds = [...new Set(bookings.map((b) => b.order_id).filter(Boolean))] as string[];
-  const [{ data: orders }, { data: staff }] = await Promise.all([
+// Rápido: si los turnos ya traen su pedido (select "*, order:orders(*)") y se pasan los profesionales, no va a la base.
+export async function bookingViews(
+  supabase: Sb,
+  biz: Business,
+  bookings: (Booking & { order?: Order | null })[],
+  staffList?: Staff[],
+): Promise<BookingView[]> {
+  const embedded = bookings.every((b) => !b.order_id || b.order);
+  const orderIds = embedded ? [] : ([...new Set(bookings.map((b) => b.order_id).filter(Boolean))] as string[]);
+  const [{ data: fetched }, { data: staff }] = await Promise.all([
     orderIds.length ? supabase.from("orders").select("*").in("id", orderIds) : Promise.resolve({ data: [] as Order[] }),
-    supabase.from("staff").select("*").eq("business_id", biz.id),
+    staffList ? Promise.resolve({ data: staffList }) : supabase.from("staff").select("*").eq("business_id", biz.id),
   ]);
+  const orders = embedded ? (bookings.map((b) => b.order).filter(Boolean) as Order[]) : fetched;
   const orderOf = new Map(((orders ?? []) as Order[]).map((o) => [o.id, o]));
   const staffOf = new Map(((staff ?? []) as Staff[]).map((x) => [x.id, x.name]));
   const $ = (n: number) => formatPrice(Number(n), biz.currency);

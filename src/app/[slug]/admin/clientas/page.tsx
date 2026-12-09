@@ -1,3 +1,4 @@
+import Loading from "@/app/[slug]/admin/loading";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -31,7 +32,7 @@ const key10 = (p: string | undefined | null) => (p ?? "").replace(/\D/g, "").sli
 
 export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/clientas">) {
   return (
-    <Suspense fallback={<p className="muted text-sm">Cargando clientas…</p>}>
+    <Suspense fallback={<Loading />}>
       <Clientas params={params} searchParams={searchParams} />
     </Suspense>
   );

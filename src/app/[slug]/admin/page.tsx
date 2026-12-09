@@ -1,3 +1,4 @@
+import Loading from "@/app/[slug]/admin/loading";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -19,7 +20,7 @@ export const metadata = { title: "Panel" };
 
 export default function AdminPage({ params }: PageProps<"/[slug]/admin">) {
   return (
-    <Suspense fallback={<p className="muted text-sm">Cargando panel…</p>}>
+    <Suspense fallback={<Loading />}>
       <Admin params={params} />
     </Suspense>
   );

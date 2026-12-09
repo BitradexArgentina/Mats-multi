@@ -1,3 +1,4 @@
+import Loading from "@/app/[slug]/admin/loading";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -5,7 +6,7 @@ import { Suspense } from "react";
 import { Field, NoAccess, Save } from "@/components/form";
 import { num, requireMember, txt } from "@/lib/admin";
 import { cfg, dayKey, nowMs } from "@/lib/slots";
-import type { Booking, BookingConfig, Business, DaySchedule, Staff } from "@/types/db";
+import type { Booking, BookingConfig, Business, DaySchedule, Order, Staff } from "@/types/db";
 import { BlockForm } from "../block-form";
 import { BookingList } from "../booking-card";
 import { bookingViews } from "../turnos-data";
@@ -29,7 +30,7 @@ const time = (v: string, d: string) => (/^\d{2}:\d{2}$/.test(v) ? v : d);
 
 export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/agenda">) {
   return (
-    <Suspense fallback={<p className="muted text-sm">Cargando turnos…</p>}>
+    <Suspense fallback={<Loading />}>
       <Turnos params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -59,10 +60,10 @@ async function Turnos({
   const now = nowMs();
   const since = new Date(now - 30 * 864e5).toISOString();
   const [{ data }, { data: staffRows }] = await Promise.all([
-    supabase.from("bookings").select("*").eq("business_id", biz.id).gte("starts_at", since).order("starts_at").limit(500),
-    supabase.from("staff").select("*").eq("business_id", biz.id).eq("active", true),
+    supabase.from("bookings").select("*, order:orders(*)").eq("business_id", biz.id).gte("starts_at", since).order("starts_at").limit(500),
+    supabase.from("staff").select("*").eq("business_id", biz.id),
   ]);
-  const all = (data ?? []) as Booking[];
+  const all = (data ?? []) as unknown as (Booking & { order?: Order | null })[];
   const today = dayKey(now, biz.tz);
   const tomorrow = dayKey(now + 864e5, biz.tz);
   const kOf = (b: Booking) => dayKey(Date.parse(b.starts_at), biz.tz);
@@ -89,8 +90,8 @@ async function Turnos({
             : v === "cancelados"
               ? all.filter((b) => b.status === "cancelado").reverse()
               : upcoming;
-  const views = s === "agenda" && v !== "bloquear" && v !== "sobreturno" ? await bookingViews(supabase, biz, list) : [];
-  const staff = ((staffRows ?? []) as Staff[]).map((x) => ({ id: x.id, name: x.name }));
+  const views = s === "agenda" && v !== "bloquear" && v !== "sobreturno" ? await bookingViews(supabase, biz, list, (staffRows ?? []) as Staff[]) : [];
+  const staff = ((staffRows ?? []) as Staff[]).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }));
   const { data: itemRows } =
     v === "sobreturno"
       ? await supabase.from("items").select("id,name,duration_min,price").eq("business_id", biz.id).eq("kind", "service").order("sort")

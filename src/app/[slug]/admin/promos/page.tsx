@@ -1,3 +1,4 @@
+import Loading from "@/app/[slug]/admin/loading";
 import { refreshStore } from "@/lib/business";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -15,7 +16,7 @@ const codeOf = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,
 
 export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/promos">) {
   return (
-    <Suspense fallback={<p className="muted text-sm">Cargando…</p>}>
+    <Suspense fallback={<Loading />}>
       <Promos params={params} searchParams={searchParams} />
     </Suspense>
   );
