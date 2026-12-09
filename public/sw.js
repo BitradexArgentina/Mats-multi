@@ -1,6 +1,31 @@
 /* Mats: avisos push del panel (reserva nueva aunque el celular esté bloqueado). */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+
+/* Si Cloudflare corta una página por un momento (error 1102 / 5xx), la volvemos a pedir sola
+   hasta 3 veces antes de mostrar un error. Solo páginas y navegación, nunca formularios ni pagos. */
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function retry(req) {
+  let last;
+  for (let i = 0; i < 4; i++) {
+    if (i) await wait(i * 500);
+    try {
+      last = await fetch(req.clone());
+      if (last.status < 500) return last;
+    } catch (err) {
+      if (i === 3) throw err;
+    }
+  }
+  return last;
+}
+self.addEventListener("fetch", (e) => {
+  const r = e.request;
+  if (r.method !== "GET") return;
+  let u;
+  try { u = new URL(r.url); } catch { return; }
+  if (u.origin !== self.location.origin || u.pathname.startsWith("/_next/static")) return;
+  if (r.mode === "navigate" || r.headers.get("rsc")) e.respondWith(retry(r));
+});
 self.addEventListener("push", (e) => {
   let d = {};
   try {

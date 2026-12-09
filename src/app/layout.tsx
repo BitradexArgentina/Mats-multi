@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Cormorant_Garamond, Lora, Montserrat, Playfair_Display, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
+import { SwRegister } from "@/components/sw-register";
 
 // Identidad Élite Dark: serif elegante para títulos, sans profesionales para texto.
 const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["600", "700"], style: ["normal", "italic"], variable: "--font-display" });
@@ -26,7 +27,10 @@ export const viewport: Viewport = { themeColor: "#0b0b0c" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${display.variable} ${head.variable} ${sans.variable} ${playfair.variable} ${bodoni.variable} ${lora.variable} ${montserrat.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <SwRegister />
+      </body>
     </html>
   );
 }
