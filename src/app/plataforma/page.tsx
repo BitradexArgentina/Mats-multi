@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { LogoutButton } from "@/components/logout-button";
 import { forget } from "@/lib/memo";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
@@ -194,7 +195,10 @@ export default function Page({ searchParams }: PageProps<"/plataforma">) {
     <main className="store mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-28 pt-6">
       <div className="flex items-center justify-between">
         <MatsBrand link className="w-28" />
-        <span className="eyebrow">Panel maestro</span>
+        <div className="flex items-center gap-2">
+          <span className="eyebrow hidden sm:inline">Panel maestro</span>
+          <LogoutButton next="/plataforma" className="chip !h-9 !px-3 text-sm" />
+        </div>
       </div>
       <Suspense fallback={<p className="muted text-sm">Cargando…</p>}>
         <Master searchParams={searchParams} />
@@ -220,7 +224,13 @@ async function Master({
 }: Pick<PageProps<"/plataforma">, "searchParams">) {
   const sp = await searchParams;
   const { supabase, ok } = await requirePlatform();
-  if (!ok) return <p className="muted text-sm">{ERR.NO_AUTORIZADO}</p>;
+  if (!ok)
+    return (
+      <div className="space-y-3">
+        <p className="muted text-sm">{ERR.NO_AUTORIZADO}</p>
+        <LogoutButton next="/plataforma" label="Cerrar sesión y entrar con otra cuenta" className="btn btn-primary" />
+      </div>
+    );
   const { data } = await supabase
     .from("businesses")
     .select("*")

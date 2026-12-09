@@ -139,7 +139,7 @@ function campus(){var me=D.me?find(D.me):[];
    if(P("ref")&&rc)ext+='<div class="card"><h3>Recomendá la academia</h3><p class="m" style="font-size:13px">Con tu código tienen '+rc.val+'% off y vos sumás beneficios.</p>'+cpy(["Tu código",rc.code])+'<div class="row" style="margin:6px 0 0"><span class="m" style="font-size:12px">Lo usaron: <b>'+uses+'</b></span><a class="btn s ok" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Mirá la academia de "+MATS.name+"! Con mi código "+rc.code+" tenés "+rc.val+"% de descuento "+location.origin+location.pathname)+'">Compartir por WhatsApp</a></div></div>'}
   if(ext)h+='<div class="cxs">Más para vos</div>'+ext}
  app.innerHTML=h+'</div>';wire();A("[data-cp]",cpf);
- $("#so").onclick=function(){D.me="";cxCur="";save();campus()};$("#ac").onclick=function(){account(first)};$("#ins").onclick=installApp;
+ $("#so").textContent="Cerrar sesión";$("#so").onclick=function(){cxCur="";logoutAll();toast("Sesión cerrada");nav("#/ingresar")};$("#ac").onclick=function(){account(first)};$("#ins").onclick=installApp;
  A("[data-cx]",function(b){b.onclick=function(){cxCur=b.getAttribute("data-cx");cxTab="clases";D.sel=null;campus();window.scrollTo(0,0)}});
  var bk=$("#cxback");if(bk)bk.onclick=function(){cxCur="";campus();window.scrollTo(0,0)};
  A("[data-tab]",function(b){b.onclick=function(){cxTab=b.getAttribute("data-tab");campus()}});

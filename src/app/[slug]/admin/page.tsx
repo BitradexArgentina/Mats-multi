@@ -1,4 +1,5 @@
 import Loading from "@/app/[slug]/admin/loading";
+import { LogoutButton } from "@/components/logout-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -72,6 +73,8 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       <section className="space-y-2">
         <h1 className="title-grad text-3xl">Sin acceso</h1>
         <p className="muted text-sm">Tu cuenta no administra {biz.name}.</p>
+        <p className="muted text-sm">Cerrá esta sesión y entrá con el usuario y la contraseña del negocio.</p>
+        <LogoutButton next={`/${biz.slug}/admin`} label="Cerrar sesión y entrar con otra cuenta" className="btn btn-primary mt-2" />
       </section>
     );
   }

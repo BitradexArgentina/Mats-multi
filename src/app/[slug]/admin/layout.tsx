@@ -5,6 +5,7 @@ import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
 import { getBusiness, matsOffer, panelColor } from "@/lib/business";
 import { PlanOffer } from "@/components/plan-offer";
+import { LogoutButton } from "@/components/logout-button";
 import { waLink } from "@/lib/whatsapp";
 import type { Business } from "@/types/db";
 import { createClient } from "@/lib/supabase/server";
@@ -50,13 +51,16 @@ async function AdminNav({
     <>
       <div className="flex items-center justify-between pt-4">
         <MatsBrand link className="w-24" />
-        {master ? (
-          <Link href="/plataforma" className="chip !h-9 text-sm">
-            Panel maestro
-          </Link>
-        ) : (
-          <span className="eyebrow">Panel del negocio</span>
-        )}
+        <div className="flex items-center gap-2">
+          {master ? (
+            <Link href="/plataforma" className="chip !h-9 !px-3 text-sm">
+              Panel maestro
+            </Link>
+          ) : (
+            <span className="eyebrow hidden sm:inline">Panel del negocio</span>
+          )}
+          <LogoutButton next={`/${slug}/admin`} className="chip !h-9 !px-3 text-sm" />
+        </div>
       </div>
       {biz && owner && <PlanBar slug={slug} biz={biz} offer={offer} supabase={supabase} />}
       <BottomNav

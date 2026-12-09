@@ -77,6 +77,7 @@ rep("onclick=\"toast(\\'En el sitio real se abre Mercado Pago\\')\"", 'onclick="
 rep('fld("pay","alias","Alias")+fld("pay","cbu","CBU / CVU")+fld("pay","titular","Titular")+fld("pay","banco","Banco")+\'<label class="l"><input type="checkbox" data-o="pay" data-f="mp" \'+(P.mp?"checked":"")+\'> Ofrecer Mercado Pago</label>',
     "matsPayNote()+'", 2)
 
+rep('id="so7">Salir', 'id="so7">Cerrar sesión', 3)
 rep('function shrink(f,cb){', 'function shrink_o(f,cb){', 1)
 rep('function pAlumnos(){var all=D.students.filter(function(s){return s.st==="pagado"});', 'function pAlumnos_o(){var all=D.students.filter(function(s){return s.st==="pagado"});', 1)
 rep('nc.onclick=function(){var id="c"+Date.now();', 'nc.onclick=function(){if(!matsCanAdd())return;var id="c"+Date.now();', 2)
