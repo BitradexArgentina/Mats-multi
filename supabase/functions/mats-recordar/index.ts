@@ -1,5 +1,5 @@
 // Recordatorio por email ~24 h antes del turno (Brevo). Lo llama cada hora el cron 'mats-recordar'.
-// Necesita los secretos BREVO_KEY y BREVO_SENDER (email verificado en Brevo). Sin ellos no hace nada.
+// Usa la clave de Brevo y el remitente verificado: secretos BREVO_KEY/BREVO_SENDER o, si no están, platform_secrets (solo servidor). Sin ellos no hace nada.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SITE = Deno.env.get("SITE_URL") ?? "https://mats-multi.matiaslaferrere12.workers.dev";
@@ -10,8 +10,9 @@ Deno.serve(async (req: Request) => {
   // Solo el cron (misma clave secreta que los avisos push).
   const { data: cfg } = await sb.from("push_cfg").select("secret").eq("id", 1).maybeSingle();
   if (!cfg?.secret || req.headers.get("x-push-secret") !== cfg.secret) return new Response("no", { status: 401 });
-  const key = Deno.env.get("BREVO_KEY");
-  const sender = Deno.env.get("BREVO_SENDER");
+  const { data: sec } = await sb.from("platform_secrets").select("brevo_key, brevo_sender").eq("id", 1).maybeSingle();
+  const key = Deno.env.get("BREVO_KEY") || sec?.brevo_key;
+  const sender = Deno.env.get("BREVO_SENDER") || sec?.brevo_sender;
   if (!key || !sender) return Response.json({ ok: true, skip: "sin_brevo" });
 
   const { data: rows, error } = await sb.rpc("reminders_take", { p_limit: 200 });
