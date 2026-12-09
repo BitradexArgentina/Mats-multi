@@ -266,18 +266,30 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
-      platform_cfg: Table<{ id: number; support_wa: string; updated_at: string }, never>;
+      platform_cfg: Table<{ id: number; support_wa: string; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
       cal_keys: Table<{ business_id: string; key: string; created_at: string }, "business_id">;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
       clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
       notice_seen: Table<{ business_id: string; ref: string; seen_at: string }, "business_id" | "ref">;
+      signups: Table<
+        { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: "nueva" | "aprobada" | "descartada"; business_id: string | null },
+        "business" | "slug" | "owner" | "email" | "phone"
+      >;
+      plan_payments: Table<{ id: string; business_id: string; mp_payment: string; amount: number; days: number; created_at: string }, "business_id" | "mp_payment" | "amount" | "days">;
     };
     Views: { [_ in never]: never };
     Functions: {
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       mats_contact: { Args: Record<string, never>; Returns: string };
+      mats_offer: { Args: Record<string, never>; Returns: { wa: string; price: number | null; trial: number; mp: boolean } };
+      platform_set_mp: { Args: { p_token: string | null }; Returns: boolean };
+      platform_approve_signup: { Args: { p_id: string; p_password: string }; Returns: string };
+      signup_request: {
+        Args: { p_business: string; p_slug: string; p_owner: string; p_email: string; p_phone: string; p_city?: string | null };
+        Returns: { ok: boolean };
+      };
       mp_set_token: { Args: { p_business: string; p_token: string }; Returns: boolean };
       is_member: { Args: { p_business: string }; Returns: boolean };
       is_owner: { Args: { p_business: string }; Returns: boolean };

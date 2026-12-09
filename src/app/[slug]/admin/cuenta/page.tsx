@@ -1,4 +1,9 @@
+import { headers } from "next/headers";
 import { Suspense } from "react";
+import { AbonoPay } from "@/components/abono-pay";
+import { matsOffer } from "@/lib/business";
+import { daysLeft, PLANS } from "@/lib/features";
+import { formatPrice } from "@/lib/format";
 import { Save } from "@/components/form";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
@@ -32,9 +37,29 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
   const { data } = team ? await supabase.rpc("team_list", { p_business: biz.id }) : { data: [] };
   const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
   const chip = "rounded-full border px-3 py-1 text-[12.5px] font-semibold";
+  const offer = await matsOffer();
+  const left = daysLeft(biz);
 
   return (
     <>
+      <section className="card space-y-2 p-4">
+        <h2 className="eyebrow">⭐ Tu plan</h2>
+        <p className="text-sm">
+          Plan <b>{PLANS.find((p) => p.key === biz.plan)?.label ?? biz.plan}</b>
+          {left != null ? (
+            <>
+              {" "}· vence en <b className="brand">{Math.max(0, left)} {left === 1 ? "día" : "días"}</b>
+            </>
+          ) : (
+            " · sin vencimiento"
+          )}
+        </p>
+        {offer.mp && offer.price ? (
+          <AbonoPay slug={slug} label={`Pagar ${formatPrice(offer.price, "ARS")} con Mercado Pago`} />
+        ) : (
+          <p className="muted text-[13px]">Para renovar escribile a Mats por WhatsApp.</p>
+        )}
+      </section>
       {team && (
         <section className="space-y-2">
           <h2 className="eyebrow">👥 Tu equipo</h2>
@@ -92,7 +117,9 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
 
 async function Calendario({ slug, supabase, bizId }: { slug: string; supabase: Awaited<ReturnType<typeof requireMember>>["supabase"]; bizId: string }) {
   const { data } = await supabase.from("cal_keys").select("key").eq("business_id", bizId).maybeSingle();
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mats-multi.onrender.com";
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.matiaslaferrere12.workers.dev";
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? `${host.startsWith("localhost") ? "http" : "https"}://${host}`;
   const feed = data ? `${site}/cal/${slug}/${data.key}.ics` : "";
   return (
     <section className="space-y-2">

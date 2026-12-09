@@ -1,5 +1,6 @@
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
+import { FormTabs } from "@/components/form-tabs";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { Field, NoAccess, Save } from "@/components/form";
@@ -12,7 +13,8 @@ import { brandColor } from "@/lib/business";
 import { BACKGROUNDS, FONTS, PALETTES } from "@/lib/themes";
 import { ThemePicker } from "@/components/theme-picker";
 
-const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) => (list.some((o) => o.key === v) ? String(v) : "");
+const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) =>
+  list.some((o) => o.key === v) ? String(v) : "";
 
 export const metadata = { title: "Marca" };
 
@@ -44,7 +46,9 @@ async function save(slug: string, form: FormData) {
         headline: txt(form, "headline", HEADLINE_MAX),
         welcome: txt(form, "welcome", WELCOME_MAX),
         texts: Object.fromEntries(
-          TEXTS.map((d) => [d.key, txt(form, `t_${d.key}`, d.max)]).filter(([, v]) => v),
+          TEXTS.map((d) => [d.key, txt(form, `t_${d.key}`, d.max)]).filter(
+            ([, v]) => v,
+          ),
         ),
       },
       contact: {
@@ -80,106 +84,145 @@ async function Marca({
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <h1 className="title-grad text-3xl">Marca</h1>
-      {["trabajos", "studio", "promo"].some((k) => hasFeature(biz, k as "promo")) && (
-        <Link href={`/${slug}/admin/vidriera`} className="card flex items-center justify-between p-3.5 text-sm">
+      {["trabajos", "studio", "promo"].some((k) =>
+        hasFeature(biz, k as "promo"),
+      ) && (
+        <Link
+          href={`/${slug}/admin/vidriera`}
+          className="card flex items-center justify-between p-3.5 text-sm"
+        >
           <span>
             <b className="block">🖼️ Vidriera</b>
-            <span className="muted">Carrusel de trabajos, página del studio y promo emergente</span>
+            <span className="muted">
+              Carrusel de trabajos, página del studio y promo emergente
+            </span>
           </span>
           <span className="brand">→</span>
         </Link>
       )}
-      <Field
-        label="Nombre del negocio"
-        name="name"
-        defaultValue={biz.name}
-        required
-      />
-      {hasFeature(biz, "fotos") ? (
+      <FormTabs labels={["🎨 Estilo", "✍️ Textos", "📞 Contacto"]}>
         <>
-          <ImageUpload
-            label="Logo"
-            name="logo"
-            businessId={biz.id}
-            folder="marca"
-            defaultValue={b.logo}
-            max={900}
-            wide
-          />
-          <ImageUpload
-            label="Banner de portada (horizontal, se funde con el fondo)"
-            name="cover"
-            businessId={biz.id}
-            folder="marca"
-            defaultValue={b.cover}
-            max={2200}
-            wide
-          />
-        </>
-      ) : (
-        <>
-          <Field label="Logo (URL https)" name="logo" defaultValue={b.logo} />
           <Field
-            label="Banner de portada (URL https)"
-            name="cover"
-            defaultValue={b.cover}
+            label="Nombre del negocio"
+            name="name"
+            defaultValue={biz.name}
+            required
+          />
+          {hasFeature(biz, "fotos") ? (
+            <>
+              <ImageUpload
+                label="Logo"
+                name="logo"
+                businessId={biz.id}
+                folder="marca"
+                defaultValue={b.logo}
+                max={900}
+                wide
+              />
+              <ImageUpload
+                label="Banner de portada (horizontal, se funde con el fondo)"
+                name="cover"
+                businessId={biz.id}
+                folder="marca"
+                defaultValue={b.cover}
+                max={2200}
+                wide
+              />
+            </>
+          ) : (
+            <>
+              <Field
+                label="Logo (URL https)"
+                name="logo"
+                defaultValue={b.logo}
+              />
+              <Field
+                label="Banner de portada (URL https)"
+                name="cover"
+                defaultValue={b.cover}
+              />
+            </>
+          )}
+          <ThemePicker
+            name={biz.name}
+            legacy={brandColor(b.primary)}
+            initial={{
+              palette: b.palette,
+              panelPalette: b.panelPalette,
+              bg: b.bg,
+              font: b.font,
+              theme: b.theme,
+            }}
           />
         </>
-      )}
-      <ThemePicker
-        name={biz.name}
-        legacy={brandColor(b.primary)}
-        initial={{ palette: b.palette, panelPalette: b.panelPalette, bg: b.bg, font: b.font, theme: b.theme }}
-      />
-      <h2 className="pt-2 font-semibold">Textos de tu tienda</h2>
-      <p className="muted text-xs">
-        Cada texto tiene un máximo de letras para que tu tienda se vea siempre prolija. Si dejás uno vacío, se usa el
-        texto que ves en gris.
-      </p>
-      <LimitedField
-        label="Título grande (si lo dejás vacío va el nombre)"
-        name="headline"
-        max={HEADLINE_MAX}
-        defaultValue={b.headline}
-        placeholder={biz.name}
-      />
-      <LimitedField
-        label="Texto de bienvenida"
-        name="welcome"
-        max={WELCOME_MAX}
-        defaultValue={b.welcome}
-        placeholder="Belleza y bienestar. Reservá tu turno online en minutos."
-        multiline
-      />
-      {groups.map((g) => (
-        <fieldset key={g} className="card space-y-3 p-3">
-          <legend className="eyebrow px-1">{g}</legend>
-          {TEXTS.filter((d) => d.group === g).map((d) => (
-            <LimitedField
-              key={d.key}
-              label={d.label}
-              name={`t_${d.key}`}
-              max={d.max}
-              defaultValue={b.texts?.[d.key]}
-              placeholder={d.def(ctx)}
-            />
+        <>
+          <h2 className="pt-2 font-semibold">Textos de tu tienda</h2>
+          <p className="muted text-xs">
+            Cada texto tiene un máximo de letras para que tu tienda se vea
+            siempre prolija. Si dejás uno vacío, se usa el texto que ves en
+            gris.
+          </p>
+          <LimitedField
+            label="Título grande (si lo dejás vacío va el nombre)"
+            name="headline"
+            max={HEADLINE_MAX}
+            defaultValue={b.headline}
+            placeholder={biz.name}
+          />
+          <LimitedField
+            label="Texto de bienvenida"
+            name="welcome"
+            max={WELCOME_MAX}
+            defaultValue={b.welcome}
+            placeholder="Belleza y bienestar. Reservá tu turno online en minutos."
+            multiline
+          />
+          {groups.map((g) => (
+            <fieldset key={g} className="card space-y-3 p-3">
+              <legend className="eyebrow px-1">{g}</legend>
+              {TEXTS.filter((d) => d.group === g).map((d) => (
+                <LimitedField
+                  key={d.key}
+                  label={d.label}
+                  name={`t_${d.key}`}
+                  max={d.max}
+                  defaultValue={b.texts?.[d.key]}
+                  placeholder={d.def(ctx)}
+                />
+              ))}
+            </fieldset>
           ))}
-        </fieldset>
-      ))}
-      <h2 className="pt-2 font-semibold">Contacto</h2>
-      <Field
-        label="WhatsApp (con código de país)"
-        name="whatsapp"
-        defaultValue={c.whatsapp}
-        placeholder="5491122334455"
-      />
-      <Field label="Dirección" name="address" defaultValue={c.address} />
-      <Field label="Link de Google Maps" name="maps" defaultValue={c.maps} />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Instagram" name="instagram" defaultValue={c.instagram} />
-        <Field label="TikTok" name="tiktok" defaultValue={c.tiktok} />
+        </>
+        <>
+          <h2 className="pt-2 font-semibold">Contacto</h2>
+          <Field
+            label="WhatsApp (con código de país)"
+            name="whatsapp"
+            defaultValue={c.whatsapp}
+            placeholder="5491122334455"
+          />
+          <Field label="Dirección" name="address" defaultValue={c.address} />
+          <Field
+            label="Link de Google Maps"
+            name="maps"
+            defaultValue={c.maps}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Field
+              label="Instagram"
+              name="instagram"
+              defaultValue={c.instagram}
+            />
+            <Field label="TikTok" name="tiktok" defaultValue={c.tiktok} />
+          </div>
+        </>
+      </FormTabs>
+      <div className="sticky bottom-24 z-[5]">
+        <Save />
       </div>
-      <Save />
+      <p className="muted text-center text-xs">
+        «Guardar» guarda las 3 pestañas juntas.
+      </p>
     </form>
   );
 }

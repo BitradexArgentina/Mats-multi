@@ -112,3 +112,18 @@ export function matsContact(): Promise<string> {
     { tags: ["mats-contact"], revalidate: 3600 },
   )());
 }
+
+export type MatsOffer = { wa: string; price: number | null; trial: number; mp: boolean };
+
+/** Precio, días de prueba y WhatsApp de Multi Mats para la página de venta. */
+export function matsOffer(): Promise<MatsOffer> {
+  return memo("mats-offer", 300_000, () => unstable_cache(
+    async () => {
+      const { data } = await createPublicClient().rpc("mats_offer");
+      const o = (data ?? {}) as Partial<MatsOffer>;
+      return { wa: String(o.wa ?? ""), price: o.price == null ? null : Number(o.price), trial: Number(o.trial ?? 15), mp: Boolean(o.mp) };
+    },
+    ["mats-offer"],
+    { tags: ["mats-offer"], revalidate: 3600 },
+  )());
+}

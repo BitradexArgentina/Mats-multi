@@ -1,0 +1,212 @@
+// Panel maestro: solicitudes de prueba gratis, precio del abono y Mercado Pago de Mats.
+import { cookies, headers } from "next/headers";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { forget } from "@/lib/memo";
+import { createClient } from "@/lib/supabase/server";
+import { waLink } from "@/lib/whatsapp";
+
+type Sb = Awaited<ReturnType<typeof createClient>>;
+type Signup = { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: string; business_id: string | null };
+
+async function admin() {
+  const supabase = await createClient();
+  const { data: ok } = await supabase.rpc("is_platform_admin");
+  if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
+  return supabase;
+}
+
+const tempPassword = () => {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return "Mats-" + Array.from(bytes, (b) => abc[b % abc.length]).join("");
+};
+
+async function approve(id: string) {
+  "use server";
+  const supabase = await admin();
+  const pw = tempPassword();
+  const { error } = await supabase.rpc("platform_approve_signup", { p_id: id, p_password: pw });
+  if (error) redirect(`/plataforma?s=solicitudes&error=${encodeURIComponent(error.message.slice(0, 120))}`);
+  // La contraseña temporal se muestra una sola vez (cookie de 10 minutos, no queda en el link).
+  (await cookies()).set("mats_alta", JSON.stringify({ id, pw }), { httpOnly: true, maxAge: 600, path: "/plataforma", sameSite: "lax", secure: true });
+  revalidatePath("/", "layout");
+  redirect(`/plataforma?s=solicitudes#sol-${id}`);
+}
+
+async function discard(id: string) {
+  "use server";
+  const supabase = await admin();
+  await supabase.from("signups").update({ status: "descartada" }).eq("id", id).eq("status", "nueva");
+  redirect("/plataforma?s=solicitudes");
+}
+
+export async function Solicitudes({ supabase }: { supabase: Sb }) {
+  const { data } = await supabase.from("signups").select("*").order("created_at", { ascending: false }).limit(60);
+  const list = (data ?? []) as Signup[];
+  const jar = await cookies();
+  let fresh: { id: string; pw: string } | null = null;
+  try {
+    fresh = JSON.parse(jar.get("mats_alta")?.value ?? "null");
+  } catch {
+    fresh = null;
+  }
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const site = `${host.startsWith("localhost") ? "http" : "https"}://${host}`;
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+  const pending = list.filter((s) => s.status === "nueva");
+
+  return (
+    <section className="space-y-3">
+      <h1 className="title-grad text-3xl">Solicitudes de prueba</h1>
+      <p className="muted text-sm">
+        Se anotan solas desde la página de Multi Mats ({site}/empezar). Tocá <b>Aprobar</b> y la tienda queda creada con contenido de muestra y los días de prueba
+        de Configuración. Después le mandás el acceso por WhatsApp con un toque.
+      </p>
+      {list.length === 0 && <p className="card p-4 text-sm text-[var(--soft)]">Todavía no hay solicitudes.</p>}
+      {pending.length > 0 && <p className="eyebrow">Por aprobar ({pending.length})</p>}
+      <ul className="space-y-2">
+        {list.map((s) => {
+          const justNow = fresh?.id === s.id;
+          const msg = justNow
+            ? `¡Hola ${s.owner}! 🎉 Tu tienda ${s.business} ya está lista en Multi Mats.\n\n🏪 Tu tienda: ${site}/${s.slug}\n🔐 Tu panel: ${site}/${s.slug}/admin\n📧 Usuario: ${s.email}\n🔑 Contraseña: ${fresh!.pw}\n\nCuando entres, cambiá la contraseña en Más → Cuenta. Cualquier duda, escribime por acá.`
+            : "";
+          return (
+            <li key={s.id} id={`sol-${s.id}`} className={`card scroll-mt-4 space-y-2 !rounded-xl p-3 ${s.status === "nueva" ? "border-amber-400/40" : ""}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <b className="block text-[15px]">{s.business}</b>
+                  <span className="block text-[12.5px] text-[var(--soft)]">
+                    /{s.slug} · {s.owner} · {s.city ?? "—"}
+                  </span>
+                  <span className="block text-[12.5px] text-[var(--soft)]">
+                    {s.email} · {s.phone}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] ${
+                    s.status === "nueva" ? "bg-amber-400/15 text-amber-200" : s.status === "aprobada" ? "bg-emerald-400/15 text-emerald-200" : "bg-zinc-500/20 text-[var(--soft)]"
+                  }`}
+                >
+                  {s.status === "nueva" ? "Nueva" : s.status === "aprobada" ? "Aprobada" : "Descartada"} · {fmt(s.created_at)}
+                </span>
+              </div>
+              {s.status === "nueva" && (
+                <div className="grid grid-cols-[1fr_auto_auto] gap-2">
+                  <form action={approve.bind(null, s.id)}>
+                    <button className="btn btn-primary !min-h-11">✅ Aprobar y crear tienda</button>
+                  </form>
+                  <a href={waLink(s.phone, `¡Hola ${s.owner}! Te escribo de Multi Mats por tu tienda ${s.business} 😊`)} target="_blank" className="chip !h-11">
+                    💬
+                  </a>
+                  <form action={discard.bind(null, s.id)}>
+                    <button className="chip !h-11">Descartar</button>
+                  </form>
+                </div>
+              )}
+              {justNow && (
+                <div className="space-y-2 rounded-xl border border-emerald-400/40 bg-emerald-400/[.06] p-3 text-sm">
+                  <p>
+                    ✅ Tienda creada. Contraseña temporal: <b className="select-all">{fresh!.pw}</b>
+                  </p>
+                  <a href={waLink(s.phone, msg)} target="_blank" className="btn btn-primary !min-h-11">
+                    💬 Mandarle el acceso por WhatsApp
+                  </a>
+                  <p className="muted text-xs">La contraseña se muestra solo unos minutos. Si la perdés, cambiala desde Tiendas.</p>
+                </div>
+              )}
+              {s.status === "aprobada" && !justNow && s.business_id && (
+                <a href={`/${s.slug}/admin`} className="brand text-[13px] underline">
+                  Ir al panel de la tienda
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+async function saveSales(form: FormData) {
+  "use server";
+  const supabase = await admin();
+  const n = (k: string, min: number, max: number) => {
+    const v = Number(String(form.get(k) ?? "").replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(v) && v >= min ? Math.min(max, Math.round(v)) : null;
+  };
+  await supabase
+    .from("platform_cfg")
+    .update({ price_month: n("price", 1, 10_000_000), trial_days: n("trial", 1, 90) ?? 15, plan_days: n("plan_days", 7, 365) ?? 30, updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  revalidateTag("mats-offer", { expire: 0 });
+  forget("mats-offer");
+  redirect("/plataforma?s=config&ok_ventas=1#ventas");
+}
+
+async function saveMatsMp(form: FormData) {
+  "use server";
+  const supabase = await admin();
+  const off = form.get("off") === "1";
+  const tok = String(form.get("token") ?? "").trim();
+  const { error } = await supabase.rpc("platform_set_mp", { p_token: off ? null : tok });
+  revalidateTag("mats-offer", { expire: 0 });
+  forget("mats-offer");
+  redirect(`/plataforma?s=config&mp=${error ? "error" : off ? "off" : "ok"}#ventas`);
+}
+
+export async function VentasConfig({ supabase, mp, saved }: { supabase: Sb; mp?: string; saved?: boolean }) {
+  const [{ data: cfg }, { data: offer }] = await Promise.all([
+    supabase.from("platform_cfg").select("price_month, trial_days, plan_days").eq("id", 1).maybeSingle(),
+    supabase.rpc("mats_offer"),
+  ]);
+  const connected = Boolean((offer as { mp?: boolean } | null)?.mp);
+  const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
+  return (
+    <div id="ventas" className="scroll-mt-4 space-y-3">
+      <form action={saveSales} className="card space-y-3 p-4">
+        <b className="block">💲 Precio y prueba gratis</b>
+        <p className="muted text-xs">Se muestran en la página de venta de Multi Mats. El abono se cobra por Mercado Pago a tu cuenta.</p>
+        <div className="grid grid-cols-3 gap-2 text-sm">
+          <label className="space-y-1">
+            <span className="muted">Abono por mes ($)</span>
+            <input name="price" inputMode="numeric" defaultValue={cfg?.price_month ?? ""} placeholder="Ej: 9900" className={field} />
+          </label>
+          <label className="space-y-1">
+            <span className="muted">Días de prueba</span>
+            <input name="trial" inputMode="numeric" defaultValue={cfg?.trial_days ?? 15} className={field} />
+          </label>
+          <label className="space-y-1">
+            <span className="muted">Días por pago</span>
+            <input name="plan_days" inputMode="numeric" defaultValue={cfg?.plan_days ?? 30} className={field} />
+          </label>
+        </div>
+        {saved && <p className="text-sm text-emerald-300">✓ Guardado</p>}
+        <button className="btn btn-primary !w-auto px-5">Guardar</button>
+      </form>
+
+      <div className="card space-y-3 p-4">
+        <b className="block">⚡ Cobrar los abonos con tu Mercado Pago</b>
+        <p className="text-sm text-[var(--soft)]">
+          {connected
+            ? "Conectado ✅. Cada tienda ve «Pagar abono» en su panel; cuando paga, se le suman los días sola y pasa a plan completo."
+            : "Pegá tu Access Token de producción (empieza con APP_USR-). Lo sacás en mercadopago.com.ar/developers/panel → Tus integraciones → Credenciales de producción."}
+        </p>
+        {mp === "ok" && <p className="text-sm text-emerald-300">✓ Mercado Pago conectado.</p>}
+        {mp === "error" && <p className="text-sm text-red-300">Esa clave no parece válida. Tiene que empezar con APP_USR-.</p>}
+        <form action={saveMatsMp} className="flex flex-wrap gap-2">
+          <input name="token" placeholder="APP_USR-..." autoComplete="off" className={`min-w-0 flex-1 ${field}`} />
+          <button className="btn btn-primary !w-auto px-5">{connected ? "Cambiar" : "Conectar"}</button>
+        </form>
+        {connected && (
+          <form action={saveMatsMp}>
+            <input type="hidden" name="off" value="1" />
+            <button className="text-[12.5px] text-red-300 underline">Desconectar</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

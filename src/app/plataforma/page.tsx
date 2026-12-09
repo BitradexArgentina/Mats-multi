@@ -13,6 +13,7 @@ import { txt } from "@/lib/admin";
 import { FEATURE_GROUPS, FEATURES, PLANS, planFeatures, daysLeft, hasFeature, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
+import { Solicitudes, VentasConfig } from "./ventas";
 
 export const metadata = { title: "Panel maestro" };
 
@@ -181,6 +182,7 @@ export default function Page({ searchParams }: PageProps<"/plataforma">) {
       <BottomNav
         items={[
           { href: "/plataforma", label: "Tiendas", icon: "store", exact: true },
+          { href: "/plataforma?s=solicitudes", label: "Solicitudes", icon: "people", exact: true },
           { href: "/plataforma?s=nueva", label: "Nueva", icon: "plus", exact: true },
           { href: "/plataforma?s=config", label: "Configuración", icon: "gear", exact: true },
           { href: "/demo", label: "Ver demo", icon: "eye" },
@@ -212,7 +214,7 @@ async function Master({
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
   const pwChanged = sp.pw === "1";
-  const sec = sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : "tiendas";
+  const sec = sp.s === "nueva" ? "nueva" : sp.s === "config" ? "config" : sp.s === "solicitudes" ? "solicitudes" : "tiendas";
   const field =
     "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
 
@@ -260,6 +262,8 @@ async function Master({
         </div>
       )}
 
+      {sec === "solicitudes" && <Solicitudes supabase={supabase} />}
+
       {sec === "config" && (
       <section className="space-y-3">
       <h1 className="title-grad text-3xl">Configuración</h1>
@@ -271,6 +275,7 @@ async function Master({
         </label>
         <button className="btn btn-primary !w-auto px-4">Guardar</button>
       </form>
+      <VentasConfig supabase={supabase} mp={typeof sp.mp === "string" ? sp.mp : undefined} saved={sp.ok_ventas === "1"} />
       <p className="card p-4 text-sm text-[var(--soft)]">
         👑 Como dueño de la plataforma tenés <b className="text-[var(--ink)]">todos los permisos</b> en cada tienda: entrás a cualquier panel desde
         «Tiendas → Panel» y podés cambiar todo, igual que su dueño.
@@ -500,7 +505,7 @@ async function Master({
                           <span>
                             <b className="block font-semibold">
                               {f.label}
-                              {"soon" in f && f.soon && (
+                              {(f as { soon?: boolean }).soon && (
                                 <span className="ml-1.5 rounded-full border border-[var(--hair2)] px-1.5 py-px text-[10px] font-medium text-[var(--pk)]">
                                   en camino
                                 </span>

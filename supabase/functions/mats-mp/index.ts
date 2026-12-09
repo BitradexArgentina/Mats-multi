@@ -1,6 +1,8 @@
 // Mercado Pago automático de Multi Mats (Supabase Edge Function, gratis).
 // 1) POST {action:"pay", token, back}: crea el cobro con la cuenta de MP de la tienda y devuelve el link.
 // 2) Aviso de Mercado Pago (?biz=…): consulta el pago REAL con la clave de la tienda y, si está aprobado, confirma el turno.
+// 3) POST {action:"abono", slug, back}: cobro del abono mensual con la cuenta de MP de Mats.
+//    Aviso (?abono=1): consulta el pago con la clave de Mats y suma los días a la tienda.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const MP = "https://api.mercadopago.com";
@@ -18,17 +20,40 @@ Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   const keyOf = async (biz: string) => (await sb.from("mp_keys").select("token").eq("business_id", biz).maybeSingle()).data?.token as string | undefined;
 
+  const matsKey = async () => (await sb.from("platform_secrets").select("mp_token").eq("id", 1).maybeSingle()).data?.mp_token as string | undefined;
+  const notice = async () => {
+    let body: Record<string, unknown> = {};
+    try {
+      body = await req.json();
+    } catch { /* MP a veces manda solo query */ }
+    const type = String(body.type ?? body.topic ?? url.searchParams.get("type") ?? url.searchParams.get("topic") ?? "");
+    const id = String((body.data as { id?: string })?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "");
+    return { type, id };
+  };
+
   try {
+    // ---- Aviso de Mercado Pago por un abono ----
+    if (url.searchParams.get("abono") === "1") {
+      const { type, id } = await notice();
+      if (type !== "payment" || !/^\d{3,30}$/.test(id)) return json({ ok: true, skip: true });
+      const tok = await matsKey();
+      if (!tok) return json({ ok: true, skip: "sin_clave" });
+      const r = await fetch(`${MP}/v1/payments/${id}`, { headers: { authorization: `Bearer ${tok}` } });
+      if (!r.ok) return json({ ok: false, mp: r.status }, 502);
+      const p = await r.json();
+      const ref = String(p.external_reference ?? "");
+      const biz = ref.startsWith("abono:") ? ref.slice(6) : "";
+      if (p.status !== "approved" || !UUID.test(biz)) return json({ ok: true, status: p.status });
+      const { data: res, error } = await sb.rpc("abono_confirm", { p_biz: biz, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
+      if (error) return json({ ok: false, error: error.message }, 500);
+      return json({ ok: true, result: res });
+    }
+
     // ---- Aviso de Mercado Pago ----
     const bizQ = url.searchParams.get("biz");
     if (bizQ) {
       if (!UUID.test(bizQ)) return json({ ok: false }, 400);
-      let body: Record<string, unknown> = {};
-      try {
-        body = await req.json();
-      } catch { /* MP a veces manda solo query */ }
-      const type = String(body.type ?? body.topic ?? url.searchParams.get("type") ?? url.searchParams.get("topic") ?? "");
-      const id = String((body.data as { id?: string })?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "");
+      const { type, id } = await notice();
       if (type !== "payment" || !/^\d{3,30}$/.test(id)) return json({ ok: true, skip: true });
       const tok = await keyOf(bizQ);
       if (!tok) return json({ ok: true, skip: "sin_clave" });
@@ -54,8 +79,37 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, result: res });
     }
 
-    // ---- Crear el cobro para un pedido ----
     const b = await req.json();
+
+    // ---- Crear el cobro del abono mensual ----
+    if (b?.action === "abono") {
+      if (typeof b.slug !== "string" || !/^[a-z0-9-]{2,40}$/.test(b.slug)) return json({ error: "TIENDA_INVALIDA" }, 400);
+      const [{ data: biz }, { data: cfg }, tok] = await Promise.all([
+        sb.from("businesses").select("id, name").eq("slug", b.slug).maybeSingle(),
+        sb.from("platform_cfg").select("price_month, plan_days").eq("id", 1).maybeSingle(),
+        matsKey(),
+      ]);
+      if (!biz) return json({ error: "TIENDA_INVALIDA" }, 404);
+      if (!tok || !cfg?.price_month) return json({ error: "ABONO_NO_CONFIGURADO" }, 409);
+      const back = typeof b.back === "string" && /^https:\/\/[^\s]{4,300}$/.test(b.back) ? b.back : undefined;
+      const day = new Date().toISOString().slice(0, 10);
+      const r = await fetch(`${MP}/checkout/preferences`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `abono-${biz.id}-${day}-${cfg.price_month}` },
+        body: JSON.stringify({
+          items: [{ id: `abono-${biz.id}`, title: `Multi Mats · ${cfg.plan_days ?? 30} días · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: Number(cfg.price_month), currency_id: "ARS" }],
+          external_reference: `abono:${biz.id}`,
+          notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?abono=1`,
+          statement_descriptor: "MULTI MATS",
+          ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.init_point) return json({ error: "MP_ERROR", detail: j?.message ?? r.status }, 502);
+      return json({ url: j.init_point });
+    }
+
+    // ---- Crear el cobro para un pedido ----
     if (b?.action !== "pay" || typeof b.token !== "string" || b.token.length < 10 || b.token.length > 100) return json({ error: "PEDIDO_INVALIDO" }, 400);
     const { data: o } = await sb.from("orders").select("id, no, business_id, due, pay, pay_status, customer").eq("access_token", b.token).maybeSingle();
     if (!o) return json({ error: "PEDIDO_INVALIDO" }, 404);

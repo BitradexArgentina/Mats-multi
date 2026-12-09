@@ -3,7 +3,9 @@ import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { daysLeft, hasFeature, isLive } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
-import { getBusiness, panelColor } from "@/lib/business";
+import { getBusiness, matsOffer, panelColor } from "@/lib/business";
+import { AbonoPay } from "@/components/abono-pay";
+import { formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: LayoutProps<"/[slug]/admin">) {
@@ -41,7 +43,8 @@ async function AdminNav({
 }) {
   const { slug } = await params;
   const supabase = await createClient();
-  const [{ data: master }, biz, { can }] = await Promise.all([supabase.rpc("is_platform_admin"), getBusiness(slug), requireMember(slug)]);
+  const [{ data: master }, biz, { can, owner }, offer] = await Promise.all([supabase.rpc("is_platform_admin"), getBusiness(slug), requireMember(slug), matsOffer()]);
+  const pay = owner && offer.mp && offer.price ? <AbonoPay slug={slug} label={`Pagar ${formatPrice(offer.price, "ARS")} con Mercado Pago`} /> : null;
   const left = daysLeft(biz);
   const NEED: Record<string, Perm> = { "/agenda": "turnos", "/clientas": "clientas", "/catalogo": "servicios", "/promos": "promos" };
   return (
@@ -57,20 +60,22 @@ async function AdminNav({
         )}
       </div>
       {biz && !isLive(biz) && (
-        <p className="card mt-3 border-red-400/40 p-3 text-sm text-red-200">
+        <div className="card mt-3 border-red-400/40 p-3 text-sm text-red-200">
           Tu tienda está <b>pausada</b>: los clientes ven &quot;no disponible
           por el momento&quot;. Tus datos están guardados. Escribile a Mats para
           renovar y se vuelve a ver al instante.
-        </p>
+          {pay && <div className="mt-2">{pay}</div>}
+        </div>
       )}
       {biz && isLive(biz) && left != null && left <= 5 && (
-        <p className="card mt-3 p-3 text-sm">
+        <div className="card mt-3 p-3 text-sm">
           Tu plan vence en{" "}
           <b className="brand">
             {left} {left === 1 ? "día" : "días"}
           </b>
-          . Escribile a Mats para renovar.
-        </p>
+          . {pay ? "Renová con un toque y se suman los días solos:" : "Escribile a Mats para renovar."}
+          {pay && <div className="mt-2">{pay}</div>}
+        </div>
       )}
       <BottomNav
         color={panelColor(biz)}
