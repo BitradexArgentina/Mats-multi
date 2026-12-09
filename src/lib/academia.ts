@@ -69,15 +69,27 @@ export function academiaHtml(biz: Business, items: Item[], origin: string) {
     svcs: items.slice(0, 6).map((i) => `${plain(i.name)}|${plain(i.short || i.descr || "").slice(0, 60)}`).join("\n"),
   };
   const json = JSON.stringify(mats).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, "");
-  return ACADEMIA_HTML.replace("__MATS__", json)
-    .replace("__OGIMG__", cover)
-    .replace("__ICON__", abs(br.icon || br.logo || "/brand/icon-192.png"))
-    .replaceAll("Luciana Moyano Academy", `Academia ${name}`)
-    .replaceAll("LUCIANA MOYANO ACADEMY", `ACADEMIA ${name.toUpperCase()}`)
-    .replaceAll("Luciana Moyano Studio", name)
-    .replaceAll("Luciana Moyano", name)
-    .replaceAll("LUCIANA MOYANO", name.toUpperCase())
-    .replaceAll("Luciana", name);
+  const up = name.toUpperCase();
+  const val: Record<string, string> = {
+    __MATS__: json,
+    __OGIMG__: cover,
+    __ICON__: abs(br.icon || br.logo || "/brand/icon-192.png"),
+    "Luciana Moyano Academy": `Academia ${name}`,
+    "LUCIANA MOYANO ACADEMY": `ACADEMIA ${up}`,
+    "Luciana Moyano Studio": name,
+    "Luciana Moyano": name,
+    "LUCIANA MOYANO": up,
+    Luciana: name,
+  };
+  // La plantilla (300 KB) se parte UNA sola vez; en cada visita solo se pegan los pedazos (poco CPU).
+  return parts().map((x, i) => (i % 2 ? val[x] : x)).join("");
+}
+
+const TOKENS = /(__MATS__|__OGIMG__|__ICON__|Luciana Moyano Academy|LUCIANA MOYANO ACADEMY|Luciana Moyano Studio|Luciana Moyano|LUCIANA MOYANO|Luciana)/;
+let _parts: string[] | null = null;
+function parts() {
+  if (!_parts) _parts = ACADEMIA_HTML.split(TOKENS);
+  return _parts;
 }
 
 export type AcaCourse = { id: string; t: string; sub: string; price: number; img: string; tipo: string };
