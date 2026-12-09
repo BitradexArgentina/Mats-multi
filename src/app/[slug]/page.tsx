@@ -277,13 +277,13 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
   };
 
   return (
-    <div className="space-y-6 pb-6">
+    <div className="space-y-6">
       {biz.brand.cover && (
         // Portada: el banner del negocio se ve ENTERO (sin recortar su diseño), a todo el ancho,
         // fundido solo abajo con la página; el logo va en un sello redondo sobre el borde.
         <div className="relative -mx-4 sm:mx-0 sm:mt-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block aspect-[4/3] w-full object-cover object-center sm:rounded-t-2xl" />
+          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block aspect-[16/9] w-full object-cover object-bottom sm:rounded-t-2xl" />
         </div>
       )}
       <section

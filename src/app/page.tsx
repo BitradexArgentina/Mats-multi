@@ -1,6 +1,8 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { MatsBrand } from "@/components/mats-brand";
+import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
 import { matsOffer } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
@@ -10,170 +12,420 @@ export const metadata = {
   description: "Tu tienda con turnero, seña por Mercado Pago o transferencia y panel para manejar todo desde el celular. Sin comisión por venta.",
 };
 
-const FEATURES = [
-  ["📅", "Turnero 24 h", "Tus clientas eligen servicio, día y horario solas. Nunca se pisan dos turnos."],
-  ["💳", "Seña automática", "Cobran con tu Mercado Pago o por transferencia. El 100% es tuyo."],
-  ["👥", "Agenda por profesional", "Cada una con su horario, francos y su columna en la agenda del día."],
-  ["🔔", "Avisos al instante", "Te llega una notificación al celular con cada reserva nueva."],
-  ["🔁", "Cambios sin llamarte", "La clienta reprograma o cancela sola desde su link."],
-  ["🎁", "Fidelidad y promos", "Cupones, gift cards, tarjeta de puntos y cumpleaños."],
-  ["🗂️", "Ficha de clientas", "Historial, cuánto gastó, quién no vino y a quién escribirle."],
-  ["🎨", "Tu marca", "Tu logo, tus colores y tus textos. Se ve como tuya, no como una plantilla."],
-] as const;
+type Offer = Awaited<ReturnType<typeof matsOffer>>;
+
+/* ---------- piezas de diseño ---------- */
+
+function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+  return (
+    <div className={`relative rounded-[42px] border border-[var(--gold-line)] bg-[#050505] p-[9px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.95),0_0_0_1px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,226,160,.18)] ${className}`}>
+      <img src={src} alt={alt} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
+    </div>
+  );
+}
+
+function Kicker({ children }: { children: ReactNode }) {
+  return <p className="eyebrow text-center">{children}</p>;
+}
+
+function H2({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <h2 className={`title-grad text-center text-[34px] leading-[1.08] sm:text-[46px] ${className}`}>{children}</h2>;
+}
+
+function Lead({ children }: { children: ReactNode }) {
+  return <p className="mx-auto max-w-xl text-center text-[16px] leading-relaxed text-[var(--soft)] sm:text-[17px]">{children}</p>;
+}
+
+/* ---------- contenido ---------- */
+
+const PAINS = [
+  "Respondés el mismo «¿tenés turno?» veinte veces por día.",
+  "Clientas que reservan, no avisan y no vienen.",
+  "Huecos en la agenda que nadie ve.",
+  "Señas que hay que perseguir y anotar a mano.",
+];
+
+const SHOWCASE = [
+  {
+    img: "/landing/servicios.jpg",
+    kicker: "Tu vidriera",
+    title: "Una tienda que se ve como una marca de lujo",
+    text: "Tu banner, tu logo y tus colores en una página pensada para vender. Cada servicio con su foto, duración, precio y descuento, para que tu clienta elija sin escribirte.",
+    points: ["Tu link propio para Instagram y WhatsApp", "Ofertas, novedades y productos a la vista", "Código QR listo para imprimir"],
+  },
+  {
+    img: "/landing/turnero.jpg",
+    kicker: "Turnero 24 h",
+    title: "Reservan solas, a cualquier hora",
+    text: "Eligen el día y el horario libre, dejan la seña y listo. El sistema bloquea cada horario al instante: dos turnos jamás se pisan.",
+    points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "La clienta reprograma o cancela sola"],
+  },
+];
+
+const FEATURES: [(p: { size?: number }) => ReactNode, string, string][] = [
+  [IconCal, "Agenda por profesional", "Cada una con su horario, francos y su columna en la agenda del día."],
+  [IconCard, "Cobro directo", "Mercado Pago o transferencia. El 100% del dinero va a tu cuenta."],
+  [IconSpark, "Avisos al instante", "Una notificación en tu celular con cada reserva nueva."],
+  [IconClock, "Recordatorios", "Cada clienta recibe su recordatorio antes del turno."],
+  [IconUser, "Ficha de clientas", "Historial, cuánto gastó, cumpleaños y quién no vino."],
+  [IconHeart, "Fidelidad", "Tarjeta de puntos, cupones y gift cards que traen clientas de vuelta."],
+  [IconStore, "Tu marca", "Logo, banner, colores y textos propios. Nada de plantillas genéricas."],
+  [IconLock, "Datos protegidos", "Cada negocio aislado, con su acceso y su equipo con permisos."],
+];
+
+const STEPS = [
+  ["Te anotás", "Nombre de tu negocio y tu WhatsApp. Te activamos la prueba en el día."],
+  ["Cargás tu marca", "Logo, banner, servicios y horarios. El panel te guía paso a paso."],
+  ["Compartís tu link", "En tu bio de Instagram, tus estados y en el QR del mostrador."],
+];
 
 const COMPARE = [
   ["Comisión por cada venta", "0%", "Depende"],
-  ["Plan de prueba gratis", "Sí", "No siempre"],
-  ["Cobrás directo en tu Mercado Pago", "Sí", "A veces por intermediario"],
-  ["Recordatorio por WhatsApp", "Incluido", "Muchas veces se paga aparte"],
-  ["Tienda con tu diseño", "Sí", "Diseño fijo"],
-  ["Soporte por WhatsApp", "Directo", "Por ticket"],
+  ["Prueba gratis", "Sí", "No siempre"],
+  ["Cobrás en tu Mercado Pago", "Directo", "Con intermediario"],
+  ["Recordatorios", "Incluidos", "Se pagan aparte"],
+  ["Diseño con tu marca", "Completo", "Fijo"],
+  ["Soporte", "WhatsApp directo", "Por ticket"],
 ] as const;
+
+const FAQ = [
+  ["¿Necesito saber de tecnología?", "No. Si usás WhatsApp, podés usar Multi Mats. Te acompañamos en la puesta en marcha y el panel te guía en cada paso."],
+  ["¿Cobran comisión por cada turno?", "No. Pagás un abono fijo por mes y el 100% de lo que cobrás es tuyo, directo en tu Mercado Pago o tu cuenta."],
+  ["¿Qué pasa cuando termina la prueba?", "Elegís si seguís. Si no activás, tu tienda se pausa sin borrar nada, y la retomás cuando quieras."],
+  ["¿Puedo tener varias profesionales?", "Sí. Cada una con su horario, sus francos y su agenda. El sistema nunca superpone turnos."],
+  ["¿Mis clientas tienen que descargar algo?", "No. Reservan desde el link en el navegador del celular, en menos de un minuto."],
+];
+
+/* ---------- página ---------- */
 
 export default function Home() {
   return (
-    <main className="store mx-auto w-full max-w-3xl flex-1 space-y-10 px-5 pb-16 pt-8">
-      <header className="space-y-5 text-center">
-        <MatsBrand full className="mx-auto w-full max-w-[520px]" />
-        <p className="eyebrow">Turnos online para centros de estética</p>
-        <h1 className="title-grad text-[38px] leading-[1.05] sm:text-[48px]">
-          Tu agenda llena, <em>sin responder mensajes</em>
-        </h1>
-        <p className="mx-auto max-w-xl text-[16px] text-[var(--soft)]">
-          Tienda con turnero, seña por Mercado Pago o transferencia y un panel para manejar todo desde el celular. Lista en 10 minutos.
-        </p>
-        <Suspense fallback={<Ctas trial={15} wa="" />}>
-          <OfferCtas />
-        </Suspense>
-      </header>
+    <main className="store flex-1 overflow-x-hidden">
+      {/* HERO */}
+      <section className="relative">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(60%_55%_at_50%_0%,rgba(212,170,85,.16),transparent_70%)]" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-8 lg:grid-cols-[1.1fr_.9fr] lg:pt-16">
+          <div className="space-y-7 text-center lg:text-left">
+            <MatsBrand full className="mx-auto w-full max-w-[360px] lg:mx-0" />
+            <span className="tagc">Turnos online para centros de estética</span>
+            <h1 className="title-grad text-[44px] leading-[1.02] sm:text-[64px]">
+              Tu agenda llena.
+              <span className="block bg-[image:var(--metal-text)] bg-clip-text italic text-transparent">Sin responder mensajes.</span>
+            </h1>
+            <p className="mx-auto max-w-lg text-[17px] leading-relaxed text-[var(--soft)] lg:mx-0">
+              La tienda con turnero que trabaja por vos las 24 horas: tus clientas reservan, dejan la seña y reciben su recordatorio. Vos solo atendés.
+            </p>
+            <Suspense fallback={<Ctas o={null} />}>
+              <OfferCtas />
+            </Suspense>
+          </div>
+          <div className="relative mx-auto w-full max-w-[330px]">
+            <div aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
+            <Phone src="/landing/tienda.jpg" alt="Tienda online de un centro de estética" className="relative" />
+            <div className="card !absolute -left-10 bottom-[7%] hidden w-[190px] !rounded-2xl p-3.5 sm:block">
+              <p className="eyebrow !text-[9.5px]">Nueva reserva</p>
+              <b className="mt-1 block text-[14px]">Lifting de pestañas</b>
+              <span className="block text-[12.5px] text-[var(--soft)]">Jueves 10 · 15:30 hs</span>
+              <span className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--pk)]">
+                <IconCheck size={14} /> Seña cobrada
+              </span>
+            </div>
+            <div className="card !absolute -right-8 top-[34%] hidden w-[170px] !rounded-2xl p-3.5 sm:block">
+              <p className="eyebrow !text-[9.5px]">Hoy</p>
+              <b className="price mt-1 block text-[26px] leading-none">$184.000</b>
+              <span className="block text-[12px] text-[var(--soft)]">9 turnos confirmados</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <section className="space-y-4">
-        <h2 className="title-grad text-center text-[30px]">Todo lo que tu salón necesita</h2>
-        <div className="grid grid-cols-2 gap-2.5">
-          {FEATURES.map(([icon, title, text]) => (
-            <div key={title} className="card space-y-1.5 !rounded-xl p-3.5">
-              <span className="text-[24px] leading-none">{icon}</span>
-              <b className="block text-[14.5px] leading-tight">{title}</b>
-              <span className="block text-[12.5px] leading-snug text-[var(--soft)]">{text}</span>
+      {/* CIFRAS */}
+      <section className="border-y border-[var(--gold-soft)] bg-[linear-gradient(180deg,#0d0b08,#080706)]">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 py-8 sm:grid-cols-4">
+          {[
+            ["0%", "comisión por venta"],
+            ["24 h", "reservas sin parar"],
+            ["10 min", "para tenerla lista"],
+            ["100%", "del cobro es tuyo"],
+          ].map(([n, t]) => (
+            <div key={t} className="py-3 text-center">
+              <b className="price block text-[38px] leading-none sm:text-[46px]">{n}</b>
+              <span className="mt-2 block text-[12px] uppercase tracking-[.18em] text-[var(--soft)]">{t}</span>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="space-y-4">
-        <h2 className="title-grad text-center text-[30px]">Cómo funciona</h2>
-        <ol className="space-y-2.5">
-          {[
-            ["Te anotás", "Completás el nombre de tu negocio y tu WhatsApp. Te activamos la prueba gratis."],
-            ["Cargás tu marca", "Logo, servicios, precios y horarios. El panel te guía paso a paso."],
-            ["Compartís tu link", "Lo ponés en Instagram y WhatsApp, imprimís el QR y las reservas entran solas."],
-          ].map(([t, d], i) => (
-            <li key={t} className="card flex items-center gap-3 !rounded-xl p-3.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] font-semibold text-[var(--pk)]">{i + 1}</span>
-              <span>
-                <b className="block text-[15px]">{t}</b>
-                <span className="block text-[13px] text-[var(--soft)]">{d}</span>
-              </span>
-            </li>
+      <div className="mx-auto max-w-6xl space-y-28 px-5 py-24">
+        {/* DOLOR */}
+        <section className="mx-auto max-w-3xl space-y-8">
+          <Kicker>El problema</Kicker>
+          <H2>Tu talento está en la camilla, no en el chat</H2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {PAINS.map((p) => (
+              <li key={p} className="card-soft flex items-start gap-3 p-4 text-[15px] leading-snug">
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pk)]" />
+                {p}
+              </li>
+            ))}
+          </ul>
+          <p className="text-center text-[18px] leading-relaxed">
+            Multi Mats ordena todo eso en <b className="text-[var(--pk)]">un solo link</b>. Tus clientas reservan y pagan solas; vos ves la agenda del día en el celular.
+          </p>
+        </section>
+
+        {/* PRODUCTO */}
+        <section className="space-y-24">
+          <div className="space-y-4">
+            <Kicker>El producto</Kicker>
+            <H2>Diseñado para que tu negocio se vea premium</H2>
+            <Lead>Cada detalle está pensado para que tu clienta confíe, elija y reserve en menos de un minuto.</Lead>
+          </div>
+          {SHOWCASE.map((s, i) => (
+            <div key={s.title} className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-20 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+              <div className="relative mx-auto w-full max-w-[300px]">
+                <div aria-hidden className="absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.16),transparent)]" />
+                <Phone src={s.img} alt={s.title} className="relative" />
+              </div>
+              <div className="space-y-5 text-center lg:text-left">
+                <p className="eyebrow">
+                  {String(i + 1).padStart(2, "0")} · {s.kicker}
+                </p>
+                <h3 className="title-grad text-[32px] leading-[1.1] sm:text-[40px]">{s.title}</h3>
+                <p className="text-[16px] leading-relaxed text-[var(--soft)]">{s.text}</p>
+                <ul className="mx-auto max-w-sm space-y-2.5 text-left lg:mx-0">
+                  {s.points.map((p) => (
+                    <li key={p} className="flex items-center gap-3 text-[15px]">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] text-[var(--pk)]">
+                        <IconCheck size={13} />
+                      </span>
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           ))}
-        </ol>
-      </section>
+        </section>
 
-      <section className="space-y-4">
-        <h2 className="title-grad text-center text-[30px]">Multi Mats vs. otras plataformas</h2>
-        <div className="card overflow-hidden !rounded-xl">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[var(--hair)] text-[12px] text-[var(--soft)]">
-                <th className="p-3 font-medium" />
-                <th className="p-3 font-semibold text-[var(--pk)]">Multi Mats</th>
-                <th className="p-3 font-medium">Otras</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE.map(([k, a, b]) => (
-                <tr key={k} className="border-b border-[var(--hair)] last:border-0">
-                  <td className="p-3">{k}</td>
-                  <td className="p-3 font-semibold">✓ {a}</td>
-                  <td className="p-3 text-[var(--soft)]">{b}</td>
+        {/* FUNCIONES */}
+        <section className="space-y-10">
+          <div className="space-y-4">
+            <Kicker>Todo incluido</Kicker>
+            <H2>Lo que hoy pagás en cuatro apps, en una</H2>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {FEATURES.map(([Icon, title, text]) => (
+              <div key={title} className="card lift space-y-2.5 !rounded-2xl p-4 sm:p-5">
+                <span className="icn h-11 w-11">
+                  <Icon size={21} />
+                </span>
+                <b className="block text-[15px] leading-tight sm:text-[16px]">{title}</b>
+                <span className="block text-[13px] leading-snug sm:text-[14px] text-[var(--soft)]">{text}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* CÓMO FUNCIONA */}
+        <section className="space-y-10">
+          <div className="space-y-4">
+            <Kicker>Empezar es simple</Kicker>
+            <H2>Tres pasos y estás vendiendo</H2>
+          </div>
+          <ol className="grid gap-4 lg:grid-cols-3">
+            {STEPS.map(([t, d], i) => (
+              <li key={t} className="card relative overflow-hidden !rounded-2xl p-6">
+                <span aria-hidden className="price absolute -right-1 -top-4 text-[96px] leading-none opacity-15">
+                  {i + 1}
+                </span>
+                <p className="eyebrow">Paso {i + 1}</p>
+                <b className="mt-2 block font-display text-[26px] font-semibold">{t}</b>
+                <span className="mt-1 block text-[14.5px] leading-snug text-[var(--soft)]">{d}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* COMPARACIÓN */}
+        <section className="mx-auto max-w-3xl space-y-10">
+          <div className="space-y-4">
+            <Kicker>La diferencia</Kicker>
+            <H2>Multi Mats frente a otras plataformas</H2>
+          </div>
+          <div className="card overflow-hidden !rounded-2xl">
+            <table className="w-full text-left text-[14px]">
+              <thead>
+                <tr className="border-b border-[var(--gold-soft)] text-[11px] uppercase tracking-[.16em]">
+                  <th className="p-4 font-medium text-[var(--soft)]" />
+                  <th className="bg-[rgba(212,170,85,.08)] p-4 font-semibold text-[var(--pk)]">Multi Mats</th>
+                  <th className="p-4 font-medium text-[var(--soft)]">Otras</th>
                 </tr>
+              </thead>
+              <tbody>
+                {COMPARE.map(([k, a, b]) => (
+                  <tr key={k} className="border-b border-[var(--hair)] last:border-0">
+                    <td className="p-4">{k}</td>
+                    <td className="bg-[rgba(212,170,85,.08)] p-4 font-semibold">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="text-[var(--pk)]">
+                          <IconCheck size={15} />
+                        </span>
+                        {a}
+                      </span>
+                    </td>
+                    <td className="p-4 text-[var(--soft)]">{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* PRECIO */}
+        <Suspense fallback={null}>
+          <Price />
+        </Suspense>
+
+        {/* FAQ */}
+        <section className="mx-auto max-w-3xl space-y-10">
+          <div className="space-y-4">
+            <Kicker>Preguntas frecuentes</Kicker>
+            <H2>Lo que todas preguntan</H2>
+          </div>
+          <div className="space-y-3">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="card-soft group p-5 [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold">
+                  {q}
+                  <span className="text-[22px] font-light leading-none text-[var(--pk)] transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-[15px] leading-relaxed text-[var(--soft)]">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* CIERRE */}
+        <section className="card relative overflow-hidden !rounded-3xl px-6 py-16 text-center">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_0%,rgba(212,170,85,.2),transparent_70%)]" />
+          <div className="relative mx-auto max-w-2xl space-y-6">
+            <span className="mx-auto flex w-fit items-center gap-1 text-[var(--pk)]">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <IconStar key={i} size={16} />
               ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </span>
+            <h2 className="title-grad text-[38px] leading-[1.05] sm:text-[54px]">
+              Tu próxima clienta está buscando turno <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">ahora mismo</em>
+            </h2>
+            <p className="text-[17px] text-[var(--soft)]">Que te encuentre lista. Activá tu tienda hoy y recibí tu primera reserva esta semana.</p>
+            <Suspense fallback={<Ctas o={null} />}>
+              <OfferCtas />
+            </Suspense>
+          </div>
+        </section>
+      </div>
 
-      <Suspense fallback={null}>
-        <Price />
-      </Suspense>
-
-      <footer className="muted pt-4 text-center text-xs">© {new Date().getFullYear()} Multi Mats · Estrategia. Creación. Evolución.</footer>
+      <footer className="border-t border-[var(--gold-soft)] px-5 py-10 text-center">
+        <MatsBrand className="mx-auto w-[120px]" />
+        <p className="mt-3 text-[12px] uppercase tracking-[.2em] text-[var(--soft)]">Estrategia. Creación. Evolución.</p>
+        <p className="mt-4 text-[12px] text-[var(--soft)]">
+          © {new Date().getFullYear()} Multi Mats ·{" "}
+          <Link href="/login" className="underline-offset-2 hover:underline">
+            Ingresar a mi panel
+          </Link>
+        </p>
+      </footer>
     </main>
   );
 }
 
 async function OfferCtas() {
-  const o = await matsOffer();
-  return <Ctas trial={o.trial} wa={o.wa} />;
+  return <Ctas o={await matsOffer()} />;
 }
 
-function Ctas({ trial, wa }: { trial: number; wa: string }) {
+function Ctas({ o }: { o: Offer | null }) {
+  const trial = o?.trial ?? 15;
   return (
-    <div className="mx-auto grid max-w-md gap-2.5">
-      <Link href="/empezar" className="btn btn-primary !min-h-14 text-[16px]">
-        Probar gratis {trial} días
+    <div className="mx-auto max-w-md space-y-3 lg:mx-0">
+      <Link href="/empezar" className="btn btn-primary !min-h-[58px] !rounded-2xl text-[16.5px]">
+        Probar gratis {trial} días <IconArrow size={18} />
       </Link>
-      <div className="grid grid-cols-2 gap-2.5">
-        <Link href="/demo" className="btn btn-outline">
-          👀 Ver demo
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/demo" className="btn btn-outline !rounded-2xl">
+          Ver demo
         </Link>
-        {wa ? (
-          <a href={waLink(wa, "¡Hola! Quiero saber más de Multi Mats para mi negocio 😊")} target="_blank" className="btn btn-outline">
-            💬 Consultar
+        {o?.wa ? (
+          <a href={waLink(o.wa, "Hola, quiero saber más de Multi Mats para mi negocio.")} target="_blank" className="btn btn-outline !rounded-2xl">
+            <IconWhatsApp size={18} /> Hablar
           </a>
         ) : (
-          <Link href="/login" className="btn btn-outline">
+          <Link href="/login" className="btn btn-outline !rounded-2xl">
             Ingresar
           </Link>
         )}
       </div>
-      <p className="muted text-xs">Sin tarjeta. Sin comisión por venta. Cancelás cuando quieras.</p>
+      <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--soft)] lg:justify-start">
+        {["Sin tarjeta", "Sin comisión", "Cancelás cuando quieras"].map((t) => (
+          <span key={t} className="inline-flex items-center gap-1.5">
+            <span className="text-[var(--pk)]">
+              <IconCheck size={13} />
+            </span>
+            {t}
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
 
 async function Price() {
   const o = await matsOffer();
+  const founder = !!(o.price && o.founder && o.founder < o.price && o.left > 0);
+  const monthly = founder ? o.founder! : o.price;
   return (
-    <section className="card space-y-3 p-5 text-center">
-      <p className="eyebrow">Precio</p>
-      {o.price ? (
-        <div className="space-y-2">
-          {o.founder && o.founder < o.price && o.left > 0 ? (
-            <>
-              <span className="inline-block rounded-full border border-[var(--gold-line)] px-3 py-1 text-[12px] font-semibold text-[var(--pk)]">
-                Precio fundador · quedan {o.left} lugares
-              </span>
-              <p>
-                <s className="muted mr-2 text-[18px]">{formatPrice(o.price, "ARS")}</s>
-                <b className="title-metal font-head text-[44px] leading-none">{formatPrice(o.founder, "ARS")}</b>
-                <span className="block text-[14px] text-[var(--soft)]">por mes, fijo para siempre · todo incluido · sin comisión por venta</span>
-              </p>
-            </>
-          ) : (
-            <p>
-              <b className="title-metal font-head text-[44px] leading-none">{formatPrice(o.price, "ARS")}</b>
-              <span className="block text-[14px] text-[var(--soft)]">por mes · todo incluido · sin comisión por venta</span>
-            </p>
+    <section className="mx-auto max-w-xl space-y-10">
+      <div className="space-y-4">
+        <Kicker>Precio</Kicker>
+        <H2>Un abono fijo. Cero comisiones.</H2>
+      </div>
+      <div className="relative rounded-[28px] bg-[linear-gradient(160deg,rgba(240,210,140,.7),rgba(212,170,85,.15)_40%,rgba(212,170,85,.5))] p-px shadow-[0_40px_80px_-40px_rgba(212,170,85,.35)]">
+        <div className="space-y-6 rounded-[27px] bg-[linear-gradient(180deg,#15120d,#0a0908)] p-8 text-center">
+          <div className="flex items-center justify-center gap-2">
+            <IconAward size={18} />
+            <b className="text-[13px] uppercase tracking-[.2em] text-[var(--pk)]">Plan Pro</b>
+          </div>
+          {founder && (
+            <span className="badge badge-gold inline-block !px-4 !py-1.5 !text-[11px]">Precio fundador · quedan {o.left} lugares</span>
           )}
-          {o.months < 12 && <p className="text-[13px] text-[var(--soft)]">O pagá el año y llevate {12 - o.months} meses gratis.</p>}
+          {monthly ? (
+            <div>
+              {founder && <s className="block text-[18px] text-[var(--soft)]">{formatPrice(o.price!, "ARS")}</s>}
+              <b className="price block text-[60px] leading-none">{formatPrice(monthly, "ARS")}</b>
+              <span className="mt-2 block text-[14px] text-[var(--soft)]">por mes{founder ? ", congelado para siempre" : ""}</span>
+              {o.months < 12 && <span className="mt-1 block text-[14px] text-[var(--pk)]">Pagando el año, {12 - o.months} meses gratis</span>}
+            </div>
+          ) : (
+            <p className="text-[16px] text-[var(--soft)]">Un abono mensual fijo, sin comisión por venta. Escribinos y te pasamos el precio.</p>
+          )}
+          <ul className="space-y-2.5 text-left text-[15px]">
+            {["Tienda con tu marca y link propio", "Turnero 24 h con seña", "Agenda por profesional", "Recordatorios y avisos", "Ficha de clientas, cupones y gift cards", "Soporte directo por WhatsApp"].map((t) => (
+              <li key={t} className="flex items-center gap-3">
+                <span className="text-[var(--pk)]">
+                  <IconCheck size={16} />
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+          <Link href="/empezar" className="btn btn-primary !min-h-[58px] !rounded-2xl text-[16px]">
+            Empezar mis {o.trial} días gratis <IconArrow size={18} />
+          </Link>
+          <p className="flex items-center justify-center gap-2 text-[12.5px] text-[var(--soft)]">
+            Sin tarjeta para empezar · Pausás cuando quieras
+          </p>
         </div>
-      ) : (
-        <p className="text-[15px] text-[var(--soft)]">Un abono mensual fijo, sin comisión por venta. Escribinos y te pasamos el precio.</p>
-      )}
-      <Link href="/empezar" className="btn btn-primary mx-auto max-w-sm">
-        Empezar mi prueba de {o.trial} días
-      </Link>
+      </div>
     </section>
   );
 }

@@ -151,7 +151,7 @@ async function Marca({
                 <ImageUpload label="Subí tu logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
               </Spot>
               <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande de arriba de todo: es tu carta de presentación.">
-                <Tip>📐 Ideal <b>1600 × 1200 px</b> (horizontal, 4 de ancho por 3 de alto). Ocupa toda la parte de arriba de tu tienda y llega hasta tu nombre. Dejá el nombre, la frase y lo importante <b>en el centro</b>: los costados y la parte de abajo pueden recortarse o fundirse con el fondo. Evitá flyers verticales o banners muy finitos.</Tip>
+                <Tip>📐 Ideal <b>1600 × 900 px</b> (horizontal, 16 de ancho por 9 de alto). Ocupa toda la parte de arriba de tu tienda y llega hasta tu nombre. Dejá el nombre, la frase y lo importante <b>en el centro</b>: los costados y la parte de abajo pueden recortarse o fundirse con el fondo. Evitá flyers verticales o banners muy finitos.</Tip>
                 <ImageUpload label="Subí tu banner" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
               </Spot>
               {free && (
