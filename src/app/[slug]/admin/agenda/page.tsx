@@ -273,7 +273,16 @@ async function save(slug: string, form: FormData) {
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
   const booking: BookingConfig = {
     ...biz.booking,
-    change_hours: num(form, "change_hours", 0, 168, 24),
+    change_hours: num(form, "self_h", 1, 168, 24),
+    // Cambios y cancelaciones por la clienta (igual que Luciana).
+    self: {
+      on: form.get("self_on") === "on",
+      h: num(form, "self_h", 1, 168, 24),
+      mv: form.get("self_mv") === "on",
+      cx: form.get("self_cx") === "on",
+      mx: num(form, "self_mx", 0, 10, 1),
+      txt: txt(form, "self_txt", 140),
+    },
     step: num(form, "step", 5, 240, 30),
     dep: num(form, "dep", 0, 100, 30),
     hold: num(form, "hold", 0, 168, 24),
@@ -357,14 +366,7 @@ function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
           min={0}
           max={168}
         />
-        <Field
-          label="Hasta cuántas horas antes la clienta puede cambiar o cancelar sola"
-          name="change_hours"
-          type="number"
-          defaultValue={Number(biz.booking?.change_hours ?? 24)}
-          min={0}
-          max={168}
-        />
+
         <Field
           label="Anticipación mínima (horas)"
           name="lead"
@@ -389,6 +391,7 @@ function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
         placeholder="2026-12-25, 2027-01-01"
         hint="Fechas AAAA-MM-DD separadas por coma."
       />
+      <SelfConfig biz={biz} />
       <label className="block space-y-1 text-sm">
         <span className="muted">Política de turnos (una regla por línea)</span>
         <textarea
@@ -400,5 +403,56 @@ function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
       </label>
       <Save />
     </form>
+  );
+}
+
+/** «Cambios y cancelaciones por la clienta» (mismas opciones que Luciana Moyano Studio). */
+function SelfConfig({ biz }: { biz: Business }) {
+  const s = { on: true, h: Number(biz.booking?.change_hours ?? 24), mv: true, cx: true, mx: 1, txt: "Si cancelás el turno, la seña no se devuelve.", ...(biz.booking?.self ?? {}) };
+  const off = !hasFeature(biz, "reagendar");
+  const sel = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
+  const sw = (name: string, label: string, on: boolean) => (
+    <label className="flex items-center gap-2.5 rounded-xl border border-[var(--hair)] p-2.5 text-sm">
+      <input type="checkbox" name={name} defaultChecked={on} className="h-4 w-4 accent-[var(--pk)]" />
+      {label}
+    </label>
+  );
+  return (
+    <fieldset className="card space-y-3 p-4">
+      <legend className="eyebrow px-1">🔁 Cambios y cancelaciones por la clienta</legend>
+      <p className="muted text-[13px]">
+        La clienta recibe un link para cambiar el día u horario o cancelar su turno sola, hasta el tiempo que elijas. El horario se libera solo y te llega un aviso.
+      </p>
+      {off && <p className="text-[13px] text-amber-200">Este módulo está apagado para tu tienda. Pedile a Mats que lo active.</p>}
+      {sw("self_on", "Permitir que la clienta gestione su turno", s.on !== false)}
+      <label className="block space-y-1 text-sm">
+        <span className="muted">Hasta cuántas horas antes del turno</span>
+        <select name="self_h" defaultValue={String(s.h)} className={sel}>
+          {[2, 3, 6, 12, 24, 48, 72].map((h) => (
+            <option key={h} value={h}>
+              {h} horas antes
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {sw("self_mv", "Puede cambiar el día u horario", s.mv !== false)}
+        {sw("self_cx", "Puede cancelar el turno", s.cx !== false)}
+      </div>
+      <label className="block space-y-1 text-sm">
+        <span className="muted">Cuántas veces puede cambiar el mismo turno</span>
+        <select name="self_mx" defaultValue={String(s.mx ?? 1)} className={sel}>
+          {[1, 2, 3, 0].map((n) => (
+            <option key={n} value={n}>
+              {n === 0 ? "Sin límite" : n === 1 ? "1 vez" : `${n} veces`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span className="muted">Aviso al cancelar</span>
+        <input name="self_txt" defaultValue={s.txt} maxLength={140} className={sel} />
+      </label>
+    </fieldset>
   );
 }

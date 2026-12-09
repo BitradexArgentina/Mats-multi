@@ -23,6 +23,8 @@ export type BookingView = {
   pay: string;
   rest: string;
   no: string;
+  /** Link «Tu turno» de la clienta (ver, cambiar o cancelar). */
+  link?: string;
   past: boolean;
   noshow: boolean;
   canNoshow: boolean;
@@ -56,9 +58,14 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   const [sure, setSure] = useState<Kind | null>(null);
   const first = b.client.split(" ")[0] || "";
 
+  // Mensaje de confirmación como Luciana: con el link «Tu turno» para verlo, cambiarlo o cancelarlo.
+  const url = b.link && typeof window !== "undefined" ? `${window.location.origin}${b.link}` : "";
+  const conf = url
+    ? `¡Hola ${first}! 💜 Tu turno quedó confirmado. ¡Muchas gracias por elegir ${bizName} y confiar en nuestro trabajo! ✨\n\n📅 ${b.service} · ${b.when}\n\n🎟️ Tu turno confirmado:\n👉 ${url}\n\n🔁 Si necesitás modificar o cancelar tu turno, podés hacerlo desde este mismo enlace.\n\n💜 ¡Nos encanta acompañarte y esperamos que disfrutes tu experiencia con nosotros!`
+    : "";
   const MSG: Partial<Record<Kind, string>> = {
-    aceptar: `¡Hola ${first}! Te confirmamos tu turno de ${b.service} el ${b.when} en ${bizName}.${b.no ? ` Reserva ${b.no}.` : ""} ¡Te esperamos! ✨`,
-    confirmado: `¡Hola ${first}! Tu turno de ${b.service} el ${b.when} en ${bizName} está reservado ✅.${b.no ? ` Reserva ${b.no}.` : ""}`,
+    aceptar: conf || `¡Hola ${first}! Te confirmamos tu turno de ${b.service} el ${b.when} en ${bizName}.${b.no ? ` Reserva ${b.no}.` : ""} ¡Te esperamos! ✨`,
+    confirmado: conf || `¡Hola ${first}! Tu turno de ${b.service} el ${b.when} en ${bizName} está reservado ✅.${b.no ? ` Reserva ${b.no}.` : ""}`,
     rechazar: `Hola ${first}, te escribimos de ${bizName}: no pudimos confirmar tu reserva de ${b.service} del ${b.when}. Si querés, elegí otro horario y te lo confirmamos.`,
     recordar: `¡Hola ${first}! Te recordamos tu turno de ${b.service} el ${b.when} en ${bizName}. ¡Te esperamos! 💛`,
     demora: `Hola ${first}, te escribimos de ${bizName}: estamos con una demora de unos 15 minutos para tu turno de las ${b.time} h. ¡Perdón y gracias por la paciencia!`,

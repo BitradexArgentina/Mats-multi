@@ -68,6 +68,7 @@ export type BookingConfig = {
   off?: string[]; // "AAAA-MM-DD"
   policy?: string; // política de turnos que se muestra en el pago
   change_hours?: number; // hasta cuántas horas antes la clienta reagenda/cancela sola
+  self?: { on?: boolean; h?: number; mv?: boolean; cx?: boolean; mx?: number; txt?: string };
   loyalty?: { every?: number; reward?: string }; // tarjeta de fidelidad
 };
 

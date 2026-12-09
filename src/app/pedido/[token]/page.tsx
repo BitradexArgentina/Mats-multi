@@ -11,7 +11,6 @@ import { nowMs, whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingConfig, Brand, Contact, Payments } from "@/types/db";
 import { MpPay } from "./mp-pay";
-import { CambiarTurno } from "./cambiar-turno";
 import { AplicarCodigo } from "./codigo";
 
 export const metadata = { title: "Tu reserva" };
@@ -29,7 +28,7 @@ type View = {
   discount?: number;
   code?: string | null;
   code_kind?: string | null;
-  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean; codes?: boolean; gcal?: boolean };
+  business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean; codes?: boolean; gcal?: boolean; self?: { on?: boolean } };
   bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; moves: number }[];
 };
 
@@ -152,15 +151,20 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
                   </span>
                 </span>
               </div>
-              {b.reagendar && !expired && (k.status === "pendiente" || k.status === "reservado") && Date.parse(k.s) - nowMs() > b.change_hours * 36e5 && (
-                <CambiarTurno
-                  token={token}
-                  slug={b.slug}
-                  tz={b.tz}
-                  config={b.booking ?? {}}
-                  changeHours={b.change_hours}
-                  booking={{ id: k.id, s: k.s, e: k.e, staff: k.staff, moves: k.moves ?? 0 }}
-                />
+              {!expired && (
+                <Link
+                  href={`/pedido/${token}/turno/${k.id}`}
+                  className="mx-4 mb-2.5 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--gold-line)] px-3.5 text-[14px] font-semibold text-[var(--pk)]"
+                >
+                  <span>
+                    {k.status === "pendiente" || k.status === "reservado"
+                      ? b.self?.on
+                        ? "Ver mi turno · cambiar o cancelar"
+                        : "Ver mi turno"
+                      : "Ver mi turno"}
+                  </span>
+                  <IconArrow size={18} />
+                </Link>
               )}
               </div>
             );

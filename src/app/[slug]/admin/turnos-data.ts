@@ -66,6 +66,7 @@ export async function bookingViews(
       rest: rest > 0 ? $(rest) : "",
       credit: credit > 0 ? `-${$(credit)}${o?.code ? ` (${o.code_kind === "giftcard" ? "gift card" : "cupón"} ${o.code})` : ""}` : "",
       no: o ? `#${o.no}` : "",
+      link: o?.access_token ? `/pedido/${o.access_token}/turno/${b.id}` : "",
       past: Date.parse(b.ends_at) < Date.now(),
       noshow: Boolean(b.noshow),
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),

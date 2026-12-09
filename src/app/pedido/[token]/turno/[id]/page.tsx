@@ -1,0 +1,63 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BrandLogo } from "@/components/brand-logo";
+import { brandColor, withDemoBrand } from "@/lib/business";
+import { nowMs } from "@/lib/slots";
+import { createClient } from "@/lib/supabase/server";
+import type { BookingConfig, Brand, Contact, StaffHours } from "@/types/db";
+import { TuTurno, type SelfCfg } from "./tu-turno";
+
+export const metadata = { title: "Tu turno", robots: { index: false } };
+
+type V = {
+  business: { slug: string; name: string; contact: Contact; brand: Brand; tz: string; booking: BookingConfig; self: SelfCfg };
+  bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number }[];
+};
+
+export default function Page({ params }: PageProps<"/pedido/[token]/turno/[id]">) {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm opacity-60">Abriendo tu turno…</p>}>
+      <Turno params={params} />
+    </Suspense>
+  );
+}
+
+async function Turno({ params }: Pick<PageProps<"/pedido/[token]/turno/[id]">, "params">) {
+  const { token, id } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("order_view", { p_token: token });
+  if (!data) notFound();
+  const o = data as unknown as V;
+  const k = o.bookings.find((x) => x.id === id);
+  if (!k) notFound();
+  const b = o.business;
+  const logo = withDemoBrand(b.slug, b.brand ?? {}).logo;
+  const hours = k.staff ? ((await supabase.from("staff").select("hours").eq("id", k.staff).maybeSingle()).data?.hours as StaffHours | null) : null;
+  const s = b.self ?? { on: false, h: 24, mv: true, cx: true, mx: 1, txt: "" };
+
+  return (
+    <div
+      className={`store flex min-h-full flex-1 justify-center px-4 pb-16 ${b.brand.theme === "light" ? "light" : ""}`}
+      style={{ "--brand": brandColor(b.brand.primary) } as React.CSSProperties}
+    >
+      <section className="w-full max-w-md space-y-2 pt-5">
+        <div className="flex justify-center">
+          {logo ? <BrandLogo src={logo} alt={b.name} className="h-[84px] w-auto max-w-[70vw]" /> : <span className="font-display text-2xl">{b.name}</span>}
+        </div>
+        <TuTurno
+          token={token}
+          slug={b.slug}
+          bizName={b.name}
+          tz={b.tz}
+          address={b.contact.address}
+          whatsapp={b.contact.whatsapp}
+          config={b.booking ?? {}}
+          self={{ on: !!s.on, h: Number(s.h) || 24, mv: s.mv !== false, cx: s.cx !== false, mx: Number(s.mx ?? 1), txt: String(s.txt ?? "") }}
+          booking={{ ...k, moves: k.moves ?? 0 }}
+          hours={hours}
+          now={nowMs()}
+        />
+      </section>
+    </div>
+  );
+}
