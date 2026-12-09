@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { forget } from "@/lib/memo";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -163,6 +164,7 @@ async function saveSupport(form: FormData) {
   const wa = String(form.get("support_wa") ?? "").replace(/\D/g, "").slice(0, 20);
   await supabase.from("platform_cfg").update({ support_wa: wa, updated_at: new Date().toISOString() }).eq("id", 1);
   revalidateTag("mats-contact", { expire: 0 });
+  forget("mats-contact");
   redirect("/plataforma");
 }
 

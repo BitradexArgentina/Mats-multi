@@ -1,4 +1,5 @@
 import { revalidateTag, unstable_cache } from "next/cache";
+import { forget, memo } from "@/lib/memo";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -12,7 +13,7 @@ import type { Business, Item } from "@/types/db";
  * Se borran al instante cuando el dueño o Mats cambian algo (refreshStore), y igual se renuevan cada minuto.
  */
 function publicBusiness(slug: string): Promise<Business | null> {
-  return unstable_cache(() => fetchBusiness(slug), ["biz", slug], { tags: ["stores", `store-${slug}`], revalidate: 60 })();
+  return memo(`store-${slug}`, 20_000, () => unstable_cache(() => fetchBusiness(slug), ["biz", slug], { tags: ["stores", `store-${slug}`], revalidate: 60 })());
 }
 async function fetchBusiness(slug: string): Promise<Business | null> {
   const { data } = await createPublicClient().from("businesses").select("*").eq("slug", slug).maybeSingle();
@@ -20,7 +21,7 @@ async function fetchBusiness(slug: string): Promise<Business | null> {
 }
 
 function publicItems(businessId: string): Promise<Item[]> {
-  return unstable_cache(() => fetchItems(businessId), ["items", businessId], { tags: ["stores", `items-${businessId}`], revalidate: 60 })();
+  return memo(`items-${businessId}`, 20_000, () => unstable_cache(() => fetchItems(businessId), ["items", businessId], { tags: ["stores", `items-${businessId}`], revalidate: 60 })());
 }
 async function fetchItems(businessId: string): Promise<Item[]> {
   const { data, error } = await createPublicClient()
@@ -36,6 +37,9 @@ async function fetchItems(businessId: string): Promise<Item[]> {
 
 /** Borra la memoria de una tienda para que se vea el cambio al instante. */
 export function refreshStore(slug?: string, businessId?: string) {
+  if (slug) forget(`store-${slug}`);
+  if (businessId) forget(`items-${businessId}`);
+  if (!slug && !businessId) forget("");
   if (slug) revalidateTag(`store-${slug}`, { expire: 0 });
   if (businessId) revalidateTag(`items-${businessId}`, { expire: 0 });
   if (!slug && !businessId) revalidateTag("stores", { expire: 0 });
@@ -99,12 +103,12 @@ export function panelColor(b: Business): string {
 
 /** WhatsApp de Multi Mats para el pie de todas las tiendas (en memoria; se renueva al guardarlo en el panel maestro). */
 export function matsContact(): Promise<string> {
-  return unstable_cache(
+  return memo("mats-contact", 600_000, () => unstable_cache(
     async () => {
       const { data } = await createPublicClient().rpc("mats_contact");
       return String(data ?? "");
     },
     ["mats-contact"],
     { tags: ["mats-contact"], revalidate: 3600 },
-  )();
+  )());
 }
