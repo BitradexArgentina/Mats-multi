@@ -107,6 +107,8 @@ export type Business = {
   max_items?: number | null;
   /** Máximo de profesionales activos en el turnero. */
   max_staff?: number;
+  /** Máximo de cursos de la academia (null = sin límite). */
+  max_courses?: number | null;
   /** Extras del panel del dueño (música, etc.). */
   panel?: { music?: string; musics?: { n: string; u: string }[] };
   order_seq: number;
@@ -310,6 +312,7 @@ export type Database = {
         { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: "nueva" | "aprobada" | "descartada"; business_id: string | null },
         "business" | "slug" | "owner" | "email" | "phone"
       >;
+      academia_cfg: Table<{ business_id: string; key: string; val: Json; updated_at: string }, "business_id" | "key">;
       plan_payments: Table<{ id: string; business_id: string; mp_payment: string; amount: number; days: number; created_at: string }, "business_id" | "mp_payment" | "amount" | "days">;
     };
     Views: { [_ in never]: never };

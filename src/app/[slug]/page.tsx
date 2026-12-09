@@ -18,6 +18,8 @@ import { dayKey, nowMs } from "@/lib/slots";
 import Link from "next/link";
 import { GiftCardView } from "@/components/gift-card";
 import { gcCfg, gcPayOk } from "@/lib/giftcard";
+import { academiaCourses, academiaOn } from "@/lib/academia";
+import { formatPrice } from "@/lib/format";
 import { HEADLINE_MAX, WELCOME_MAX, storeText } from "@/lib/texts";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -65,6 +67,9 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         items.some((i) => i.kind === "service" && Number(i.price) > 0)));
   const gcEx =
     gc.montos.filter((x) => x > 0)[Math.min(1, gc.montos.length - 1)] ?? 0;
+
+  const aca = academiaOn(biz) ? await academiaCourses(biz.id) : null;
+  const acaImg = (img: string) => (img && !img.startsWith("k:") ? img : biz.brand.cover);
 
   const plan = sectionPlan(hasFeature(biz, "diseno") ? biz.brand.layout : null);
   const blocks: Record<SectionKey, React.ReactNode> = {
@@ -164,6 +169,43 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
             <Link href={`/${biz.slug}/regalo`} className="btn btn-primary">
               Regalar una gift card <IconArrow size={20} />
             </Link>
+          </section>
+        )}
+      </>
+    ),
+    formacion: (
+      <>
+        {aca && (
+          <section id="formacion" className="card relative space-y-3 overflow-hidden px-4 pb-4 pt-5">
+            <div className="space-y-1.5">
+              <small className="eyebrow block">🎓 FORMACIÓN</small>
+              <b className="font-display block text-[26px] leading-tight">Aprendé con {biz.name}</b>
+              <p className="text-[14px] text-[var(--soft)]">
+                Cursos online con campus propio, clases grabadas y certificado. Pagás y entrás desde el celular.
+              </p>
+            </div>
+            {aca.length > 0 && (
+              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+                {aca.slice(0, 6).map((c) => (
+                  <a key={c.id} href={`/${biz.slug}/academia#/curso/${encodeURIComponent(c.id)}`} className="card w-[72%] max-w-[280px] shrink-0 snap-center overflow-hidden !rounded-2xl">
+                    {acaImg(c.img) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={acaImg(c.img)} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                    )}
+                    <span className="block space-y-0.5 px-3 py-2.5">
+                      <b className="block text-[14.5px] leading-snug">{c.t}</b>
+                      {c.price > 0 && <span className="brand block text-[13.5px] font-semibold">{formatPrice(c.price, biz.currency)}</span>}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+            <a href={`/${biz.slug}/academia`} className="btn btn-primary">
+              Ver cursos y formación <IconArrow size={20} />
+            </a>
+            <a href={`/${biz.slug}/academia#/ingresar`} className="btn btn-outline !min-h-11 text-[13.5px]">
+              Ya soy alumna · Entrar al campus
+            </a>
           </section>
         )}
       </>

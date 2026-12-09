@@ -9,6 +9,7 @@ export const FEATURE_GROUPS = [
   { key: "tienda", label: "Tienda" },
   { key: "panel", label: "Panel del dueño" },
   { key: "avisos", label: "Avisos y calendario" },
+  { key: "academia", label: "Academia y campus" },
 ] as const;
 
 /** Servicios que Mats prende o apaga por tienda desde el panel maestro. soon = se está construyendo. */
@@ -41,6 +42,14 @@ export const FEATURES = [
   { key: "push", group: "avisos", label: "Avisos push", hint: "Notificación en el celular por cada reserva" },
   { key: "avisos", group: "avisos", label: "Recordatorios por email", hint: "Email a la clienta 24 h antes del turno" },
   { key: "gcal", group: "avisos", label: "Google Calendar", hint: "Los turnos aparecen en su calendario" },
+  { key: "academia", group: "academia", label: "Academia y campus", hint: "Cursos online con pago, campus y certificado, con la marca de la tienda" },
+  { key: "aca_cuotas", group: "academia", label: "Cursos en cuotas", hint: "Pagar un curso en 2 o 3 cuotas" },
+  { key: "aca_examen", group: "academia", label: "Examen y certificado", hint: "Examen final y certificado verificable" },
+  { key: "aca_vivo", group: "academia", label: "Clases en vivo", hint: "Agenda de clases por Zoom con reserva de lugar" },
+  { key: "aca_comu", group: "academia", label: "Comunidad de alumnas", hint: "Botón del grupo de WhatsApp en el campus" },
+  { key: "aca_ref", group: "academia", label: "Código para recomendar", hint: "Cada alumna comparte su código de descuento" },
+  { key: "aca_kit", group: "academia", label: "Kit de materiales", hint: "Kit en la academia y oferta después de comprar" },
+  { key: "aca_mentoria", group: "academia", label: "Mentorías", hint: "Cursos de tipo mentoría individual" },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]["key"];
@@ -53,7 +62,8 @@ export const PLANS = [
 /** Lo que trae cada plan si Mats todavía no lo armó en el panel maestro (Planes). */
 export const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
   free: ["turnero", "fotos", "reagendar", "push", "diseno"],
-  pro: FEATURES.map((f) => f.key),
+  // La academia es un extra: Mats la prende a mano a cada tienda.
+  pro: FEATURES.filter((f) => f.group !== "academia").map((f) => f.key),
 };
 
 /** Interruptores que trae un plan, uno por uno (para el botón "Según el plan"). */
@@ -71,7 +81,10 @@ export function planFeatures(plan: string, plans?: PlanMap | null) {
 
 export function hasFeature(biz: Pick<Business, "plan" | "features"> & { plans?: PlanMap | null }, key: FeatureKey) {
   const v = biz.features?.[key];
-  return typeof v === "boolean" ? v : planList(biz.plan, biz.plans).includes(key);
+  if (typeof v === "boolean") return v;
+  // Partes de la academia: vienen prendidas; Mats apaga las que no entran en el plan de la tienda.
+  if (key.startsWith("aca_")) return true;
+  return planList(biz.plan, biz.plans).includes(key);
 }
 
 /** La tienda está activa y no venció su plazo (misma regla que la base: biz_live). */

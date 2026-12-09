@@ -91,6 +91,7 @@ async function create(form: FormData) {
       active_until: untilFromDays(days),
       max_items: intOrNull(form, "max_items"),
       max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
+      max_courses: intOrNull(form, "max_courses") ?? 3,
     })
     .eq("slug", slug);
   // Logo blanco y banner de Mats + 4 servicios de ejemplo (respeta el máximo de servicios).
@@ -120,6 +121,7 @@ async function update(id: string, form: FormData) {
     features,
     max_items: intOrNull(form, "max_items"),
     max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
+    max_courses: intOrNull(form, "max_courses"),
   };
   // Vigencia: "Sin vencimiento" borra la fecha; N días renueva desde hoy (y reactiva).
   const vig = String(form.get("vigencia") ?? "keep");
@@ -543,6 +545,14 @@ async function Master({
                       type="number"
                       min={1}
                       defaultValue={b.max_staff ?? 1}
+                    />
+                    <Field
+                      label="Máx. cursos de la academia"
+                      name="max_courses"
+                      type="number"
+                      min={0}
+                      defaultValue={b.max_courses ?? ""}
+                      hint="vacío = sin límite"
                     />
                   </div>
                   <label className="block space-y-1 text-sm">
