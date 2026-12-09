@@ -5,6 +5,8 @@
 //    Aviso (?abono=1): consulta el pago con la clave de Mats y suma los días a la tienda.
 // 4) POST {action:"gift", slug, code, back}: cobro de una gift card con la cuenta de MP de la tienda.
 //    El aviso llega por ?biz=… con referencia "gc:<id>" y la activa sola (gc_mp_paid).
+// 5) POST {action:"curso", slug, sid, email, back}: cobro de un curso de la academia con la cuenta de MP de la tienda.
+//    El monto lo calcula la base (aca_due). El aviso llega por ?biz=… con referencia "aca:<id>" y habilita el campus (aca_mp_paid).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const MP = "https://api.mercadopago.com";
@@ -68,6 +70,14 @@ Deno.serve(async (req: Request) => {
         const { data: g } = await sb.from("giftcards").select("id, business_id").eq("id", ref.slice(3)).maybeSingle();
         if (!g || g.business_id !== bizQ) return json({ ok: true, skip: "otro_negocio" });
         const { data: res, error } = await sb.rpc("gc_mp_paid", { p_id: g.id, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
+        if (error) return json({ ok: false, error: error.message }, 500);
+        return json({ ok: true, result: res });
+      }
+      if (p.status === "approved" && /^aca:\d{1,18}(:\d+)?$/.test(ref)) {
+        const sid = Number(ref.split(":")[1]);
+        const { data: a } = await sb.from("academia_students").select("id, business_id").eq("id", sid).maybeSingle();
+        if (!a || a.business_id !== bizQ) return json({ ok: true, skip: "otro_negocio" });
+        const { data: res, error } = await sb.rpc("aca_mp_paid", { p_student: sid, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
         if (error) return json({ ok: false, error: error.message }, 500);
         return json({ ok: true, result: res });
       }
@@ -144,6 +154,39 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           items: [{ id: g.id, title: `Gift card para ${g.to_name} · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: amount, currency_id: "ARS" }],
           external_reference: `gc:${g.id}`,
+          notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?biz=${biz.id}`,
+          statement_descriptor: biz.name.slice(0, 22),
+          ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.init_point) return json({ error: "MP_ERROR", detail: j?.message ?? r.status }, 502);
+      return json({ url: j.init_point });
+    }
+
+    // ---- Crear el cobro de un curso de la academia ----
+    if (b?.action === "curso") {
+      if (typeof b.slug !== "string" || !/^[a-z0-9-]{2,40}$/.test(b.slug)) return json({ error: "TIENDA_INVALIDA" }, 400);
+      const sid = Number(b.sid);
+      if (!Number.isInteger(sid) || sid <= 0) return json({ error: "INSCRIPCION_INVALIDA" }, 400);
+      const { data: biz } = await sb.from("businesses").select("id, name, payments").eq("slug", b.slug).maybeSingle();
+      if (!biz) return json({ error: "TIENDA_INVALIDA" }, 404);
+      const { data: a } = await sb.from("academia_students").select("id, business_id, email, course_id, status").eq("id", sid).maybeSingle();
+      if (!a || a.business_id !== biz.id || String(a.email).toLowerCase() !== String(b.email ?? "").trim().toLowerCase()) return json({ error: "INSCRIPCION_INVALIDA" }, 404);
+      const tok = await keyOf(biz.id);
+      if (!tok || !biz.payments?.mpauto) return json({ error: "MP_NO_CONFIGURADO" }, 409);
+      const { data: due } = await sb.rpc("aca_due", { p_student: sid });
+      const amount = Number(due ?? 0);
+      if (!(amount > 0)) return json({ error: "NADA_QUE_COBRAR" }, 409);
+      const { data: cfg } = await sb.from("academia_cfg").select("val").eq("business_id", biz.id).eq("key", "state").maybeSingle();
+      const course = ((cfg?.val?.courses ?? []) as { id: string; t?: string }[]).find((c) => c.id === a.course_id);
+      const back = typeof b.back === "string" && /^https:\/\/[^\s]{4,300}$/.test(b.back) ? b.back : undefined;
+      const r = await fetch(`${MP}/checkout/preferences`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `aca-${sid}-${a.status}-${amount}-${new Date().toISOString().slice(0, 10)}` },
+        body: JSON.stringify({
+          items: [{ id: `aca-${sid}`, title: `${course?.t ?? "Curso"} · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: amount, currency_id: "ARS" }],
+          external_reference: `aca:${sid}`,
           notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?biz=${biz.id}`,
           statement_descriptor: biz.name.slice(0, 22),
           ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),

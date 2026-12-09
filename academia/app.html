@@ -1211,11 +1211,31 @@ function migrateSeed(){if((D.sv||0)>=SEEDV)return false;D.msgs=Object.assign({},
 /* lo que viene de la tienda manda siempre: WhatsApp, redes y datos de cobro */
 function matsTiles(){return["🎬|Clases grabadas|Aprendé a tu ritmo",MATS.allow.live?"🎥|En vivo por Zoom|Clases y dudas en vivo":"📚|Material|Guías para descargar",MATS.allow.examen?"🏅|Certificado|Con código verificable":"💬|Acompañamiento|Consultas por WhatsApp",MATS.allow.cuotas?"💳|Cuotas|Hasta 3 pagos":"📱|Desde el celular|Campus siempre abierto"].join("\n")}
 function matsSync(d){d=d||D;if(!d||!d.site)return;var S=d.site;S.wa=MATS.wa||"";S.igU=MATS.ig||"";S.ig=MATS.ig||"";S.addr=MATS.addr||"";S.fbU=MATS.fb||"";S.ttU=MATS.tt||"";
- d.pay=d.pay||{};var p=MATS.pay||{};d.pay.alias=p.alias||"";d.pay.cbu=p.cbu||"";d.pay.titular=p.titular||"";d.pay.banco=p.banco||"";d.pay.mp=!!p.mplink}
+ d.pay=d.pay||{};var p=MATS.pay||{};d.pay.alias=p.alias||"";d.pay.cbu=p.cbu||"";d.pay.titular=p.titular||"";d.pay.banco=p.banco||"";d.pay.mp=!!(p.mplink||MATS.mpauto)}
 async function studioSync(){matsSync()}
 matsSync();
 function matsPayNote(){return'<div class="ban">Los datos de cobro (alias, CBU, titular y link de Mercado Pago) se toman de tu tienda, así no los cargás dos veces. <a href="'+MATS.admin+'/cobros" style="color:var(--g)"><b>Cambiarlos en Cobros</b></a></div>'}
-function matsMP(){var u=MATS.pay&&MATS.pay.mplink;if(u){window.open(u,"_blank","noopener")}else toast("Pagá por transferencia y subí el comprobante")}
+function matsCur(){var p=(location.hash||"").split("/");var id=decodeURIComponent(p[2]||"");return D.students.filter(function(x){return x.id===id})[0]}
+async function matsMP(){var u=MATS.pay&&MATS.pay.mplink;
+ if(!MATS.mpauto){if(u){window.open(u,"_blank","noopener")}else toast("Pagá por transferencia y subí el comprobante");return}
+ var s=matsCur();if(!s){toast("Volvé a elegir el curso");return}toast("Abriendo Mercado Pago…");
+ for(var i=0;i<4&&!s.rid;i++){await cloudPush();if(!s.rid)await new Promise(function(r){setTimeout(r,800)})}
+ if(!s.rid){toast("No se pudo conectar. Probá de nuevo.");return}
+ try{var back=location.protocol==="https:"?location.origin+location.pathname+"?mp="+encodeURIComponent(s.id)+location.hash:undefined;
+  var r=await fetch(SB_URL+"/functions/v1/mats-mp",{method:"POST",headers:{"content-type":"application/json",apikey:SB_KEY,authorization:"Bearer "+SB_KEY},body:JSON.stringify({action:"curso",slug:MATS.slug,sid:s.rid,email:s.mail||s.email,back:back})});
+  var j=await r.json();if(j.url){location.assign(j.url);return}
+  toast(j.error==="MP_NO_CONFIGURADO"&&u?"Abrimos el link de pago":"No se pudo abrir Mercado Pago. Probá por transferencia.");if(j.error==="MP_NO_CONFIGURADO"&&u)window.open(u,"_blank","noopener")}catch(e){toast("No se pudo conectar. Probá de nuevo.")}}
+/* vuelta de Mercado Pago: esperar la acreditación y mostrar el acceso */
+(function(){var m=/[?&]mp=([^&#]+)/.exec(location.search);if(!m)return;var id=decodeURIComponent(m[1]),n=0;
+ history.replaceState(null,"",location.pathname+location.hash);
+ var chk=async function(){n++;var s=D.students.filter(function(x){return x.id===id})[0];if(!s||!s.rid||!CL.sb){if(n<15)setTimeout(chk,2000);return}
+  var r=await CL.sb.rpc("aca_cred",{p_business:BIZ,p_id:s.rid,p_email:s.mail||s.email});var d=r.data;
+  if(d&&d.status==="pagado"){Object.assign(s,(d.s||{}),{id:s.id,rid:s.rid,st:"pagado"});saveLocal();var pass=d.pass||"(la que ya usás)";
+   var o=modal('<h2>¡Pago acreditado!</h2><p class="m">Tu acceso al campus ya está listo. Guardá estos datos:</p><div class="card"><div class="m" style="font-size:13px">Usuario</div><b style="overflow-wrap:anywhere">'+esc(d.login)+'</b><div class="m" style="font-size:13px;margin-top:8px">Clave'+(d.pass?" temporal":"")+'</div><b>'+esc(pass)+'</b></div><button class="btn w g" id="mpgo">Entrar al campus</button>');
+   $("#mpgo",o).onclick=function(){o.remove();nav("#/ingresar/"+encodeURIComponent(d.login))};return}
+  if(d&&d.status==="senia"){Object.assign(s,(d.s||{}),{id:s.id,rid:s.rid,st:"senia"});saveLocal();toast("¡Seña acreditada! Tu lugar está reservado.");render();return}
+  if(n<20)setTimeout(chk,3000);else toast("Tu pago se está acreditando. Te avisamos por WhatsApp.")};
+ setTimeout(chk,1500)})();
 function matsCanAdd(){var n=(D.courses||[]).filter(function(c){return!c.src}).length;if(MATS.max!=null&&n>=MATS.max){toast("Tu plan incluye hasta "+MATS.max+" cursos. Para sumar más, escribinos.");return false}return true}
 /* alta de la alumna con la base de Mats (misma cuenta si ya tiene una) */
 function matsGrant(rid){return CL.sb.rpc("academia_grant",{p_student:rid}).then(function(r){if(r.error)return{data:null,error:r.error};var d=r.data||{};if(d.ok&&d.existing)d.password="(la que ya usás)";return{data:d,error:null}})}

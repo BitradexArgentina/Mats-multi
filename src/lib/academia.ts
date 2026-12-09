@@ -62,6 +62,7 @@ export function academiaHtml(biz: Business, items: Item[], origin: string) {
     addr: plain(ct.address ?? ""),
     pay: pay.transfer === false ? { mplink: pay.mp ? pay.mplink ?? "" : "" } : { alias: pay.alias ?? "", cbu: pay.cbu || pay.cvu || "", titular: pay.titular ?? "", banco: pay.banco ?? "", mplink: pay.mp ? pay.mplink ?? "" : "" },
     gift: hasFeature(biz, "giftcards"),
+    mpauto: hasFeature(biz, "mp_auto") && Boolean(pay.mpauto),
     allow,
     max: biz.max_courses ?? null,
     works: (br.works ?? []).slice(0, 12),
