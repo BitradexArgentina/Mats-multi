@@ -31,7 +31,7 @@ Deno.serve(async (req: Request) => {
   if (!key || !sender) return Response.json({ ok: true, skip: "sin_brevo" });
 
   const { data: st } = await sb.from("academia_students").select("id, business_id, name, email, course_id, status, user_id, data, created_at").eq("id", sid).maybeSingle();
-  if (!st?.email) return Response.json({ ok: true, skip: "sin_email" });
+  if (!st?.email || String(st.email).toLowerCase().endsWith("@alumnos.multimats.app")) return Response.json({ ok: true, skip: "sin_email" });
   const [{ data: biz }, { data: acfg }] = await Promise.all([
     sb.from("businesses").select("name, slug, brand, contact").eq("id", st.business_id).maybeSingle(),
     sb.from("academia_cfg").select("val").eq("business_id", st.business_id).eq("key", "state").maybeSingle(),

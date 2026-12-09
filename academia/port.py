@@ -78,6 +78,7 @@ rep('fld("pay","alias","Alias")+fld("pay","cbu","CBU / CVU")+fld("pay","titular"
     "matsPayNote()+'", 2)
 
 rep('function shrink(f,cb){', 'function shrink_o(f,cb){', 1)
+rep('function pAlumnos(){var all=D.students.filter(function(s){return s.st==="pagado"});', 'function pAlumnos_o(){var all=D.students.filter(function(s){return s.st==="pagado"});', 1)
 rep('nc.onclick=function(){var id="c"+Date.now();', 'nc.onclick=function(){if(!matsCanAdd())return;var id="c"+Date.now();', 2)
 rep('<input id="p0" type="email" autocomplete="email" placeholder="nombre@gmail.com">',
     '<input id="p0" type="email" autocomplete="email" placeholder="nombre@gmail.com" value="\'+esc(CL.ses&&CL.ses.user&&CL.ses.user.email||"")+\'">', 1)
