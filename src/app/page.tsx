@@ -273,6 +273,43 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ACADEMIA */}
+        <section className="relative overflow-hidden rounded-[28px] border border-[var(--gold-line)] bg-[linear-gradient(160deg,#16120c,#080706)] px-6 py-14 sm:px-12">
+          <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.18),transparent)]" />
+          <div className="relative grid items-center gap-10 lg:grid-cols-[.8fr_1.2fr]">
+            <Phone src="/landing/academia.jpg" alt="Academia online con campus propio" className="mx-auto w-[min(300px,80%)]" />
+            <div className="space-y-6">
+              <div className="space-y-4 text-center lg:text-left">
+                <p className="eyebrow">Academia online</p>
+                <h2 className="title-grad text-[34px] leading-[1.08] sm:text-[46px]">
+                  Vendé tus cursos con <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">tu propio campus</em>
+                </h2>
+                <p className="text-[16px] leading-relaxed text-[var(--soft)]">
+                  Sumá a tu tienda una academia con tu logo y tus colores. Tus clientas compran la formación y entran a un campus privado desde el celular, sin que tengas que hacer nada a mano.
+                </p>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {[
+                  ["Cobro flexible", "Seña, cuotas o pago total, con Mercado Pago o transferencia. Sin comisión."],
+                  ["Acceso al instante", "Al aprobarse el pago, la alumna recibe su usuario y clave por WhatsApp."],
+                  ["Campus completo", "Clases en video, avance, examen final y certificado verificable."],
+                  ["Todo bajo control", "Alumnas, pagos, cuotas y vencimientos en tu panel."],
+                ].map(([t, d]) => (
+                  <li key={t} className="card flex items-start gap-4 !rounded-2xl p-5">
+                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] text-[var(--pk)]">
+                      <IconCheck size={14} />
+                    </span>
+                    <span>
+                      <b className="block text-[16px]">{t}</b>
+                      <span className="mt-1 block text-[14px] leading-snug text-[var(--soft)]">{d}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         {/* CÓMO FUNCIONA */}
         <section className="space-y-10">
           <div className="space-y-4">
