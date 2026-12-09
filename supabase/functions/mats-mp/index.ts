@@ -3,6 +3,8 @@
 // 2) Aviso de Mercado Pago (?biz=…): consulta el pago REAL con la clave de la tienda y, si está aprobado, confirma el turno.
 // 3) POST {action:"abono", slug, back}: cobro del abono mensual con la cuenta de MP de Mats.
 //    Aviso (?abono=1): consulta el pago con la clave de Mats y suma los días a la tienda.
+// 4) POST {action:"gift", slug, code, back}: cobro de una gift card con la cuenta de MP de la tienda.
+//    El aviso llega por ?biz=… con referencia "gc:<id>" y la activa sola (gc_mp_paid).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const MP = "https://api.mercadopago.com";
@@ -61,6 +63,13 @@ Deno.serve(async (req: Request) => {
       if (!r.ok) return json({ ok: false, mp: r.status }, 502);
       const p = await r.json();
       const ref = String(p.external_reference ?? "");
+      if (p.status === "approved" && ref.startsWith("gc:") && UUID.test(ref.slice(3))) {
+        const { data: g } = await sb.from("giftcards").select("id, business_id").eq("id", ref.slice(3)).maybeSingle();
+        if (!g || g.business_id !== bizQ) return json({ ok: true, skip: "otro_negocio" });
+        const { data: res, error } = await sb.rpc("gc_mp_paid", { p_id: g.id, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
+        if (error) return json({ ok: false, error: error.message }, 500);
+        return json({ ok: true, result: res });
+      }
       if (p.status !== "approved" || !UUID.test(ref)) return json({ ok: true, status: p.status });
       const { data: o } = await sb.from("orders").select("id, business_id").eq("id", ref).maybeSingle();
       if (!o || o.business_id !== bizQ) return json({ ok: true, skip: "otro_negocio" });
@@ -101,6 +110,36 @@ Deno.serve(async (req: Request) => {
           external_reference: `abono:${biz.id}`,
           notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?abono=1`,
           statement_descriptor: "MULTI MATS",
+          ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.init_point) return json({ error: "MP_ERROR", detail: j?.message ?? r.status }, 502);
+      return json({ url: j.init_point });
+    }
+
+    // ---- Crear el cobro de una gift card ----
+    if (b?.action === "gift") {
+      if (typeof b.slug !== "string" || !/^[a-z0-9-]{2,40}$/.test(b.slug)) return json({ error: "TIENDA_INVALIDA" }, 400);
+      const code = String(b.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length < 6 || code.length > 20) return json({ error: "GIFT_INVALIDA" }, 400);
+      const { data: biz } = await sb.from("businesses").select("id, name, payments").eq("slug", b.slug).maybeSingle();
+      if (!biz) return json({ error: "TIENDA_INVALIDA" }, 404);
+      const { data: g } = await sb.from("giftcards").select("id, code, status, charge, initial, to_name").eq("business_id", biz.id).eq("code", code).maybeSingle();
+      if (!g) return json({ error: "GIFT_INVALIDA" }, 404);
+      if (g.status !== "pendiente") return json({ error: "YA_PAGADO" }, 409);
+      const tok = await keyOf(biz.id);
+      if (!tok || !biz.payments?.mpauto) return json({ error: "MP_NO_CONFIGURADO" }, 409);
+      const amount = Number(g.charge ?? g.initial);
+      const back = typeof b.back === "string" && /^https:\/\/[^\s]{4,300}$/.test(b.back) ? b.back : undefined;
+      const r = await fetch(`${MP}/checkout/preferences`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `gc-${g.id}-${amount}` },
+        body: JSON.stringify({
+          items: [{ id: g.id, title: `Gift card para ${g.to_name} · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: amount, currency_id: "ARS" }],
+          external_reference: `gc:${g.id}`,
+          notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?biz=${biz.id}`,
+          statement_descriptor: biz.name.slice(0, 22),
           ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
         }),
       });

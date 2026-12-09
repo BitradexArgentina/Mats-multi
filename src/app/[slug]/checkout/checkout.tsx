@@ -3,7 +3,7 @@
 import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart";
 import {
   IconArrow,
@@ -26,6 +26,28 @@ import { LineItem } from "@/components/line-item";
 import { formatPrice } from "@/lib/format";
 import { deposit } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/client";
+import { gcClean, gcFmt } from "@/lib/giftcard";
+
+type Code = { code: string; amount: number; label: string; kind: "cupon" | "giftcard"; balance?: number; svc?: string };
+const gcKey = (slug: string) => `mats-gc-${slug}`;
+
+/** Igual que Luciana: primero mira la gift card para dar el mensaje justo, después calcula cuánto cubre. */
+async function lookGift(slug: string, raw: string, total: number): Promise<Code | string> {
+  const c = gcClean(raw);
+  if (c.length < 6) return "Escribí el código completo.";
+  const sb = createClient();
+  const { data: v } = await sb.rpc("gc_view", { p_slug: slug, p_code: c });
+  const g = v as { status: string; balance: number; svc: string; kind: string } | null;
+  if (!g) return "Ese código no existe. Revisalo, por favor.";
+  if (g.status === "pendiente") return "Esa gift card todavía no está activa: falta que el local confirme el pago.";
+  if (g.status === "anulada") return "Esa gift card fue anulada.";
+  if (g.status === "vencida") return "Esa gift card está vencida.";
+  if (!(Number(g.balance) > 0) || g.status === "usada") return "Esa gift card ya no tiene saldo.";
+  const { data: r, error } = await sb.rpc("code_check", { p_slug: slug, p_code: c, p_total: total });
+  if (error || !r) return "Ese código no existe. Revisalo, por favor.";
+  const x = r as { code: string; amount: number; label: string; kind: "cupon" | "giftcard"; balance?: number };
+  return { ...x, amount: Number(x.amount), balance: Number(g.balance), svc: g.kind === "servicio" ? g.svc : undefined };
+}
 
 type Props = {
   slug: string;
@@ -38,7 +60,8 @@ type Props = {
   mp: boolean;
   policy: string;
   askBirthday?: boolean;
-  codes?: boolean;
+  gift?: boolean;
+  coupons?: boolean;
 };
 type Mode = "sena" | "total";
 type Pay = "transfer" | "mp";
@@ -67,8 +90,33 @@ export function Checkout(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [codeIn, setCodeIn] = useState("");
-  const [code, setCode] = useState<{ code: string; amount: number; label: string } | null>(null);
+  const [code, setCode] = useState<Code | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
+  const [gcIn, setGcIn] = useState("");
+  const [gcErr, setGcErr] = useState<string | null>(null);
+  const [gcOpen, setGcOpen] = useState(false);
+
+  // Gift card que viene del link «Reservar mi turno»: queda cargada sola.
+  useEffect(() => {
+    if (!ready || !props.gift) return;
+    let saved = "";
+    try {
+      saved = localStorage.getItem(gcKey(slug)) ?? "";
+    } catch {}
+    if (!saved) return;
+    const t = lines.reduce((a, l) => a + l.price * l.q, 0);
+    lookGift(slug, saved, t).then((r) => {
+      if (typeof r === "string") {
+        try {
+          localStorage.removeItem(gcKey(slug));
+        } catch {}
+        return;
+      }
+      setCode(r);
+      setGcOpen(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   if (!ready) return null;
 
@@ -81,6 +129,7 @@ export function Checkout(props: Props) {
   const effMode: Mode | null = canSena ? mode : "total";
   const credit = code ? Math.min(code.amount, total) : 0;
   const payNow = (m: Mode) => Math.max(0, due(m) - Math.min(credit, due(m)));
+  const free = credit > 0 && credit >= total;
 
   async function checkCode() {
     setCodeErr(null);
@@ -89,8 +138,22 @@ export function Checkout(props: Props) {
       setCode(null);
       return setCodeErr(e.message.includes("VENCIDO") ? "Ese código ya no está vigente." : "Código no válido.");
     }
-    const x = r as { code: string; amount: number; label: string };
-    setCode({ code: x.code, amount: Number(x.amount), label: x.label });
+    const x = r as Code;
+    setCode({ ...x, amount: Number(x.amount) });
+  }
+
+  async function applyGift() {
+    setGcErr(null);
+    const r = await lookGift(slug, gcIn, total);
+    if (typeof r === "string") return setGcErr(r);
+    setCode(r);
+  }
+
+  function quitCode() {
+    setCode(null);
+    try {
+      localStorage.removeItem(gcKey(slug));
+    } catch {}
   }
 
   function next1() {
@@ -103,13 +166,15 @@ export function Checkout(props: Props) {
   }
 
   async function place() {
-    if (!effMode || !pay) return;
+    const md: Mode | null = free ? "total" : effMode;
+    const py: Pay | null = free ? (transfer ? "transfer" : "mp") : pay;
+    if (!md || !py) return;
     setSending(true);
     setError(null);
     const { data: res, error: err } = await createClient().rpc("place_order", {
       p_slug: slug,
-      p_pay: pay,
-      p_mode: effMode,
+      p_pay: py,
+      p_mode: md,
       p_customer: { n: data.n.trim(), a: data.a.trim(), em: data.em.trim(), te: data.te.trim(), nota: data.nota.trim(), ...(data.bd && data.bm ? { cu: `${data.bm.padStart(2, "0")}-${data.bd.padStart(2, "0")}` } : {}) },
       p_items: lines.map((l) => (l.kind === "service" ? { id: l.id, s: l.s } : { id: l.id, q: l.q })),
     });
@@ -120,6 +185,9 @@ export function Checkout(props: Props) {
     }
     const token = (res as { token: string }).token;
     if (code) await createClient().rpc("order_apply_code", { p_token: token, p_code: code.code });
+    try {
+      localStorage.removeItem(gcKey(slug));
+    } catch {}
     clear();
     router.push(`/pedido/${token}`);
   }
@@ -183,7 +251,7 @@ export function Checkout(props: Props) {
       {credit > 0 && (
         <div className="flex items-center justify-between text-sm text-emerald-300">
           <span>
-            🎟️ {code?.label} ({code?.code})
+            {code?.kind === "giftcard" ? `🎁 Gift card (${gcFmt(code.code)})` : `🎟️ ${code?.label} (${code?.code})`}
           </span>
           <b>-{$(credit)}</b>
         </div>
@@ -282,15 +350,63 @@ export function Checkout(props: Props) {
 
       {step === 2 && (
         <>
-          {props.codes && (
+          {props.gift && (!code || code.kind === "giftcard") && (
+            <details className="card !rounded-xl px-3 py-2.5" open={gcOpen || Boolean(code)} onToggle={(e) => setGcOpen((e.target as HTMLDetailsElement).open)}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                <span className="font-head text-[15px] font-semibold">🎁 ¿Tenés una gift card?</span>
+                <span className="muted text-[13px]">{code ? "✓ Aplicada" : "Usar código"}</span>
+              </summary>
+              <div className="mt-2 space-y-2">
+                {code ? (
+                  <div className="flex items-center gap-3 rounded-xl border border-[var(--gold-line)] bg-[var(--s1)] px-3 py-2.5">
+                    <span className="text-xl">🎁</span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block font-mono tracking-wider text-[var(--pk)]">{gcFmt(code.code)}</b>
+                      <small className="muted block text-[12.5px]">
+                        {code.svc
+                          ? `Regalo: ${code.svc}`
+                          : `Saldo ${$(code.balance ?? credit)} · se usan ${$(credit)}${(code.balance ?? 0) - credit > 0 ? ` · te quedan ${$((code.balance ?? 0) - credit)}` : ""}`}
+                      </small>
+                    </span>
+                    <button type="button" className="btn btn-outline !min-h-9 !w-auto !px-3 text-[13px]" onClick={quitCode}>
+                      Quitar
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="muted text-[13px]">Escribí el código que figura en tu gift card y se descuenta del pago.</p>
+                    <div className="flex gap-2">
+                      <label className="field flex-1">
+                        <IconTag size={20} className="muted" />
+                        <input
+                          placeholder="Ej: LM-7K2P-Q9XD"
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          value={gcIn}
+                          maxLength={16}
+                          onChange={(e) => setGcIn(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => e.key === "Enter" && applyGift()}
+                        />
+                      </label>
+                      <button type="button" onClick={applyGift} className="btn btn-primary !w-auto px-4">
+                        Aplicar
+                      </button>
+                    </div>
+                    {gcErr && <p className="text-sm text-red-400">{gcErr}</p>}
+                  </>
+                )}
+              </div>
+            </details>
+          )}
+          {props.coupons && (!code || code.kind === "cupon") && (
             <section className="card space-y-2 !rounded-xl px-3 py-2.5">
-              <h3 className="font-head text-[15px] font-semibold">🎟️ ¿Tenés un cupón o gift card?</h3>
+              <h3 className="font-head text-[15px] font-semibold">🏷️ ¿Tenés un cupón?</h3>
               {code ? (
                 <p className="flex items-center justify-between gap-2 text-sm">
                   <span className="text-emerald-300">
                     ✓ {code.code} aplicado: -{$(credit)}
                   </span>
-                  <button type="button" className="muted text-xs underline" onClick={() => setCode(null)}>
+                  <button type="button" className="muted text-xs underline" onClick={quitCode}>
                     Quitar
                   </button>
                 </p>
@@ -307,7 +423,16 @@ export function Checkout(props: Props) {
               {codeErr && <p className="text-sm text-red-400">{codeErr}</p>}
             </section>
           )}
-          {canSena && (
+          {free && (
+            <div className="card flex items-center gap-3 !rounded-xl border-emerald-400/40 px-3.5 py-3">
+              <span className="text-2xl">🎉</span>
+              <span>
+                <b className="block">¡Tu gift card cubre todo!</b>
+                <small className="muted text-[13px]">No tenés que pagar nada. Confirmá y tu turno queda reservado.</small>
+              </span>
+            </div>
+          )}
+          {!free && canSena && (
             <>
               <div>
                 <h1 className="title-grad text-[30px] leading-tight">¿Cuánto querés pagar ahora?</h1>
@@ -340,7 +465,7 @@ export function Checkout(props: Props) {
             </>
           )}
 
-          {effMode && (
+          {!free && effMode && (
             <>
               <div>
                 <h2 className="title-grad text-[30px] leading-tight">Elegí tu medio de pago</h2>
@@ -401,8 +526,8 @@ export function Checkout(props: Props) {
           </section>
 
           {error && <p className="text-sm text-red-400">{error}</p>}
-          <button className="btn btn-primary" disabled={!effMode || !pay || sending} onClick={place}>
-            {!effMode ? "Elegí cómo querés pagar" : !pay ? "Elegí el medio de pago" : sending ? "Confirmando…" : `Confirmar reserva · ${$(payNow(effMode))}`}
+          <button className="btn btn-primary" disabled={(!free && (!effMode || !pay)) || sending} onClick={place}>
+            {free ? (sending ? "Confirmando…" : "Confirmar reserva") : !effMode ? "Elegí cómo querés pagar" : !pay ? "Elegí el medio de pago" : sending ? "Confirmando…" : `Confirmar reserva · ${$(payNow(effMode))}`}
             <IconArrow />
           </button>
         </>

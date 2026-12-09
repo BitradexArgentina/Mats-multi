@@ -1,3 +1,5 @@
+import { MusicEditor } from "../music-player";
+import { musicList } from "@/lib/music";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { AbonoPay } from "@/components/abono-pay";
@@ -94,8 +96,8 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
       {hasFeature(biz, "musica") && (
         <form action={saveMusic.bind(null, slug)} className="space-y-2">
           <h2 className="eyebrow">🎵 Música del local</h2>
-          <p className="muted text-[13px]">Pegá el link de una playlist de Spotify o YouTube y se reproduce desde el inicio del panel.</p>
-          <input name="music" defaultValue={biz.panel?.music ?? ""} placeholder="https://open.spotify.com/playlist/…" className={f} />
+          <p className="muted text-[13px]">Guardá tus playlists o links de YouTube y Spotify (hasta 12). En el inicio del panel elegís cuál escuchar.</p>
+          <MusicEditor initial={musicList(biz.panel)} />
           <Save>Guardar música</Save>
         </form>
       )}

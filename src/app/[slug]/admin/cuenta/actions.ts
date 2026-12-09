@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { PERMS, requireMember, txt } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
 import { refreshStore } from "@/lib/business";
+import { MUSIC_MAX, isMusicUrl } from "@/lib/music";
 
 const permsOf = (form: FormData) => Object.fromEntries(PERMS.map((p) => [p.key, form.get(`p_${p.key}`) === "on"]));
 
@@ -51,9 +52,16 @@ export async function removeMember(slug: string, userId: string) {
 export async function saveMusic(slug: string, form: FormData) {
   const { biz, supabase, owner } = await requireMember(slug);
   if (!owner || !hasFeature(biz, "musica")) throw new Error("NO_AUTORIZADO");
-  const raw = txt(form, "music", 300);
-  const music = /^https:\/\/(open\.spotify\.com|www\.youtube\.com|youtube\.com|youtu\.be|music\.youtube\.com)\//.test(raw) ? raw : "";
-  await supabase.from("businesses").update({ panel: { ...(biz.panel ?? {}), music } }).eq("id", biz.id);
+  let rows: { n?: unknown; u?: unknown }[] = [];
+  try {
+    rows = JSON.parse(txt(form, "musics", 8000));
+  } catch {}
+  const musics = (Array.isArray(rows) ? rows : [])
+    .map((r) => ({ n: String(r?.n ?? "").trim().slice(0, 40), u: String(r?.u ?? "").trim().slice(0, 300) }))
+    .filter((r) => isMusicUrl(r.u))
+    .map((r, i) => ({ n: r.n || `Playlist ${i + 1}`, u: r.u }))
+    .slice(0, MUSIC_MAX);
+  await supabase.from("businesses").update({ panel: { ...(biz.panel ?? {}), music: musics[0]?.u ?? "", musics } }).eq("id", biz.id);
   refreshStore(slug);
   revalidatePath(`/${slug}/admin`, "layout");
 }

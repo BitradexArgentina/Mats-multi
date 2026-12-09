@@ -15,7 +15,9 @@ import { dayKey, nowMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { Booking, Order } from "@/types/db";
 import { markSeen } from "./actions";
-import { FraseDelDia, Musica, Soporte } from "./panel-extras";
+import { FraseDelDia, Soporte } from "./panel-extras";
+import { Musica } from "./music-player";
+import { musicList } from "@/lib/music";
 
 export const metadata = { title: "Panel" };
 
@@ -171,7 +173,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       <SetupProgress slug={slug} steps={setup} />
 
       {hasFeature(biz, "frases") && <FraseDelDia dayKey={today} />}
-      {hasFeature(biz, "musica") && <Musica url={biz.panel?.music} slug={slug} />}
+      {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}
       {hasFeature(biz, "soporte") && <Soporte phone={cfg?.support_wa ?? ""} biz={biz.name} />}
 
       <div className="grid grid-cols-3 gap-2">

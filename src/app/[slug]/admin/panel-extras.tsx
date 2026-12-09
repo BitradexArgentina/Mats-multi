@@ -48,34 +48,6 @@ export function FraseDelDia({ dayKey }: { dayKey: string }) {
   );
 }
 
-function embedUrl(u: string) {
-  try {
-    const x = new URL(u);
-    if (x.hostname === "open.spotify.com") return `https://open.spotify.com/embed${x.pathname.replace(/^\/intl-[a-z]+/, "")}`;
-    const list = x.searchParams.get("list");
-    if (list) return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}`;
-    const v = x.hostname === "youtu.be" ? x.pathname.slice(1) : x.searchParams.get("v");
-    if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}`;
-  } catch {}
-  return null;
-}
-
-export function Musica({ url, slug }: { url?: string; slug: string }) {
-  const src = url ? embedUrl(url) : null;
-  if (!src)
-    return (
-      <a href={`/${slug}/admin/cuenta`} className="card flex items-center gap-3 px-4 py-3 text-sm">
-        <span className="text-2xl">🎵</span>
-        <span className="muted">Poné música en tu local: pegá tu playlist de Spotify o YouTube en Mi cuenta →</span>
-      </a>
-    );
-  return (
-    <div className="card overflow-hidden !rounded-2xl">
-      <iframe src={src} title="Música" className="h-[152px] w-full border-0" allow="autoplay; encrypted-media; clipboard-write" loading="lazy" />
-    </div>
-  );
-}
-
 export function Soporte({ phone, biz }: { phone: string; biz: string }) {
   if (!phone) return null;
   return (

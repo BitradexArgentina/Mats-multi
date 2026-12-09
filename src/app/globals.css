@@ -196,3 +196,32 @@ select option { background: var(--s1); color: var(--ink); }
   body:has(#qr-print) #qr-print { position: fixed; inset: 0; margin: auto; height: fit-content; background: #fff !important; border: 0 !important; box-shadow: none !important; }
   body:has(#qr-print) nav { display: none !important; }
 }
+
+/* ===== Gift card (diseño de Luciana en negro y oro) ===== */
+.gcv { container-type: inline-size; width: 100%; aspect-ratio: 1550 / 1014; border-radius: 4.2cqw; position: relative; overflow: hidden;
+  background: radial-gradient(120% 80% at 85% 0%, color-mix(in srgb, var(--pk) 22%, transparent), transparent 60%), radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--pk) 14%, transparent), transparent 60%), linear-gradient(160deg, #1b1915, #0b0a09 70%);
+  border: 1px solid var(--gold-line); box-shadow: inset 0 1px 0 rgba(255,240,200,.12), 0 18px 40px -22px rgba(0,0,0,.95); color: #f4ead2; }
+.gcv::before { content: ""; position: absolute; inset: 2.2cqw; border: 1px solid color-mix(in srgb, var(--pk) 30%, transparent); border-radius: 2.6cqw; pointer-events: none; }
+.gcv-in { position: absolute; inset: 0; padding: 5cqw 6cqw; }
+.gcv-top { display: flex; flex-direction: column; align-items: center; gap: 1.2cqw; }
+.gcv-logo { height: 10cqw; max-width: 40cqw; object-fit: contain; }
+.gcv-name { font-family: var(--font-display), serif; font-size: 5cqw; background: var(--metal-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gcv-pill { font-size: 2.1cqw; letter-spacing: .42em; padding: .7cqw 2.4cqw .7cqw 2.8cqw; border-radius: 99cqw; background: var(--metal); color: #17130b; font-weight: 700; }
+.gcv-para { position: absolute; left: 6cqw; top: 33cqw; width: 46cqw; min-height: 15cqw; border: 1px solid var(--gold-line); border-radius: 2cqw; padding: 1.6cqw 3cqw; background: rgba(0,0,0,.35); display: flex; flex-direction: column; justify-content: center; }
+.gcv-para small { font-size: 1.9cqw; letter-spacing: .3em; color: var(--pk); }
+.gcv-para span { font-family: var(--font-display), serif; font-style: italic; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcv-para i { position: absolute; right: 2.4cqw; bottom: 1.6cqw; font-style: normal; color: var(--pk); font-size: 3cqw; }
+.gcv-msg { position: absolute; right: 6cqw; top: 33cqw; width: 34cqw; text-align: right; }
+.gcv-msg p { font-family: var(--font-display), serif; font-style: italic; font-size: 3.1cqw; line-height: 1.25; color: #efe3c4; overflow-wrap: anywhere; }
+.gcv-msg b { display: block; margin-top: 1cqw; font-size: 2.5cqw; font-weight: 600; color: var(--pk); }
+.gcv-val { position: absolute; left: 6cqw; bottom: 5.5cqw; max-width: 56cqw; border-top: 1px solid var(--gold-line); padding-top: 1.4cqw; }
+.gcv-val small { display: block; font-size: 1.9cqw; letter-spacing: .3em; color: var(--pk); }
+.gcv-val b { display: block; font-family: var(--font-head), sans-serif; font-weight: 600; line-height: 1.1; background: var(--metal-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gcv-code { position: absolute; right: 6cqw; bottom: 5.5cqw; text-align: right; }
+.gcv-code b { display: block; font-family: ui-monospace, monospace; font-size: 3cqw; letter-spacing: .12em; color: #f4ead2; }
+.gcv-code small { display: block; font-size: 1.9cqw; color: var(--soft); margin-top: .5cqw; }
+.gc-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: var(--s1); }
+.gc-opt.on { border-color: var(--pk); background: color-mix(in srgb, var(--pk) 8%, var(--s1)); }
+.gc-opt .rd { width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--line); flex-shrink: 0; }
+.gc-opt.on .rd { border-color: var(--pk); background: radial-gradient(circle, var(--pk) 45%, transparent 50%); }
+@media print { body.gc-printing * { visibility: hidden; } body.gc-printing .gc-print, body.gc-printing .gc-print * { visibility: visible; } body.gc-printing .gc-print { position: fixed; left: 0; top: 0; width: 15.5cm; } }

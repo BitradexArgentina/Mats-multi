@@ -70,6 +70,7 @@ export type BookingConfig = {
   change_hours?: number; // hasta cuántas horas antes la clienta reagenda/cancela sola
   self?: { on?: boolean; h?: number; mv?: boolean; cx?: boolean; mx?: number; txt?: string };
   loyalty?: { every?: number; reward?: string }; // tarjeta de fidelidad
+  gc?: Partial<GiftCfg>; // gift cards (como Luciana)
 };
 
 export type Business = {
@@ -93,7 +94,7 @@ export type Business = {
   /** Máximo de profesionales activos en el turnero. */
   max_staff?: number;
   /** Extras del panel del dueño (música, etc.). */
-  panel?: { music?: string };
+  panel?: { music?: string; musics?: { n: string; u: string }[] };
   order_seq: number;
   created_at: string;
 };
@@ -220,6 +221,8 @@ export type Coupon = {
   created_at: string;
 };
 
+export type GiftCfg = { montos: number[]; svc: boolean; libre: boolean; min: number; dias: number; fis: boolean; fisCost: number; fistxt: string };
+
 export type GiftCard = {
   id: string;
   business_id: string;
@@ -231,7 +234,22 @@ export type GiftCard = {
   until: string | null;
   active: boolean;
   created_at: string;
+  kind: "monto" | "servicio";
+  item_id: string | null;
+  svc: string;
+  msg: string;
+  tel: string;
+  fmt: "digital" | "fisica";
+  pay: "studio" | "transfer" | "mp";
+  status: "pendiente" | "activa" | "anulada";
+  charge: number | null;
+  uses: GiftUse[];
+  active_at: string | null;
+  expires_at: string | null;
+  wa_at: string | null;
 };
+
+export type GiftUse = { a: number; at?: string; note?: string; no?: number; who?: string };
 
 export type Client = {
   business_id: string;
@@ -332,6 +350,19 @@ export type Database = {
       };
       code_check: { Args: { p_slug: string; p_code: string; p_total: number }; Returns: Json };
       order_apply_code: { Args: { p_token: string; p_code: string }; Returns: Json };
+      gc_buy: {
+        Args: { p_slug: string; p_kind: string; p_item: string | null; p_amount: number; p_de: string; p_para: string; p_msg: string; p_tel: string; p_fmt: string; p_pay: string };
+        Returns: Json;
+      };
+      gc_view: { Args: { p_slug: string; p_code: string }; Returns: Json };
+      gc_wa: { Args: { p_slug: string; p_code: string }; Returns: boolean };
+      gc_admin_new: {
+        Args: { p_business: string; p_kind: string; p_item: string | null; p_amount: number; p_de: string; p_para: string; p_msg: string; p_tel: string; p_fmt: string; p_days: number };
+        Returns: Json;
+      };
+      gc_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
+      gc_use: { Args: { p_business: string; p_code: string; p_amount: number; p_note?: string }; Returns: Json };
+      gc_expiry: { Args: { p_id: string; p_until: string | null }; Returns: boolean };
       loyalty_view: { Args: { p_token: string }; Returns: Json };
       loyalty_redeem: { Args: { p_business: string; p_phone: string }; Returns: boolean };
       team_invite: { Args: { p_business: string; p_email: string; p_password: string; p_name: string; p_perms: Json }; Returns: string };

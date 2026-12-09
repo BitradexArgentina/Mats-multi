@@ -9,6 +9,8 @@ import { getBusiness, listItems } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
 import { dayKey, nowMs } from "@/lib/slots";
 import Link from "next/link";
+import { GiftCardView } from "@/components/gift-card";
+import { gcCfg, gcPayOk } from "@/lib/giftcard";
 import { HEADLINE_MAX, WELCOME_MAX, storeText } from "@/lib/texts";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -40,6 +42,11 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
     { i: <IconAward size={20} />, t: t("perk3_t"), s: t("perk3_s") },
     { i: c.whatsapp ? <IconWhatsApp size={20} /> : <IconLock size={20} />, t: t("perk4_t"), s: t("perk4_s") },
   ];
+
+  const gc = gcCfg(biz);
+  const gcOn =
+    hasFeature(biz, "giftcards") && gcPayOk(biz) && (gc.montos.length > 0 || gc.libre || (gc.svc && items.some((i) => i.kind === "service" && Number(i.price) > 0)));
+  const gcEx = gc.montos.filter((x) => x > 0)[Math.min(1, gc.montos.length - 1)] ?? 0;
 
   return (
     <div className="space-y-6 pb-6">
@@ -117,6 +124,27 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
               </figure>
             ))}
           </div>
+        </section>
+      )}
+
+      {gcOn && (
+        <section id="giftcards" className="card relative space-y-3 overflow-hidden px-4 pb-4 pt-5">
+          <div className="space-y-1.5">
+            <small className="eyebrow block">🎁 GIFT CARDS</small>
+            <b className="font-display block text-[26px] leading-tight">Regalá una experiencia</b>
+            <p className="text-[14px] text-[var(--soft)]">
+              Elegí un servicio o un monto. {gc.fis ? "Digital para mandar por WhatsApp o impresa para entregar en mano." : "Llega digital, lista para mandar por WhatsApp."}
+            </p>
+          </div>
+          <Link href={`/${biz.slug}/regalo`} className="block">
+            <GiftCardView g={{ para: "Alguien especial", amount: gcEx }} logo={biz.brand.logo} name={biz.name} currency={biz.currency} />
+          </Link>
+          <Link href={`/${biz.slug}/regalo/saldo`} className="btn btn-outline !min-h-11 text-[13.5px]">
+            🔎 Consultar saldo de mi gift card
+          </Link>
+          <Link href={`/${biz.slug}/regalo`} className="btn btn-primary">
+            Regalar una gift card <IconArrow size={20} />
+          </Link>
         </section>
       )}
 

@@ -29,6 +29,7 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
       text: "Fidelidad, cupones y gift cards",
       show: can("promos") && ["fidelidad", "cupones", "giftcards"].some((k) => hasFeature(biz, k as "cupones")),
     },
+    { href: `${base}/giftcards`, icon: "🎀", title: "Gift cards", text: "Confirmar pagos, enviar, imprimir y descontar", show: can("promos") && hasFeature(biz, "giftcards") },
     { href: `${base}/cobros`, icon: "💳", title: "Cobros", text: "Alias, CBU y Mercado Pago", show: owner },
     { href: `${base}/marca`, icon: "🎨", title: "Marca y diseño", text: "Logo, banner, colores, letras y textos", show: owner },
     {
