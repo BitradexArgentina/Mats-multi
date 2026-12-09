@@ -1244,5 +1244,145 @@ async function matsSelf(e){var u=CL.ses&&CL.ses.user;if(u&&String(u.email||"").t
 function shrink(f,cb){shrink_o(f,function(d){if(!(CL&&CL.sb&&CL.owner&&/^data:image/.test(d))){cb(d);return}
  fetch(d).then(function(r){return r.blob()}).then(function(bl){var path=BIZ+"/academia/"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
   return CL.sb.storage.from("media").upload(path,bl,{contentType:"image/jpeg",cacheControl:"31536000"}).then(function(up){cb(up.error?d:CL.sb.storage.from("media").getPublicUrl(path).data.publicUrl)})}).catch(function(){cb(d)})})}
+/* ===== Campus ordenado tipo plataforma (pedido de Maty) ===== */
+(function(){var st=document.createElement("style");st.textContent=
+".cx .cxh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 16px}.cx .cxh h2{margin:2px 0 0}.cxb{display:flex;gap:8px;flex-wrap:wrap}"+
+".cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.cxc{border:1px solid var(--l);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.03);display:flex;flex-direction:column}"+
+".cxc img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.cxc .in{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}.cxc h3{margin:0;font-size:17px;line-height:1.3}"+
+".cxp{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.cxp i{display:block;height:100%;background:linear-gradient(90deg,var(--b),var(--g));border-radius:9px}"+
+".cxm{font-size:13px;opacity:.75}.cxs{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--g);font-weight:600;margin:22px 0 10px}"+
+".cxbk{background:none;border:0;color:var(--g);font:inherit;font-size:14px;cursor:pointer;padding:0;margin:0 0 10px}"+
+".cxhero{border:1px solid var(--l);border-radius:18px;padding:16px;margin-bottom:12px;background:linear-gradient(135deg,rgba(var(--mbr),.14),rgba(var(--mbr),.02))}.cxhero h2{margin:4px 0 10px;font-size:22px}"+
+".cxt{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}.cxt button{flex:none;border:1px solid var(--l);background:none;color:inherit;border-radius:99px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}.cxt button.on{background:var(--b);border-color:var(--b);color:#fff;font-weight:600}"+
+".cxl{display:grid;gap:12px}@media(min-width:900px){.cxl{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}.cxl .cxside{position:sticky;top:12px;max-height:80vh;overflow:auto}}"+
+".cxk{font-size:12px;opacity:.7;margin-bottom:4px}.cxnav{display:flex;gap:8px;margin-top:12px}.cxnav .btn{flex:1}"+
+".cxmod{border-bottom:1px solid var(--l)}.cxmod:last-child{border-bottom:0}.cxmod summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:12px 4px;font-weight:600}.cxmod summary::-webkit-details-marker{display:none}.cxmod summary small{opacity:.65;font-weight:400}"+
+".cxli{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:12px;cursor:pointer;font-size:14px}.cxli:hover{background:rgba(255,255,255,.04)}.cxli.on{background:rgba(var(--mbr),.16)}"+
+".cxn{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--l);display:flex;align-items:center;justify-content:center;font-size:12px}.cxli.ok .cxn{background:#10b981;border-color:#10b981;color:#fff}"+
+".cxst{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--l)}.cxst:last-child{border-bottom:0}.cxst .cxn{width:30px;height:30px}.cxst.ok .cxn{background:#10b981;border-color:#10b981;color:#fff}"+
+".cxrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--l);font-size:14px}.cxrow:last-child{border-bottom:0}"+
+".wz .wzs{display:flex;gap:6px;margin:4px 0 14px}.wz .wzs i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.12)}.wz .wzs i.on{background:var(--g)}.wz .l{margin-top:10px}.wz .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}"+
+".ov{z-index:80}.wzimg{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;border:1px solid var(--l);margin:8px 0}.wzl{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--l);font-size:14px}.wzl>span{flex:1;min-width:0}.wzl>span.cxn{flex:none;width:26px}";
+document.head.appendChild(st)})();
+var cxCur="",cxTab="clases";
+function cxOk(s,c){return s.st==="pagado"||(s.st==="senia"&&!!(c&&c.accs))}
+function cxLeft(s){return s.exp?Math.ceil((s.exp-Date.now())/DAY):9999}
+function cxLs(c){return D.lessons.filter(function(l){return l.cid===c.id})}
+function cxDone(s,l){return!!D.done[s.email+l.id]}
+function cxNext(s,ls){return ls.filter(function(l){return!cxDone(s,l)})[0]||ls[ls.length-1]}
+function player(l){if(!l)return"";var pre='<div class="cxk">'+esc(l.mod||"")+'</div><h3 style="margin:0 0 10px">'+esc(l.t)+'</h3>';
+ if(l.type==="yt")return pre+'<div class="vid" id="lv" data-v="'+esc(l.v)+'"><img src="https://i.ytimg.com/vi/'+esc(l.v)+'/hqdefault.jpg" alt=""><div class="pp">▶</div></div>'+(l.d?'<p class="m" style="margin:12px 0 0;font-size:14px;line-height:1.55">'+esc(l.d)+'</p>':"");
+ if(l.type==="pdf"){var u=/^https?:\/\//.test(l.v)?l.v:"";return pre+'<div class="c" style="padding:22px;border:1px dashed var(--l);border-radius:16px;text-align:center"><b>Material de la clase</b><p class="m" style="font-size:13px">'+esc(l.d||"Descargalo y guardalo para repasar cuando quieras.")+'</p>'+(u?'<a class="btn g" target="_blank" rel="noopener" href="'+esc(u)+'">Abrir material</a>':'<span class="m">Pronto disponible</span>')+'</div>'}
+ return pre+'<img src="'+esc(im(l.v))+'" alt="" style="width:100%;border-radius:14px">'+(l.d?'<p class="m" style="margin:12px 0 0;font-size:14px">'+esc(l.d)+'</p>':"")}
+function cxCard(s){var c=course(s.cid);if(!c)return"";
+ if(!cxOk(s,c))return'<div>'+statusHtml(s,c)+'</div>';
+ if(c.tipo!=="online")return'<div class="card"><span class="tag ok">✓ '+(c.tipo==="mentoria"?"Mentoría confirmada":"Lugar confirmado")+'</span><h3>'+esc(c.t)+'</h3>'+lines(c.dates).map(function(x){return'<div class="m" style="font-size:13px">• '+esc(x)+'</div>'}).join("")+'</div>';
+ if(s.paused)return'<div class="card"><span class="tag w">Acceso en pausa</span><h3>'+esc(c.t)+'</h3><p class="m">Tu cuota está vencida. Pagala y se reactiva al instante.</p><button class="btn s g" onclick="nav(\'#/saldo/'+s.id+'\')">Pagar cuota</button></div>';
+ if(cxLeft(s)<=0)return'<div class="card"><span class="tag w">Acceso vencido</span><h3>'+esc(c.t)+'</h3><p class="m">Tu acceso venció el '+fdate(s.exp)+'.</p><button class="btn s g" onclick="nav(\'#/pago/'+c.id+'\')">Renovar acceso</button></div>';
+ var ls=cxLs(c),dn=ls.filter(function(l){return cxDone(s,l)}).length,pc=ls.length?Math.round(dn*100/ls.length):0,nx=ls.length?cxNext(s,ls):null;
+ return'<div class="cxc"><img src="'+esc(im(c.img))+'" alt=""><div class="in"><h3>'+esc(c.t)+'</h3><div class="cxp"><i style="width:'+pc+'%"></i></div><div class="cxm">'+dn+' de '+ls.length+' clases · '+pc+'%</div>'+
+  (nx&&dn>0&&dn<ls.length?'<div class="cxm">Seguís en: <b>'+esc(nx.t)+'</b></div>':"")+
+  '<button class="btn w g" style="margin-top:auto" data-cx="'+s.id+'">'+(!ls.length?"Ver curso":dn===0?"Empezar el curso":dn===ls.length?"Repasar el curso":"Seguir donde dejé")+'</button></div></div>'}
+function cxCourse(s){var c=course(s.cid),ls=cxLs(c),dn=ls.filter(function(l){return cxDone(s,l)}).length,pc=ls.length?Math.round(dn*100/ls.length):0,left=cxLeft(s),cu=s.cuotas>1&&s.paidN<s.cuotas,owe=Math.max((s.total||0)-(s.paid||0),0);
+ var hasEx=P("examen")&&lines(c.exam).length>0,passed=s.exam&&s.exam.score>=D.pay.passPct,sel=ls.filter(function(l){return l.id===D.sel})[0]||(ls.length?cxNext(s,ls):null),ix=sel?ls.indexOf(sel):-1;
+ var h='<button class="cxbk" id="cxback">← Mis cursos</button><div class="cxhero"><div class="kick">Curso</div><h2>'+esc(c.t)+'</h2><div class="cxp"><i style="width:'+pc+'%"></i></div><div class="cxm" style="margin-top:6px">'+dn+' de '+ls.length+' clases completas · '+pc+'%'+(s.exp&&left<9999?' · Acceso hasta el '+fdate(s.exp):"")+'</div>'+
+  (s.st==="senia"?'<div class="ban" style="margin-top:10px">Tenés el saldo pendiente: '+money(owe)+' · <a href="#/saldo/'+s.id+'" style="text-decoration:underline">Pagar saldo</a></div>':cu?'<div class="ban" style="margin-top:10px">Cuota '+(s.paidN+1)+' de '+s.cuotas+' vence el '+fdate(s.due)+' · <a href="#/saldo/'+s.id+'" style="text-decoration:underline">Pagar cuota</a></div>':"")+'</div>';
+ var T=[["clases","Clases"],["materiales","Materiales"],["certificado","Certificado"],["pagos","Pagos"]];if(!P("examen")&&!ls.length)T.splice(2,1);
+ h+='<div class="cxt">'+T.map(function(t){return'<button data-tab="'+t[0]+'" class="'+(cxTab===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("")+'</div>';
+ if(cxTab==="clases"){if(!ls.length)return h+'<div class="card m">Todavía no hay clases cargadas. Te avisamos cuando estén.</div>';
+  var mods=modsOf(c.id);
+  h+='<div class="cxl"><div class="card"><div class="cxk">Clase '+(ix+1)+' de '+ls.length+'</div>'+player(sel)+'<div class="cxnav">'+(ix>0?'<button class="btn o" id="cxprev">← Anterior</button>':"")+
+   (cxDone(s,sel)?(ix<ls.length-1?'<button class="btn g" id="cxgo">Siguiente clase →</button>':'<button class="btn o" data-dn="'+esc(s.email+sel.id)+'">✓ Vista · desmarcar</button>'):'<button class="btn g" id="cxok">'+(ix<ls.length-1?"Vista, siguiente →":"Marcar como vista")+'</button>')+'</div>'+
+   (pc===100?'<div class="ban" style="margin-top:12px">¡Terminaste todas las clases! '+(hasEx&&!passed?'Ya podés rendir el examen final en la pestaña Certificado.':'Descargá tu certificado en la pestaña Certificado.')+'</div>':"")+'</div>'+
+   '<div class="card cxside"><b style="display:block;margin-bottom:4px">Contenido del curso</b>'+mods.map(function(m,mi){var ml=ls.filter(function(l){return l.mod===m}),md=ml.filter(function(l){return cxDone(s,l)}).length;
+    return'<details class="cxmod"'+((sel&&sel.mod===m)||mods.length<3?" open":"")+'><summary><span>'+esc(m||"Clases")+'</span><small>'+md+'/'+ml.length+'</small></summary>'+ml.map(function(l){var n=ls.indexOf(l)+1;return'<div class="cxli'+(sel&&sel.id===l.id?" on":"")+(cxDone(s,l)?" ok":"")+'" data-l="'+l.id+'"><span class="cxn">'+(cxDone(s,l)?"✓":n)+'</span><span style="flex:1">'+esc(l.t)+'</span><small class="cxm">'+(l.type==="yt"?"Video":l.type==="pdf"?"Material":"Imagen")+'</small></div>'}).join("")+'</details>'}).join("")+'</div></div>'}
+ if(cxTab==="materiales"){var mt=ls.filter(function(l){return l.type!=="yt"});
+  h+='<div class="card">'+(mt.length?mt.map(function(l){var u=l.type==="pdf"&&/^https?:\/\//.test(l.v)?l.v:"";return'<div class="cxrow"><span><b>'+esc(l.t)+'</b><br><small class="cxm">'+esc(l.mod||"")+'</small></span>'+(u?'<a class="btn s g" target="_blank" rel="noopener" href="'+esc(u)+'">Abrir</a>':'<button class="btn s o" data-l="'+l.id+'" data-go="1">Ver</button>')+'</div>'}).join(""):'<p class="m" style="margin:0">Este curso no tiene materiales para descargar. Todo está en las clases.</p>')+'</div>'}
+ if(cxTab==="certificado"){var st1=pc===100,st2=!hasEx||passed;
+  h+='<div class="card"><div class="cxst'+(st1?" ok":"")+'"><span class="cxn">'+(st1?"✓":"1")+'</span><div><b>Completá todas las clases</b><div class="cxm">'+dn+' de '+ls.length+' vistas</div></div></div>'+
+   (hasEx?'<div class="cxst'+(passed?" ok":"")+'"><span class="cxn">'+(passed?"✓":"2")+'</span><div style="flex:1"><b>Aprobá el examen final</b><div class="cxm">Nota mínima: '+D.pay.passPct+'%'+(s.exam?' · Tu nota: '+s.exam.score+'%':"")+'</div>'+(st1&&!passed?'<button class="btn s g" style="margin-top:8px" data-ex="'+s.id+'">Rendir examen</button>':"")+'</div></div>':"")+
+   '<div class="cxst'+(st1&&st2?" ok":"")+'"><span class="cxn">'+(hasEx?"3":"2")+'</span><div style="flex:1"><b>Descargá tu certificado</b><div class="cxm">Con código para verificarlo online.</div>'+(st1&&st2?'<button class="btn s g" style="margin-top:8px" data-cert="'+s.id+'">Descargar certificado</button>':"")+'</div></div></div>'}
+ if(cxTab==="pagos"){var R=function(k,v){return'<div class="cxrow"><span class="cxm">'+k+'</span><b>'+v+'</b></div>'};
+  h+='<div class="card">'+R("Pedido",esc(s.ord||"-"))+R("Total del curso",money(s.total||0))+R("Pagado",money(Math.min(s.paid||0,s.total||0)))+(s.cuotas>1?R("Cuotas",(s.paidN||0)+" de "+s.cuotas+" pagas"):"")+(owe>0?R(s.st==="senia"?"Saldo pendiente":"Te falta pagar",money(owe)):"")+(s.exp&&left<9999?R("Acceso hasta",fdate(s.exp)):"")+
+   (owe>0?'<button class="btn w g" style="margin-top:12px" onclick="nav(\'#/saldo/'+s.id+'\')">'+(s.st==="senia"?"Pagar saldo":"Pagar cuota")+'</button>':'<p class="m" style="font-size:13px;margin:12px 0 0">Estás al día. Los comprobantes te llegan por mail con cada pago.</p>')+'</div>'}
+ return h}
+function campus(){var me=D.me?find(D.me):[];
+ if(!me.length){D.me="";loginView();return}
+ if(me.some(function(s){return s.must})){forcePass();return}
+ var first=me.filter(function(s){return s.pass})[0]||me[0],rc=D.codes.filter(function(x){return x.ref===D.me})[0],uses=D.refUses.filter(function(u){return rc&&u.code===rc.code}).length;
+ var cur=me.filter(function(s){var c=course(s.cid);return s.id===cxCur&&c&&c.tipo==="online"&&cxOk(s,c)&&!s.paused&&cxLeft(s)>0})[0];
+ var h=head()+'<div class="w cx" style="padding-top:22px"><div class="cxh"><div><div class="kick">Campus · '+esc(MATS.name)+'</div><h2>Hola, '+esc(me[0].name.split(" ")[0])+'</h2></div><div class="cxb"><button class="btn s o" id="ins">Instalar app</button><button class="btn s o" id="ac">Mi cuenta</button><button class="btn s o" id="so">Salir</button></div></div>';
+ if(cur)h+=cxCourse(cur);
+ else{h+='<div class="cxs">Mis cursos</div><div class="cxg">'+me.map(cxCard).join("")+'</div>';
+  var ext=liveHtml(me);if(me.some(function(s){return cxOk(s,course(s.cid))})){
+   if(P("comu")&&D.site.comu)ext+='<div class="card row"><div><b>Comunidad de alumnos</b><div class="m" style="font-size:13px">Compartí tus trabajos y resolvé dudas</div></div><a class="btn s g" target="_blank" rel="noopener" href="'+esc(D.site.comu)+'">Unirme</a></div>';
+   if(P("ref")&&rc)ext+='<div class="card"><h3>Recomendá la academia</h3><p class="m" style="font-size:13px">Con tu código tienen '+rc.val+'% off y vos sumás beneficios.</p>'+cpy(["Tu código",rc.code])+'<div class="row" style="margin:6px 0 0"><span class="m" style="font-size:12px">Lo usaron: <b>'+uses+'</b></span><a class="btn s ok" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Mirá la academia de "+MATS.name+"! Con mi código "+rc.code+" tenés "+rc.val+"% de descuento "+location.origin+location.pathname)+'">Compartir por WhatsApp</a></div></div>'}
+  if(ext)h+='<div class="cxs">Más para vos</div>'+ext}
+ app.innerHTML=h+'</div>';wire();A("[data-cp]",cpf);
+ $("#so").onclick=function(){D.me="";cxCur="";save();campus()};$("#ac").onclick=function(){account(first)};$("#ins").onclick=installApp;
+ A("[data-cx]",function(b){b.onclick=function(){cxCur=b.getAttribute("data-cx");cxTab="clases";D.sel=null;campus();window.scrollTo(0,0)}});
+ var bk=$("#cxback");if(bk)bk.onclick=function(){cxCur="";campus();window.scrollTo(0,0)};
+ A("[data-tab]",function(b){b.onclick=function(){cxTab=b.getAttribute("data-tab");campus()}});
+ A("[data-l]",function(x){x.onclick=function(){D.sel=x.getAttribute("data-l");cxTab="clases";save();campus();var p=document.querySelector(".cxl");if(p&&window.innerWidth<900)p.scrollIntoView({behavior:"smooth"})}});
+ if(cur){var c=course(cur.cid),ls=cxLs(c),sel=ls.filter(function(l){return l.id===D.sel})[0]||(ls.length?cxNext(cur,ls):null),ix=sel?ls.indexOf(sel):-1;
+  var go=function(k){if(ls[k]){D.sel=ls[k].id;save();campus();window.scrollTo(0,0)}};
+  var ok=$("#cxok");if(ok)ok.onclick=function(){D.done[cur.email+sel.id]=true;save();if(ix<ls.length-1)go(ix+1);else campus()};
+  var nx=$("#cxgo");if(nx)nx.onclick=function(){go(ix+1)};var pv=$("#cxprev");if(pv)pv.onclick=function(){go(ix-1)}}
+ A("[data-dn]",function(b){b.onclick=function(){var i=b.getAttribute("data-dn");D.done[i]=!D.done[i];save();campus()}});
+ A("[data-cert]",function(b){b.onclick=function(){cert(D.students.filter(function(x){return x.id===b.getAttribute("data-cert")})[0])}});
+ A("[data-ex]",function(b){b.onclick=function(){var s=D.students.filter(function(x){return x.id===b.getAttribute("data-ex")})[0];examModal(s,course(s.cid))}});
+ A("[data-rl]",function(b){b.onclick=function(){var l=D.lives.filter(function(x){return x.id===b.getAttribute("data-rl")})[0];l.res.push(D.me);save();toast("Lugar reservado ✓");campus()}});
+ var lv=$("#lv");if(lv)lv.onclick=function(){lv.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+esc(lv.getAttribute("data-v"))+'?autoplay=1&rel=0&modestbranding=1" allow="autoplay;encrypted-media;fullscreen" allowfullscreen></iframe><div class="wmv">'+esc(D.me)+'</div>'}}
+/* ===== Asistente paso a paso para crear un curso (panel del dueño) ===== */
+function wizCourse(){if(!matsCanAdd())return;
+ var W={n:1,c:{id:"c"+Date.now(),tipo:"online",act:false,img:"k:aca",t:"",sub:"",price:0,oldp:0,vid:"",sample:"",desc:"",learn:"",mods:"",who:"",dates:"",cupos:0,faqs:"",cuotas:1,sen:"",accs:false},ls:[],mod:"Módulo 1"};
+ var o=modal('<div class="wz" id="wz"></div>');o.onclick=null;var B=$("#wz",o);
+ var V=function(id){var e=$("#"+id,o);return e?e.value.trim():""};
+ var keep=function(){var c=W.c;if(W.n===1){c.t=V("w_t");c.sub=V("w_s");c.desc=V("w_d");c.tipo=V("w_y")||"online";c.price=Number(V("w_p").replace(/\D/g,""))||0;c.oldp=Number(V("w_o").replace(/\D/g,""))||0;
+   var cq=$("#w_c",o);if(cq)c.cuotas=Number(cq.value)||1;c.sen=V("w_e").replace(/\D/g,"");var a=$("#w_a",o);c.accs=!!(a&&a.checked);c.dates=V("w_f")}};
+ var steps=["Datos y precio","Foto","Clases","Publicar"];
+ function draw(){var c=W.c,on=c.tipo==="online";var h='<div class="row"><h2 style="margin:0">Nuevo curso</h2><button class="btn s o" id="w_x">Cerrar</button></div><div class="cxm" style="margin-top:4px">Paso '+W.n+' de 4 · '+steps[W.n-1]+'</div><div class="wzs">'+steps.map(function(s,i){return'<i class="'+(i<W.n?"on":"")+'"></i>'}).join("")+'</div>';
+  if(W.n===1)h+='<label class="l">Nombre del curso *</label><input id="w_t" maxlength="70" value="'+esc(c.t)+'" placeholder="Ej: Curso de lifting de pestañas">'+
+   '<label class="l">Frase corta (opcional)</label><input id="w_s" maxlength="90" value="'+esc(c.sub)+'" placeholder="Ej: De cero a profesional en 4 semanas">'+
+   '<label class="l">¿Qué va a aprender? *</label><textarea id="w_d" rows="4" maxlength="600" placeholder="Contalo en 3 o 4 líneas, simple y claro">'+esc(c.desc)+'</textarea>'+
+   '<label class="l">Modalidad</label><select id="w_y"><option value="online"'+(on?" selected":"")+'>Online, con campus y clases grabadas</option><option value="presencial"'+(!on?" selected":"")+'>Presencial</option></select>'+
+   (!on?'<label class="l">Fechas, horario y lugar</label><textarea id="w_f" rows="2" placeholder="Una línea por dato">'+esc(c.dates)+'</textarea>':"")+
+   '<div class="row2"><div><label class="l">Precio *</label><input id="w_p" inputmode="numeric" value="'+(c.price||"")+'" placeholder="45000"></div><div><label class="l">Precio antes (opcional)</label><input id="w_o" inputmode="numeric" value="'+(c.oldp||"")+'" placeholder="60000"></div></div>'+
+   '<div class="row2">'+(P("cuotas")?'<div><label class="l">Cuotas</label><select id="w_c">'+[1,2,3,4,6].map(function(n){return'<option value="'+n+'"'+(Number(c.cuotas)===n?" selected":"")+'>'+(n===1?"Sin cuotas":n+" cuotas")+'</option>'}).join("")+'</select></div>':"")+'<div><label class="l">Seña (%)</label><input id="w_e" inputmode="numeric" value="'+esc(c.sen)+'" placeholder="'+(D.pay.senia||30)+'"></div></div>'+
+   (on?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="w_a" style="width:auto;margin-top:3px"'+(c.accs?" checked":"")+'><span>Con la seña ya puede entrar al campus<br><small class="cxm">Si lo dejás apagado, entra cuando termina de pagar.</small></span></label>':"");
+  if(W.n===2)h+='<p class="m" style="font-size:14px;margin:0">Elegí la foto de portada. Se ve en la academia y en el campus.</p><img class="wzimg" src="'+esc(im(c.img))+'" alt=""><label class="btn w o" style="text-align:center;cursor:pointer">Subir foto<input type="file" accept="image/*" id="w_f2" style="display:none"></label><p class="cxm" style="font-size:12px;margin:8px 0 0">Ideal: cuadrada, 1080 × 1080, con buena luz. Podés cambiarla después.</p>';
+  if(W.n===3){if(!on)h+='<p class="m">Los cursos presenciales no llevan clases grabadas. Tocá Siguiente.</p>';
+   else h+='<div class="hint9"><b>Cómo cargar tus videos</b><span>Subilos a YouTube como «No listado» y pegá el link acá. Tus alumnos los ven solo dentro del campus.</span></div>'+
+    '<label class="l">Módulo</label><input id="w_m" value="'+esc(W.mod)+'" placeholder="Ej: Módulo 1: Introducción">'+
+    '<label class="l">Título de la clase</label><input id="w_lt" placeholder="Ej: Clase 1: Materiales y preparación">'+
+    '<label class="l">Tipo</label><select id="w_ly"><option value="yt">Video de YouTube</option><option value="pdf">Material (link de PDF o Google Drive)</option></select>'+
+    '<label class="l">Link</label><input id="w_lv" placeholder="https://youtu.be/...">'+
+    '<button class="btn w g" style="margin-top:10px" id="w_la">+ Agregar clase</button>'+
+    '<div style="margin-top:12px">'+(W.ls.length?W.ls.map(function(l,i){return'<div class="wzl"><span class="cxn">'+(i+1)+'</span><span><b>'+esc(l.t)+'</b><br><small class="cxm">'+esc(l.mod)+' · '+(l.type==="yt"?"Video":"Material")+'</small></span><button class="btn s no" data-wr="'+i+'">Quitar</button></div>'}).join(""):'<p class="cxm" style="font-size:13px">Todavía no agregaste clases. Podés hacerlo ahora o más tarde desde Clases.</p>')+'</div>'}
+  if(W.n===4)h+='<div class="cxc" style="margin-bottom:12px"><img src="'+esc(im(c.img))+'" alt=""><div class="in"><h3>'+esc(c.t)+'</h3><div class="cxm">'+esc(c.sub||"")+'</div><div><b>'+money(c.price)+'</b>'+(c.oldp?' <s class="cxm">'+money(c.oldp)+'</s>':"")+'</div><div class="cxm">'+(on?"Online · "+W.ls.length+" clases":"Presencial")+(Number(c.cuotas)>1?" · "+c.cuotas+" cuotas":"")+(on&&c.accs?" · Entra con la seña":"")+'</div></div></div>'+
+   '<p class="m" style="font-size:14px">Si lo publicás, aparece en tu academia y en la sección Formación de tu tienda.</p>';
+  h+='<div class="cxnav" style="margin-top:16px">'+(W.n>1?'<button class="btn o" id="w_b">← Atrás</button>':"")+(W.n<4?'<button class="btn g" id="w_n">Siguiente →</button>':'<button class="btn o" id="w_save">Guardar</button><button class="btn g" id="w_pub">Publicar curso</button>')+'</div>';
+  B.innerHTML=h;
+  $("#w_x",o).onclick=function(){if(W.c.t&&!confirm("¿Cerrar sin guardar el curso?"))return;o.remove()};
+  var y=$("#w_y",o);if(y)y.onchange=function(){keep();draw()};
+  var b=$("#w_b",o);if(b)b.onclick=function(){keep();W.n--;draw()};
+  var n=$("#w_n",o);if(n)n.onclick=function(){keep();if(W.n===1){if(!c.t){toast("Poné el nombre del curso");return}if(!c.desc){toast("Contá qué va a aprender");return}if(!c.price){toast("Poné el precio");return}}W.n++;draw()};
+  var f=$("#w_f2",o);if(f)f.onchange=function(){if(!f.files[0])return;toast("Subiendo foto…");shrink(f.files[0],function(d){W.c.img=d;draw()})};
+  var la=$("#w_la",o);if(la)la.onclick=function(){var m=V("w_m")||"Módulo 1",t=V("w_lt"),ty=V("w_ly"),v=V("w_lv");if(!t){toast("Poné el título de la clase");return}
+   if(ty==="yt"){var id=ytId(v);if(!/^[A-Za-z0-9_-]{11}$/.test(id||"")){toast("Pegá el link del video de YouTube");return}v=id}else if(!/^https?:\/\//.test(v)){toast("Pegá el link del material");return}
+   W.mod=m;W.ls.push({id:"l"+Date.now(),cid:W.c.id,mod:m,t:t,d:"",type:ty,v:v});draw()};
+  A("[data-wr]",function(x){x.onclick=function(){W.ls.splice(Number(x.getAttribute("data-wr")),1);draw()}});
+  var fin=function(pub){W.c.act=pub;if(Number(W.c.cuotas)<=1)W.c.cuotas=1;D.courses.push(W.c);W.ls.forEach(function(l){D.lessons.push(l)});save();o.remove();toast(pub?"Curso publicado ✓":"Curso guardado ✓");editId=null;panel()};
+  var sv=$("#w_save",o);if(sv)sv.onclick=function(){fin(false)};var pb=$("#w_pub",o);if(pb)pb.onclick=function(){fin(true)}}
+ draw()}
+function pCursos(){if(editId){var c=course(editId);var h=repAll(pCursos_o(),c||{});
+  if(c&&c.src)return'<div class="ban" style="margin-bottom:10px">Este curso se edita desde el panel de la tienda.</div><div style="pointer-events:none;opacity:.55">'+h+'</div>';
+  var cob='<div class="card"><h3>Cobro y acceso</h3>'+(P("cuotas")?'<label class="l">Cuotas</label><select data-c="cuotas">'+[1,2,3,4,6].map(function(n){return'<option value="'+n+'"'+(Number(c.cuotas||1)===n?" selected":"")+'>'+(n===1?"Sin cuotas":n+" cuotas")+'</option>'}).join("")+'</select>':"")+
+   '<label class="l">Seña (%) · vacío = la general ('+(D.pay.senia||30)+'%)</label><input data-c="sen" inputmode="numeric" value="'+esc(c.sen||"")+'">'+
+   (c.tipo==="online"?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-c="accs" style="width:auto;margin-top:3px"'+(c.accs?" checked":"")+'><span>Con la seña ya puede entrar al campus<br><small class="cxm">Apagado: entra cuando termina de pagar.</small></span></label>':"")+'</div>';
+  return h.replace('<div style="display:flex;gap:8px;margin-top:14px">',cob.replace(/^<div class="card">/,'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--l)">')+'<div style="display:flex;gap:8px;margin-top:14px">')}
+ return'<button class="btn w g" id="wzn" style="margin-bottom:12px">+ Crear curso nuevo (paso a paso)</button>'+D.courses.map(function(c){var n=D.lessons.filter(function(l){return l.cid===c.id}).length;
+  return'<div class="pr7"><img src="'+esc(im(c.img))+'" alt=""><div style="min-width:0;flex:1"><b>'+esc(c.t)+'</b><div class="m">'+tipoTag(c)+' · '+money(c.price)+' · '+(c.act?"Publicado":"Sin publicar")+(c.tipo==="online"?" · "+n+" clases":"")+'</div></div><div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn s o" data-e="'+c.id+'">Editar</button>'+(c.tipo==="online"?'<button class="btn s o" data-tc="1">Clases</button>':"")+'</div></div>'}).join("")}
+document.addEventListener("click",function(e){var t=e.target;if(t&&t.id==="wzn"){wizCourse()}if(t&&t.getAttribute&&t.getAttribute("data-tc")){tab="clases";editId=null;panel();window.scrollTo(0,0)}});
 
 </script></body></html>
