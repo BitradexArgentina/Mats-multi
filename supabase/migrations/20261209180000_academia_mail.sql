@@ -99,6 +99,10 @@ begin
     else 'Pago total' end;
   perform public.aca_mail_queue(new.id, 'pago', lbl, amt, null,
     'pay:' || new.id || ':' || new.status || ':' || np || ':' || pn);
+  -- Seña aprobada en un curso donde el dueño eligió que con la seña ya se entra: se crea el acceso.
+  if new.status = 'senia' and new.user_id is null and public.aca_course_flag(new.business_id, new.course_id, 'accs') then
+    perform public.aca_user_for(new.id, true);
+  end if;
   return new;
 exception when others then return new;
 end $$;
