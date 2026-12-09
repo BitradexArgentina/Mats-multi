@@ -63,59 +63,82 @@ Deno.serve(async (req: Request) => {
   const via = s.mp ? "Mercado Pago" : String(s.pay ?? "") || "Transferencia";
 
   const tr = (k: string, v: string, strong = false) =>
-    `<tr><td style="padding:7px 0;color:#6b6457;font-size:14px">${k}</td><td style="padding:7px 0;text-align:right;font-size:14px;color:#1d1a15;${strong ? "font-weight:bold" : ""}">${v}</td></tr>`;
+    `<tr><td style="padding:8px 0;color:#6b6457;font-size:14px;vertical-align:top">${k}</td><td style="padding:8px 0 8px 12px;text-align:right;font-size:14px;color:#1d1a15;word-break:break-word;${strong ? "font-weight:bold" : ""}">${v}</td></tr>`;
+  // Dato para copiar: etiqueta arriba y valor abajo, a todo el ancho (no se corta en el celular).
+  const field = (k: string, v: string, mono = false) =>
+    `<div style="padding:10px 0;border-bottom:1px solid #eadfca"><div style="font-size:12px;color:#8a8273;margin-bottom:3px">${k}</div><div style="font-size:${mono ? "18px" : "16px"};font-weight:bold;color:#1d1a15;overflow-wrap:anywhere;word-break:normal;${mono ? "font-family:Courier New,monospace;letter-spacing:1px" : ""}">${v}</div></div>`;
+  const cur = esc(course?.t ?? "tu curso");
+  const isCuota = pays.some((p) => String(p.label ?? "").startsWith("Cuota"));
 
   const receipt = pays.length
-    ? `<div style="padding:4px 24px 8px">
-<p style="margin:16px 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${color};font-weight:bold">Comprobante de pago</p>
+    ? `<div style="padding:6px 24px 4px">
+<p style="margin:18px 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${color};font-weight:bold">Comprobante de pago</p>
 <table role="presentation" width="100%" style="border-collapse:collapse;border-top:1px solid #e9e3d8;border-bottom:1px solid #e9e3d8">
-${tr("N.º de comprobante", esc(`${ord}-${pays[pays.length - 1].id}`))}
+${tr("Comprobante", esc(`${ord}-${pays[pays.length - 1].id}`))}
 ${tr("Fecha", esc(when) + " h")}
-${tr("Alumno/a", esc(st.name))}
-${tr("Curso", esc(course?.t ?? "Curso"))}
+${tr("Curso", cur)}
 ${pays.map((p) => tr(esc(p.label ?? "Pago"), money(p.amount), true)).join("")}
 ${tr("Medio de pago", esc(via))}
 ${total > 0 ? tr("Total del curso", money(total)) : ""}
 ${total > 0 ? tr("Pagado hasta hoy", money(Math.min(paid, total))) : ""}
-${total > 0 && left > 0 ? tr(s.mode === "cuotas" ? `Te quedan ${Math.max(cuotas - paidN, 0)} cuota(s)` : "Saldo pendiente", money(left), true) : ""}
+${total > 0 && left > 0 ? tr(s.mode === "cuotas" ? `Faltan ${Math.max(cuotas - paidN, 0)} cuota(s)` : "Saldo pendiente", money(left), true) : ""}
 </table>
-<p style="margin:8px 0 0;font-size:11px;color:#9a9284">Comprobante interno de ${esc(name)}. No válido como factura.</p>
+<p style="margin:8px 0 0;font-size:11px;color:#9a9284">Comprobante de pago emitido por ${esc(name)}. No es una factura.</p>
 </div>`
     : "";
 
   const accessHtml = access
-    ? `<div style="margin:18px 24px 6px;padding:18px;border-radius:14px;background:#faf7f1;border:1px solid #eadfca">
-<p style="margin:0 0 10px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${color};font-weight:bold">Tu acceso al campus</p>
-<table role="presentation" width="100%" style="border-collapse:collapse">
-${tr("Usuario", esc(String(st.email).toLowerCase()), true)}
-${tr("Clave", pass ? `<span style="font-family:Courier New,monospace;font-size:16px;letter-spacing:1px">${esc(pass)}</span>` : "La que ya usás", true)}
-</table>
-${pass ? `<p style="margin:10px 0 0;font-size:13px;color:#6b6457;line-height:1.5">Es una clave temporal: al entrar la primera vez te pedimos que elijas una propia.</p>` : `<p style="margin:10px 0 0;font-size:13px;color:#6b6457;line-height:1.5">¿No la recordás? En la pantalla de ingreso tocá «Olvidé mi contraseña».</p>`}
-<div style="text-align:center;margin-top:16px"><a href="${esc(login)}" style="display:inline-block;background:${color};color:#fff;padding:13px 26px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Entrar al campus</a></div>
+    ? `<div style="margin:20px 24px 6px;padding:18px 18px 20px;border-radius:14px;background:#faf7f1;border:1px solid #eadfca">
+<p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${color};font-weight:bold">Tus datos para entrar al campus</p>
+${field("Usuario", esc(String(st.email).toLowerCase()))}
+${pass ? field("Clave temporal", esc(pass), true) : field("Clave", "La misma que ya usás")}
+<p style="margin:12px 0 0;font-size:13px;color:#5d574b;line-height:1.55">${pass ? "Por seguridad, la primera vez que entres te vamos a pedir que crees tu propia clave." : "Si no la recordás, tocá «¿Olvidaste tu clave?» en la pantalla de ingreso y te mandamos un link para crear una nueva."}</p>
+<div style="text-align:center;margin-top:16px"><a href="${esc(login)}" style="display:inline-block;background:${color};color:#ffffff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Entrar al campus</a></div>
+<p style="margin:14px 0 0;font-size:13px;color:#5d574b;line-height:1.6"><b>Cómo empezar:</b><br>1. Tocá «Entrar al campus».<br>2. Escribí tu usuario y tu clave.<br>3. Empezá por la primera clase. Tu avance queda guardado.</p>
 </div>`
     : st.status === "senia"
-      ? `<div style="margin:18px 24px 6px;padding:16px;border-radius:14px;background:#faf7f1;border:1px solid #eadfca;font-size:14px;color:#3a352c;line-height:1.5">Tu lugar ya está reservado. El acceso al campus se habilita cuando completes el saldo; te lo mandamos por este mismo medio.
-<div style="text-align:center;margin-top:14px"><a href="${esc(`${base}#/academia`)}" style="display:inline-block;background:${color};color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">Ver mi inscripción</a></div></div>`
+      ? `<div style="margin:20px 24px 6px;padding:16px;border-radius:14px;background:#faf7f1;border:1px solid #eadfca;font-size:14px;color:#3a352c;line-height:1.55">Tu lugar en <b>${cur}</b> ya está reservado. Cuando completes el pago te mandamos por mail tus datos para entrar al campus.
+<div style="text-align:center;margin-top:14px"><a href="${esc(`${base}#/academia`)}" style="display:inline-block;background:${color};color:#ffffff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">Ver mi inscripción</a></div></div>`
       : "";
 
-  const title = access && !pays.length ? "Ya tenés tu acceso al campus" : st.status === "senia" && !access ? "Recibimos tu seña" : "Recibimos tu pago";
+  const title = !pays.length
+    ? "ya podés entrar a tu curso"
+    : st.status === "senia" && !access
+      ? "recibimos tu seña"
+      : isCuota
+        ? "recibimos tu cuota"
+        : access
+          ? "recibimos tu pago y ya podés entrar"
+          : "recibimos tu pago";
+  const intro = !pays.length
+    ? `Te damos la bienvenida a <b>${cur}</b>. Abajo tenés tus datos para entrar al campus de ${esc(name)}.`
+    : access
+      ? `Gracias por sumarte a <b>${cur}</b>. Abajo tenés tu comprobante y tus datos para entrar al campus.`
+      : `Gracias por sumarte a <b>${cur}</b>. Abajo tenés tu comprobante.`;
   const html = `<div style="background:#f3efe7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:520px;margin:auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e6dfd2">
 <div style="background:#14110d;padding:22px;text-align:center">${logo ? `<img src="${esc(logo)}" alt="${esc(name)}" height="60" style="height:60px;width:auto;display:block;margin:0 auto">` : `<b style="color:#fff;font-size:20px">${esc(name)}</b>`}
 <p style="margin:10px 0 0;color:#d8cdb8;font-size:12px;letter-spacing:2px;text-transform:uppercase">Academia ${esc(name)}</p></div>
 <div style="padding:24px 24px 4px">
-<h1 style="margin:0 0 8px;font-size:22px;color:#1d1a15">${first ? `¡Hola ${esc(first)}! ` : ""}${title}</h1>
-<p style="margin:0;font-size:15px;line-height:1.55;color:#4a443a">Gracias por elegir <b>${esc(name)}</b> para formarte${course?.t ? ` en <b>${esc(course.t)}</b>` : ""}.</p>
+<h1 style="margin:0 0 10px;font-size:22px;line-height:1.3;color:#1d1a15">${first ? `¡Hola ${esc(first)}! ` : "¡Hola! "}${title.charAt(0).toUpperCase() + title.slice(1)}</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#4a443a">${intro}</p>
 </div>
 ${receipt}
 ${accessHtml}
-<div style="padding:18px 24px 24px;text-align:center;font-size:13px;color:#7a7365;line-height:1.5">
-${wa ? `¿Dudas? Escribinos por <a href="https://wa.me/${wa}" style="color:${color};font-weight:bold">WhatsApp</a>.<br>` : ""}Guardá este mail: tiene tu comprobante${access ? " y tus datos de ingreso" : ""}.
+<div style="padding:18px 24px 24px;text-align:center;font-size:13px;color:#7a7365;line-height:1.6">
+${wa ? `¿Tenés alguna duda? Escribinos por <a href="https://wa.me/${wa}" style="color:${color};font-weight:bold">WhatsApp</a> y te ayudamos.<br>` : ""}Guardá este mail${access ? ": tiene tus datos de ingreso" : ""}.
 </div></div>
-<p style="text-align:center;font-size:11px;color:#a59d8e;margin:14px 0 0">${esc(name)} · Hecho con Multi Mats</p></div>`;
+<p style="text-align:center;font-size:11px;color:#a59d8e;margin:14px 0 0">${esc(name)} · Plataforma Multi Mats</p></div>`;
 
-  const subject = `${pays.length ? `${pays.map((p) => p.label).join(" + ")} recibida · ` : ""}${access ? "Tu acceso al campus · " : ""}Academia ${name}`
-    .replace("Pago total recibida", "Pago recibido").replace(/Cuota (\d+ de \d+) recibida/, "Cuota $1 recibida").replace("Saldo recibida", "Saldo recibido").replace("Inscripción recibida", "Inscripción confirmada");
+  const subject = !pays.length
+    ? `Tu acceso a ${course?.t ?? "tu curso"} · ${name}`
+    : st.status === "senia" && !access
+      ? `Recibimos tu seña · ${course?.t ?? "Curso"} · ${name}`
+      : isCuota
+        ? `Recibimos tu cuota · ${course?.t ?? "Curso"} · ${name}`
+        : access
+          ? `Pago recibido y acceso al campus · ${course?.t ?? "Curso"} · ${name}`
+          : `Pago recibido · ${course?.t ?? "Curso"} · ${name}`;
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },

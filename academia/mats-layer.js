@@ -106,6 +106,7 @@ function cxCard(s){var c=course(s.cid);if(!c)return"";
 function cxCourse(s){var c=course(s.cid),ls=cxLs(c),dn=ls.filter(function(l){return cxDone(s,l)}).length,pc=ls.length?Math.round(dn*100/ls.length):0,left=cxLeft(s),cu=s.cuotas>1&&s.paidN<s.cuotas,owe=Math.max((s.total||0)-(s.paid||0),0);
  var hasEx=P("examen")&&lines(c.exam).length>0,passed=s.exam&&s.exam.score>=D.pay.passPct,sel=ls.filter(function(l){return l.id===D.sel})[0]||(ls.length?cxNext(s,ls):null),ix=sel?ls.indexOf(sel):-1;
  var h='<button class="cxbk" id="cxback">← Mis cursos</button><div class="cxhero"><div class="kick">Curso</div><h2>'+esc(c.t)+'</h2><div class="cxp"><i style="width:'+pc+'%"></i></div><div class="cxm" style="margin-top:6px">'+dn+' de '+ls.length+' clases completas · '+pc+'%'+(s.exp&&left<9999?' · Acceso hasta el '+fdate(s.exp):"")+'</div>'+
+  (cxComu(c)?'<a class="btn w ok" style="margin-top:12px" target="_blank" rel="noopener" href="'+esc(cxComu(c))+'">'+cxComuLbl(cxComu(c))+'</a>':"")+
   (s.st==="senia"?'<div class="ban" style="margin-top:10px">Tenés el saldo pendiente: '+money(owe)+' · <a href="#/saldo/'+s.id+'" style="text-decoration:underline">Pagar saldo</a></div>':cu?'<div class="ban" style="margin-top:10px">Cuota '+(s.paidN+1)+' de '+s.cuotas+' vence el '+fdate(s.due)+' · <a href="#/saldo/'+s.id+'" style="text-decoration:underline">Pagar cuota</a></div>':"")+'</div>';
  var T=[["clases","Clases"],["materiales","Materiales"],["certificado","Certificado"],["pagos","Pagos"]];if(!P("examen")&&!ls.length)T.splice(2,1);
  h+='<div class="cxt">'+T.map(function(t){return'<button data-tab="'+t[0]+'" class="'+(cxTab===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("")+'</div>';
@@ -159,7 +160,7 @@ function wizCourse(){if(!matsCanAdd())return;
  var o=modal('<div class="wz" id="wz"></div>');o.onclick=null;var B=$("#wz",o);
  var V=function(id){var e=$("#"+id,o);return e?e.value.trim():""};
  var keep=function(){var c=W.c;if(W.n===1){c.t=V("w_t");c.sub=V("w_s");c.desc=V("w_d");c.tipo=V("w_y")||"online";c.price=Number(V("w_p").replace(/\D/g,""))||0;c.oldp=Number(V("w_o").replace(/\D/g,""))||0;
-   var cq=$("#w_c",o);if(cq)c.cuotas=Number(cq.value)||1;c.sen=V("w_e").replace(/\D/g,"");var a=$("#w_a",o);c.accs=!!(a&&a.checked);c.dates=V("w_f")}};
+   var cq=$("#w_c",o);if(cq)c.cuotas=Number(cq.value)||1;c.sen=V("w_e").replace(/\D/g,"");var a=$("#w_a",o);c.accs=!!(a&&a.checked);c.dates=V("w_f");var cm=$("#w_cm",o);if(cm)W.cm=cm.value.trim()}};
  var steps=["Datos y precio","Foto","Clases","Publicar"];
  function draw(){var c=W.c,on=c.tipo==="online";var h='<div class="row"><h2 style="margin:0">Nuevo curso</h2><button class="btn s o" id="w_x">Cerrar</button></div><div class="cxm" style="margin-top:4px">Paso '+W.n+' de 4 · '+steps[W.n-1]+'</div><div class="wzs">'+steps.map(function(s,i){return'<i class="'+(i<W.n?"on":"")+'"></i>'}).join("")+'</div>';
   if(W.n===1)h+='<label class="l">Nombre del curso *</label><input id="w_t" maxlength="70" value="'+esc(c.t)+'" placeholder="Ej: Curso de lifting de pestañas">'+
@@ -169,6 +170,7 @@ function wizCourse(){if(!matsCanAdd())return;
    (!on?'<label class="l">Fechas, horario y lugar</label><textarea id="w_f" rows="2" placeholder="Una línea por dato">'+esc(c.dates)+'</textarea>':"")+
    '<div class="row2"><div><label class="l">Precio *</label><input id="w_p" inputmode="numeric" value="'+(c.price||"")+'" placeholder="45000"></div><div><label class="l">Precio antes (opcional)</label><input id="w_o" inputmode="numeric" value="'+(c.oldp||"")+'" placeholder="60000"></div></div>'+
    '<div class="row2">'+(P("cuotas")?'<div><label class="l">Cuotas</label><select id="w_c">'+[1,2,3,4,6].map(function(n){return'<option value="'+n+'"'+(Number(c.cuotas)===n?" selected":"")+'>'+(n===1?"Sin cuotas":n+" cuotas")+'</option>'}).join("")+'</select></div>':"")+'<div><label class="l">Seña (%)</label><input id="w_e" inputmode="numeric" value="'+esc(c.sen)+'" placeholder="'+(D.pay.senia||30)+'"></div></div>'+
+   (on&&P("comu")?'<label class="l">Link de la comunidad (opcional)</label><input id="w_cm" value="'+esc(W.cm||"")+'" placeholder="Grupo de WhatsApp, Telegram o el que uses">':"")+
    (on?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="w_a" style="width:auto;margin-top:3px"'+(c.accs?" checked":"")+'><span>Con la seña ya puede entrar al campus<br><small class="cxm">Si lo dejás apagado, entra cuando termina de pagar.</small></span></label>':"");
   if(W.n===2)h+='<p class="m" style="font-size:14px;margin:0">Elegí la foto de portada. Se ve en la academia y en el campus.</p><img class="wzimg" src="'+esc(im(c.img))+'" alt=""><label class="btn w o" style="text-align:center;cursor:pointer">Subir foto<input type="file" accept="image/*" id="w_f2" style="display:none"></label><p class="cxm" style="font-size:12px;margin:8px 0 0">Ideal: cuadrada, 1080 × 1080, con buena luz. Podés cambiarla después.</p>';
   if(W.n===3){if(!on)h+='<p class="m">Los cursos presenciales no llevan clases grabadas. Tocá Siguiente.</p>';
@@ -192,13 +194,14 @@ function wizCourse(){if(!matsCanAdd())return;
    if(ty==="yt"){var id=ytId(v);if(!/^[A-Za-z0-9_-]{11}$/.test(id||"")){toast("Pegá el link del video de YouTube");return}v=id}else if(!/^https?:\/\//.test(v)){toast("Pegá el link del material");return}
    W.mod=m;W.ls.push({id:"l"+Date.now(),cid:W.c.id,mod:m,t:t,d:"",type:ty,v:v});draw()};
   A("[data-wr]",function(x){x.onclick=function(){W.ls.splice(Number(x.getAttribute("data-wr")),1);draw()}});
-  var fin=function(pub){W.c.act=pub;if(Number(W.c.cuotas)<=1)W.c.cuotas=1;D.courses.push(W.c);W.ls.forEach(function(l){D.lessons.push(l)});save();o.remove();toast(pub?"Curso publicado ✓":"Curso guardado ✓");editId=null;panel()};
+  var fin=function(pub){W.c.act=pub;if(W.cm&&/^https?:\/\//.test(W.cm)){D.comu=D.comu||{};D.comu[W.c.id]=W.cm}if(Number(W.c.cuotas)<=1)W.c.cuotas=1;D.courses.push(W.c);W.ls.forEach(function(l){D.lessons.push(l)});save();o.remove();toast(pub?"Curso publicado ✓":"Curso guardado ✓");editId=null;panel()};
   var sv=$("#w_save",o);if(sv)sv.onclick=function(){fin(false)};var pb=$("#w_pub",o);if(pb)pb.onclick=function(){fin(true)}}
  draw()}
 function pCursos(){if(editId){var c=course(editId);var h=repAll(pCursos_o(),c||{});
   if(c&&c.src)return'<div class="ban" style="margin-bottom:10px">Este curso se edita desde el panel de la tienda.</div><div style="pointer-events:none;opacity:.55">'+h+'</div>';
   var cob='<div class="card"><h3>Cobro y acceso</h3>'+(P("cuotas")?'<label class="l">Cuotas</label><select data-c="cuotas">'+[1,2,3,4,6].map(function(n){return'<option value="'+n+'"'+(Number(c.cuotas||1)===n?" selected":"")+'>'+(n===1?"Sin cuotas":n+" cuotas")+'</option>'}).join("")+'</select>':"")+
    '<label class="l">Seña (%) · vacío = la general ('+(D.pay.senia||30)+'%)</label><input data-c="sen" inputmode="numeric" value="'+esc(c.sen||"")+'">'+
+   (c.tipo==="online"&&MATS.allow.comu!==false?'<label class="l">Link de la comunidad del curso</label><input id="cmu" value="'+esc((D.comu||{})[c.id]||"")+'" placeholder="Grupo de WhatsApp, Telegram o el que uses"><small class="cxm">Solo lo ven los alumnos con acceso, dentro del campus.</small>':"")+
    (c.tipo==="online"?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-c="accs" style="width:auto;margin-top:3px"'+(c.accs?" checked":"")+'><span>Con la seña ya puede entrar al campus<br><small class="cxm">Apagado: entra cuando termina de pagar.</small></span></label>':"")+'</div>';
   return h.replace('<div style="display:flex;gap:8px;margin-top:14px">',cob.replace(/^<div class="card">/,'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--l)">')+'<div style="display:flex;gap:8px;margin-top:14px">')}
  return'<button class="btn w g" id="wzn" style="margin-bottom:12px">+ Crear curso nuevo (paso a paso)</button>'+D.courses.map(function(c){var n=D.lessons.filter(function(l){return l.cid===c.id}).length;
@@ -254,3 +257,16 @@ function altaModal(s,ya){var c=course(s.cid),url=msgFor(s,ya?"altaYa":"alta",{cl
   '<div class="card" style="margin:10px 0"><div class="cxrow"><span class="cxm">Usuario</span><b>'+esc(s.user||s.email)+'</b></div><div class="cxrow"><span class="cxm">Clave</span><b>'+(ya?"La que ya usa":esc(s.pass))+'</b></div><div class="cxrow"><span class="cxm">WhatsApp</span><b>+'+esc(s.wa)+'</b></div></div>'+
   '<a class="btn w ok" target="_blank" rel="noopener" href="'+url+'">Enviar el acceso por WhatsApp</a><p class="cxm" style="font-size:12px;margin:8px 0 0">El mensaje ya va escrito con el usuario, la clave y el link para entrar.</p>');
  $("#x",o).onclick=function(){o.remove();panel()};try{window.open(url,"_blank")}catch(e){}}
+/* ===== Seguridad: el contenido de las clases solo lo recibe quien tiene acceso (lo decide la base) ===== */
+function lessonPub(l){return{id:l.id,cid:l.cid,mod:l.mod,t:l.t,type:l.type}}
+function pubState(){var o=pubState_o();o.lessons=(o.lessons||[]).map(lessonPub);delete o.comu;return o}
+async function matsLessons(){if(!(CL&&CL.sb&&CL.ses))return;try{var r=await CL.sb.rpc("aca_lessons",{p_business:BIZ}),d=r.data||{};if(!r.error&&Array.isArray(d.lessons)){D.comu=d.comu||{};if(!(CL.owner&&!d.lessons.length&&(D.lessons||[]).some(function(l){return l.v})))D.lessons=d.lessons;CL.lh=JSON.stringify([D.lessons,D.comu]);saveLocal()}}catch(e){cloudErr(e)}}
+async function cloudSession(){await cloudSession_o();await matsLessons()}
+async function cloudPush(){await cloudPush_o();if(!(CL&&CL.sb&&CL.owner&&CL.ready))return;var h=JSON.stringify([D.lessons||[],D.comu||{}]);if(h===CL.lh)return;
+ try{var r=await CL.sb.from("academia_lessons").upsert({business_id:BIZ,val:D.lessons||[],comu:D.comu||{},updated_at:new Date().toISOString()});if(!r.error)CL.lh=h;else cloudErr(r.error)}catch(e){cloudErr(e)}}
+function logoutAll(){logoutAll_o();D.lessons=(D.lessons||[]).map(lessonPub);D.comu={};cxCur="";saveLocal()}
+
+/* comunidad por curso: el link lo pone el dueño y solo lo reciben los alumnos con acceso */
+function cxComu(c){if(MATS.allow.comu===false||!c)return"";var u=(D.comu||{})[c.id]||"";return/^https?:\/\//.test(u)?u:""}
+function cxComuLbl(u){return/wa\.me|whatsapp/i.test(u)?"Sumarme al grupo de WhatsApp":/t\.me|telegram/i.test(u)?"Sumarme al grupo de Telegram":/discord/i.test(u)?"Sumarme al Discord":"Sumarme a la comunidad"}
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="cmu"&&editId){var v=e.target.value.trim();if(v&&!/^https?:\/\//.test(v)){toast("Pegá el link completo (empieza con https://)");return}D.comu=D.comu||{};if(v){D.comu[editId]=v;D.perm=D.perm||{};D.perm.comu=true}else delete D.comu[editId];save();toast("Guardado")}});
