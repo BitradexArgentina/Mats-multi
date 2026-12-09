@@ -29,6 +29,7 @@ export const FEATURES = [
   { key: "giftcards", group: "ventas", label: "Gift cards", hint: "Tarjetas de regalo" },
   { key: "cobros", group: "ventas", label: "Cobros del día", hint: "Caja diaria por medio de pago" },
   { key: "stats", group: "ventas", label: "Estadísticas", hint: "Ingresos, servicios y clientas top" },
+  { key: "diseno", group: "tienda", label: "Diseño libre", hint: "Cualquier color, foto de fondo, ocultar y ordenar secciones, ícono" },
   { key: "trabajos", group: "tienda", label: "Carrusel de trabajos", hint: "Fotos de antes y después" },
   { key: "studio", group: "tienda", label: "Página del studio", hint: "Políticas, preguntas y reseñas" },
   { key: "promo", group: "tienda", label: "Promo emergente", hint: "Cartel de oferta al entrar" },
@@ -51,7 +52,7 @@ export const PLANS = [
 
 /** Lo que trae cada plan si no se tocó el interruptor. */
 const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
-  free: ["turnero", "fotos", "reagendar", "push"],
+  free: ["turnero", "fotos", "reagendar", "push", "diseno"],
   pro: FEATURES.map((f) => f.key),
 };
 

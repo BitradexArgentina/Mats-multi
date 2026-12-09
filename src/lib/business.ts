@@ -1,3 +1,4 @@
+import { hasFeature } from "@/lib/features";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { forget, memo } from "@/lib/memo";
 import { notFound } from "next/navigation";
@@ -5,7 +6,7 @@ import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
-import { paletteOf, themeVars } from "@/lib/themes";
+import { isHex, paletteOf, themeVars } from "@/lib/themes";
 import type { Business, Item } from "@/types/db";
 
 /**
@@ -89,8 +90,11 @@ export function brandColor(primary?: string) {
 
 export function brandStyle(b: Business): React.CSSProperties {
   const br = b.brand ?? {};
+  // Sin «Diseño libre», los colores propios (#…) vuelven a la lista.
+  const free = hasFeature(b, "diseno");
+  const ok = (k?: string) => (free || !isHex(k) ? k : undefined);
   return {
-    ...themeVars({ accent: br.palette, bg: br.bg, font: br.font }, brandColor(br.primary)),
+    ...themeVars({ accent: ok(br.palette), bg: ok(br.bg), font: br.font }, brandColor(br.primary)),
     "--brand-accent": br.accent ?? "#e6dcc6",
   } as React.CSSProperties;
 }

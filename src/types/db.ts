@@ -33,6 +33,10 @@ export type Brand = {
   works?: { url: string; caption?: string }[];
   /** Página del studio. */
   studio?: { about?: string; policies?: string; faq?: { q: string; a: string }[] };
+  /** Orden y visibilidad de secciones de la tienda (módulo «diseno»). */
+  layout?: { order?: string[]; hide?: string[] };
+  /** Ícono de la pestaña del navegador. */
+  icon?: string;
   /** Promo emergente al entrar a la tienda. */
   promo?: { on?: boolean; title?: string; text?: string; img?: string; cta?: string; until?: string };
 };
@@ -43,6 +47,7 @@ export type Contact = {
   maps?: string;
   instagram?: string;
   tiktok?: string;
+  facebook?: string;
 };
 
 export type Payments = {

@@ -3,6 +3,19 @@ import { CartProvider } from "@/components/cart";
 import { StoreHeader } from "@/components/store-header";
 import { MatsFooter } from "@/components/mats-footer";
 import { brandStyle, getBusiness, listItems, matsContact } from "@/lib/business";
+import { hasFeature } from "@/lib/features";
+
+/** Ícono de la pestaña del navegador: el que eligió la tienda (o su logo). */
+export async function generateMetadata({ params }: LayoutProps<"/[slug]">) {
+  const { slug } = await params;
+  try {
+    const biz = await getBusiness(slug);
+    const icon = (hasFeature(biz, "diseno") && biz.brand.icon) || biz.brand.logo;
+    return icon ? { icons: { icon, apple: icon } } : {};
+  } catch {
+    return {};
+  }
+}
 
 export default function StoreLayout({ children, params }: LayoutProps<"/[slug]">) {
   return (
@@ -22,7 +35,7 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
   return (
     <CartProvider slug={biz.slug} tz={biz.tz}>
       <div style={brandStyle(biz)} className={`store flex min-h-full flex-1 flex-col ${light ? "light" : ""}`}>
-        {biz.brand.bgImg && (
+        {biz.brand.bgImg && hasFeature(biz, "diseno") && (
           <div
             aria-hidden
             className="store-bgimg"

@@ -14,6 +14,16 @@ import { BACKGROUNDS, FONTS, PALETTES, isHex } from "@/lib/themes";
 
 const hexOf = (v: FormDataEntryValue | null) => (isHex(String(v ?? "")) ? String(v).toLowerCase() : undefined);
 import { ThemePicker } from "@/components/theme-picker";
+import { SectionsEditor } from "@/components/sections-editor";
+import { SeeStore, Spot, type Zone } from "@/components/store-spot";
+
+const GROUP_ZONE: Record<string, [Zone | Zone[], string]> = {
+  Portada: [["eyebrow", "buttons"], "El texto chico arriba del nombre y los 2 botones de la portada."],
+  "Recuadro de 4 beneficios": ["perks", "El recuadro con 4 íconos debajo de la portada."],
+  "Lista de servicios": ["services", "El título que va arriba de tu lista de servicios."],
+  "Ubicación": ["map", "El título de la parte del mapa."],
+  "Cartel final": ["cartel", "El cartel con botón «Reservar» al final de la tienda."],
+};
 
 const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) =>
   list.some((o) => o.key === v) ? String(v) : "";
@@ -32,6 +42,16 @@ async function save(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
   if (!owner) throw new Error("NO_AUTORIZADO");
+  // «Diseño libre» (interruptor por tienda): colores propios, foto de fondo, secciones e ícono.
+  const free = hasFeature(biz, "diseno");
+  const hx = (v: FormDataEntryValue | null) => (free ? hexOf(v) : undefined);
+  let layout = biz.brand.layout;
+  if (free) {
+    try {
+      const l = JSON.parse(txt(form, "layout", 2000) || "{}");
+      layout = { order: (Array.isArray(l.order) ? l.order : []).map(String).slice(0, 20), hide: (Array.isArray(l.hide) ? l.hide : []).map(String).slice(0, 20) };
+    } catch {}
+  }
   const { error } = await supabase
     .from("businesses")
     .update({
@@ -40,11 +60,13 @@ async function save(slug: string, form: FormData) {
         ...biz.brand,
         logo: url(form, "logo"),
         cover: url(form, "cover"),
-        bgImg: url(form, "bgImg"),
-        bgDim: Math.round(num(form, "bgDim", 30, 95, 72)),
-        palette: pickKey(PALETTES, form.get("palette")) || hexOf(form.get("palette")) || biz.brand.palette,
-        panelPalette: pickKey(PALETTES, form.get("panelPalette")) || hexOf(form.get("panelPalette")),
-        bg: pickKey(BACKGROUNDS, form.get("bg")) || hexOf(form.get("bg")) || "negro",
+        bgImg: free ? url(form, "bgImg") : biz.brand.bgImg,
+        bgDim: free ? Math.round(num(form, "bgDim", 30, 95, 72)) : biz.brand.bgDim,
+        icon: free ? url(form, "icon") : biz.brand.icon,
+        layout,
+        palette: pickKey(PALETTES, form.get("palette")) || hx(form.get("palette")) || biz.brand.palette,
+        panelPalette: pickKey(PALETTES, form.get("panelPalette")) || hx(form.get("panelPalette")),
+        bg: pickKey(BACKGROUNDS, form.get("bg")) || hx(form.get("bg")) || "negro",
         font: pickKey(FONTS, form.get("font")) || "mats",
         theme: form.get("theme") === "light" ? "light" : "dark",
         headline: txt(form, "headline", HEADLINE_MAX),
@@ -61,6 +83,7 @@ async function save(slug: string, form: FormData) {
         maps: url(form, "maps"),
         instagram: txt(form, "instagram", 60).replace(/^@/, ""),
         tiktok: txt(form, "tiktok", 60).replace(/^@/, ""),
+        facebook: txt(form, "facebook", 200).replace(/^@/, ""),
       },
     })
     .eq("id", biz.id);
@@ -76,6 +99,7 @@ async function Marca({
   const { biz, owner, supabase } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
   const b = biz.brand;
+  const free = hasFeature(biz, "diseno");
   const { count } = await supabase
     .from("items")
     .select("id", { count: "exact", head: true })
@@ -104,74 +128,72 @@ async function Marca({
           <span className="brand">→</span>
         </Link>
       )}
-      <FormTabs labels={["🎨 Estilo", "✍️ Textos", "📞 Contacto"]}>
-        <div className="space-y-4">
-          <Field
-            label="Nombre del negocio"
-            name="name"
-            defaultValue={biz.name}
-            required
-          />
+      <div className="card flex items-center gap-3 p-3 text-[13px] leading-snug">
+        <span className="text-2xl">💡</span>
+        <span>
+          Cada casillero tiene un <b>celular chiquito</b>: la parte <b className="brand">dorada</b> es donde se ve eso en tu tienda. Cambiá, tocá <b>Guardar</b> y después <b>Ver cómo queda mi tienda</b>.
+        </span>
+      </div>
+      <SeeStore slug={slug} className="w-full" />
+      <FormTabs labels={["🖼️ Fotos", "🎨 Diseño", "✍️ Textos", "📞 Contacto"]}>
+        <div className="space-y-3">
+          <Spot zone="title" title="Nombre de tu negocio" where="Es el título grande de tu tienda (si no ponés otro en Textos) y el nombre en los mensajes.">
+            <Field label="Nombre" name="name" defaultValue={biz.name} required />
+          </Spot>
           {hasFeature(biz, "fotos") ? (
             <>
-              <ImageUpload
-                label="Logo"
-                name="logo"
-                businessId={biz.id}
-                folder="marca"
-                defaultValue={b.logo}
-                max={900}
-                wide
-              />
-              <ImageUpload
-                label="Banner de portada (horizontal, se funde con el fondo)"
-                name="cover"
-                businessId={biz.id}
-                folder="marca"
-                defaultValue={b.cover}
-                max={2200}
-                wide
-              />
-              <ImageUpload
-                label="Foto o textura de fondo de la tienda (opcional)"
-                name="bgImg"
-                businessId={biz.id}
-                folder="marca"
-                defaultValue={b.bgImg}
-                max={1800}
-                wide
-              />
+              <Spot zone="logo" title="Tu logo" where="Arriba de todo, en el centro. También en la pantalla de pago y confirmación.">
+                <ImageUpload label="Subí tu logo (mejor con fondo transparente)" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
+              </Spot>
+              <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande y horizontal de arriba de todo, detrás del logo.">
+                <ImageUpload label="Subí una foto horizontal" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
+              </Spot>
+              {free && (
+                <>
+                  <Spot zone="bg" title="Foto de fondo (opcional)" where="Detrás de toda la tienda, oscurecida para que se lea bien. Si no ponés nada, queda el color de fondo.">
+                    <ImageUpload label="Subí una foto o textura" name="bgImg" businessId={biz.id} folder="marca" defaultValue={b.bgImg} max={1800} wide />
+                    <label className="block space-y-1 text-sm">
+                      <span className="muted">Cuánto se oscurece la foto</span>
+                      <select name="bgDim" defaultValue={String(b.bgDim ?? 72)} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]">
+                        {[50, 60, 72, 80, 90].map((x) => (
+                          <option key={x} value={x}>
+                            {x}%{x === 72 ? " (recomendado)" : x <= 60 ? " (se ve más la foto)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </Spot>
+                  <Spot zone="tab" title="Iconito de la pestaña (opcional)" where="El dibujito chiquito que aparece en la pestaña del navegador y al guardar la tienda en el celular. Si no ponés nada, va tu logo.">
+                    <ImageUpload label="Subí una imagen cuadrada" name="icon" businessId={biz.id} folder="marca" defaultValue={b.icon} max={256} />
+                  </Spot>
+                </>
+              )}
             </>
           ) : (
             <>
-              <Field
-                label="Logo (URL https)"
-                name="logo"
-                defaultValue={b.logo}
-              />
-              <Field
-                label="Banner de portada (URL https)"
-                name="cover"
-                defaultValue={b.cover}
-              />
-              <Field
-                label="Foto o textura de fondo (URL https, opcional)"
-                name="bgImg"
-                defaultValue={b.bgImg}
-              />
+              <Spot zone="logo" title="Tu logo" where="Arriba de todo, en el centro.">
+                <Field label="Link de la imagen (https)" name="logo" defaultValue={b.logo} />
+              </Spot>
+              <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande de arriba de todo.">
+                <Field label="Link de la imagen (https)" name="cover" defaultValue={b.cover} />
+              </Spot>
+              {free && (
+                <>
+                  <input type="hidden" name="bgDim" value={String(b.bgDim ?? 72)} />
+                  <Spot zone="bg" title="Foto de fondo (opcional)" where="Detrás de toda la tienda.">
+                    <Field label="Link de la imagen (https)" name="bgImg" defaultValue={b.bgImg} />
+                  </Spot>
+                  <Spot zone="tab" title="Iconito de la pestaña (opcional)" where="En la pestaña del navegador.">
+                    <Field label="Link de la imagen (https)" name="icon" defaultValue={b.icon} />
+                  </Spot>
+                </>
+              )}
             </>
           )}
-          <label className="block space-y-1 text-sm">
-            <span className="muted">Si usás foto de fondo: cuánto se oscurece (para que se lea todo)</span>
-            <select name="bgDim" defaultValue={String(b.bgDim ?? 72)} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]">
-              {[50, 60, 72, 80, 90].map((x) => (
-                <option key={x} value={x}>
-                  {x}%{x === 72 ? " (recomendado)" : x <= 60 ? " (se ve más la foto)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+        </div>
+        <div className="space-y-3">
           <ThemePicker
+            free={free}
             name={biz.name}
             legacy={brandColor(b.primary)}
             initial={{
@@ -182,74 +204,53 @@ async function Marca({
               theme: b.theme,
             }}
           />
+          {free && (
+            <Spot zone="sections" title="Qué partes se ven y en qué orden" where="Las partes de tu tienda debajo de la portada. Subilas, bajalas o apagalas.">
+              <SectionsEditor initial={b.layout} />
+            </Spot>
+          )}
         </div>
-        <div className="space-y-4">
-          <h2 className="pt-2 font-semibold">Textos de tu tienda</h2>
+        <div className="space-y-3">
           <p className="muted text-xs">
-            Cada texto tiene un máximo de letras para que tu tienda se vea
-            siempre prolija. Si dejás uno vacío, se usa el texto que ves en
-            gris.
+            Si dejás un casillero vacío, se usa el texto que ves en gris. Cada uno tiene un máximo de letras para que tu tienda se vea prolija.
           </p>
-          <LimitedField
-            label="Título grande (si lo dejás vacío va el nombre)"
-            name="headline"
-            max={HEADLINE_MAX}
-            defaultValue={b.headline}
-            placeholder={biz.name}
-          />
-          <LimitedField
-            label="Texto de bienvenida"
-            name="welcome"
-            max={WELCOME_MAX}
-            defaultValue={b.welcome}
-            placeholder="Belleza y bienestar. Reservá tu turno online en minutos."
-            multiline
-          />
+          <Spot zone="title" title="Título grande" where="Las letras grandes de la portada, debajo del logo.">
+            <LimitedField label="Título (si lo dejás vacío va el nombre)" name="headline" max={HEADLINE_MAX} defaultValue={b.headline} placeholder={biz.name} />
+          </Spot>
+          <Spot zone="welcome" title="Texto de bienvenida" where="La frase chica debajo del título grande.">
+            <LimitedField label="Bienvenida" name="welcome" max={WELCOME_MAX} defaultValue={b.welcome} placeholder="Belleza y bienestar. Reservá tu turno online en minutos." multiline />
+          </Spot>
           {groups.map((g) => (
-            <fieldset key={g} className="card space-y-3 p-3">
-              <legend className="eyebrow px-1">{g}</legend>
+            <Spot key={g} zone={GROUP_ZONE[g]?.[0] ?? "hero"} title={g} where={GROUP_ZONE[g]?.[1] ?? ""}>
               {TEXTS.filter((d) => d.group === g).map((d) => (
-                <LimitedField
-                  key={d.key}
-                  label={d.label}
-                  name={`t_${d.key}`}
-                  max={d.max}
-                  defaultValue={b.texts?.[d.key]}
-                  placeholder={d.def(ctx)}
-                />
+                <LimitedField key={d.key} label={d.label} name={`t_${d.key}`} max={d.max} defaultValue={b.texts?.[d.key]} placeholder={d.def(ctx)} />
               ))}
-            </fieldset>
+            </Spot>
           ))}
         </div>
-        <div className="space-y-4">
-          <h2 className="pt-2 font-semibold">Contacto</h2>
-          <Field
-            label="WhatsApp (con código de país)"
-            name="whatsapp"
-            defaultValue={c.whatsapp}
-            placeholder="5491122334455"
-          />
-          <Field label="Dirección" name="address" defaultValue={c.address} />
-          <Field
-            label="Link de Google Maps"
-            name="maps"
-            defaultValue={c.maps}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <Field
-              label="Instagram"
-              name="instagram"
-              defaultValue={c.instagram}
-            />
-            <Field label="TikTok" name="tiktok" defaultValue={c.tiktok} />
-          </div>
+        <div className="space-y-3">
+          <Spot zone="redes" title="WhatsApp" where="El botón verde de WhatsApp al final de la tienda. Ahí te escriben tus clientas.">
+            <Field label="Número con código de país, sin espacios" name="whatsapp" defaultValue={c.whatsapp} placeholder="5491122334455" inputMode="numeric" />
+          </Spot>
+          <Spot zone="map" title="Ubicación" where="La parte «Cómo llegar», abajo de los servicios, con el botón para abrir el mapa.">
+            <Field label="Dirección" name="address" defaultValue={c.address} placeholder="Av. Corrientes 1234, CABA" />
+            <Field label="Link de Google Maps (opcional)" name="maps" defaultValue={c.maps} />
+          </Spot>
+          <Spot zone="redes" title="Redes sociales" where="Los botones redondos al final de la tienda. Poné solo tu usuario, sin @.">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Instagram" name="instagram" defaultValue={c.instagram} placeholder="tuestudio" />
+              <Field label="TikTok" name="tiktok" defaultValue={c.tiktok} placeholder="tuestudio" />
+            </div>
+            <Field label="Facebook (usuario o link)" name="facebook" defaultValue={c.facebook} />
+          </Spot>
         </div>
       </FormTabs>
-      <div className="sticky bottom-24 z-[5]">
-        <Save />
+      <div className="sticky bottom-24 z-[5] grid grid-cols-2 gap-2">
+        <Save>💾 Guardar</Save>
+        <SeeStore slug={slug} className="!px-2 text-[13px]" />
       </div>
       <p className="muted text-center text-xs">
-        «Guardar» guarda las 3 pestañas juntas.
+        «Guardar» guarda las 4 pestañas juntas. Después tocá «Ver cómo queda mi tienda».
       </p>
     </form>
   );
