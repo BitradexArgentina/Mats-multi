@@ -47,20 +47,28 @@ const PAINS = [
   "Señas que hay que perseguir y anotar a mano.",
 ];
 
-const SHOWCASE = [
+const SHOWCASE: { img: string; kicker: string; title: string; text: string; points: string[]; wide?: boolean }[] = [
+  {
+    img: "/landing/turnero.jpg",
+    kicker: "Turnero 24 h",
+    title: "Reservan solos, a cualquier hora",
+    text: "Eligen el día y el horario libre, dejan la seña y listo. El sistema bloquea cada horario al instante: dos turnos jamás se pisan.",
+    points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "El cliente reprograma o cancela solo"],
+  },
   {
     img: "/landing/servicios.jpg",
     kicker: "Tu vidriera",
     title: "Una tienda que se ve como una marca de lujo",
-    text: "Tu banner, tu logo y tus colores en una página pensada para vender. Cada servicio con su foto, duración, precio y descuento, para que tu cliente elija sin escribirte.",
-    points: ["Tu link propio para Instagram y WhatsApp", "Ofertas, novedades y productos a la vista", "Código QR listo para imprimir"],
+    text: "Tu banner, tu logo y tus colores. Cada servicio con su foto, duración y precio, para que tu cliente elija sin escribirte.",
+    points: ["Tu link propio para Instagram y WhatsApp", "Gift cards, promos y novedades", "Código QR listo para imprimir"],
   },
   {
-    img: "/landing/turnero.jpg",
-    kicker: "Turnero 24 h",
-    title: "Reservan solas, a cualquier hora",
-    text: "Eligen el día y el horario libre, dejan la seña y listo. El sistema bloquea cada horario al instante: dos turnos jamás se pisan.",
-    points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "El cliente reprograma o cancela solo"],
+    img: "/landing/tarjeta-turno.jpg",
+    kicker: "Después de reservar",
+    title: "Su tarjeta de turno, lista para compartir",
+    text: "Cada cliente recibe una tarjeta premium con tu logo, su nombre y su servicio. La sube a su historia y te etiqueta: publicidad gratis en cada reserva.",
+    points: ["Recordatorio antes del turno", "Link para reprogramar o cancelar", "Formato historia con tu @"],
+    wide: true,
   },
 ];
 
@@ -71,20 +79,11 @@ const FEATURES: [(p: { size?: number }) => ReactNode, string, string][] = [
   [IconClock, "Recordatorios", "Cada cliente recibe su recordatorio antes del turno."],
   [IconUser, "Ficha de clientes", "Historial, cuánto gastó, cumpleaños y quién no vino."],
   [IconHeart, "Fidelidad", "Tarjeta de puntos, cupones y gift cards que traen clientes de vuelta."],
-  [IconStore, "Tu marca", "Logo, banner, colores y textos propios. Nada de plantillas genéricas."],
+  [IconStore, "Seña a tu manera", "Con o sin seña, el porcentaje que quieras o el total, servicio por servicio."],
   [IconLock, "Datos protegidos", "Cada negocio aislado, con su acceso y su equipo con permisos."],
 ];
 
-const RUBROS = ["Estética", "Barberías", "Peluquerías", "Uñas y pestañas", "Spa y masajes", "Consultorios", "Psicología", "Nutrición", "Kinesiología", "Odontología", "Tatuajes", "Fotografía", "Clases y talleres", "Entrenadores", "Veterinarias", "Canchas y espacios"];
-
-const CUSTOM = [
-  ["Seña a tu manera", "Con seña o sin seña, el porcentaje que quieras, o el pago total por adelantado. Servicio por servicio."],
-  ["Cómo te pagan", "Mercado Pago automático, transferencia o en el local. Vos elegís qué medios ofrecer."],
-  ["Tus horarios", "Días, horarios, francos y descansos de cada profesional. Bloqueás lo que quieras."],
-  ["Cambios y cancelaciones", "Hasta cuántas horas antes y cuántas veces puede reprogramar cada cliente."],
-  ["Tu imagen", "Logo, banner, colores, fondo, tipografía y cada texto de tu tienda."],
-  ["Qué se muestra", "Ordenás y ocultás secciones, y prendés solo las funciones que vas a usar."],
-] as const;
+const RUBROS = ["Estética", "Barberías", "Peluquerías", "Uñas y pestañas", "Spa y masajes", "Consultorios", "Psicología", "Kinesiología", "Odontología", "Tatuajes", "Fotografía", "Clases y talleres", "Entrenadores", "Canchas y espacios"];
 
 const STEPS = [
   ["Te anotás", "Nombre de tu negocio y tu WhatsApp. Te activamos la prueba en el día."],
@@ -106,11 +105,8 @@ const FAQ = [
   ["¿Cobran comisión por cada turno?", "No. Pagás un abono fijo por mes y el 100% de lo que cobrás es tuyo, directo en tu Mercado Pago o tu cuenta."],
   ["¿Qué pasa cuando termina la prueba?", "Elegís si seguís. Si no activás, tu tienda se pausa sin borrar nada, y la retomás cuando quieras."],
   ["¿Sirve para mi rubro?", "Sí. Funciona para cualquier negocio que trabaje con turnos o reservas: estética, barberías, consultorios, estudios, clases, canchas y mucho más. Y si necesitás algo distinto, lo armamos a tu medida."],
-  ["¿Puedo tener varios profesionales?", "Sí. Cada uno con su horario, sus francos y su agenda. El sistema nunca superpone turnos."],
   ["¿Puedo elegir si cobro seña?", "Sí. Elegís si pedís seña o no, qué porcentaje, o si cobrás el total por adelantado. Lo podés definir servicio por servicio."],
   ["¿Puedo vender cursos sin tener tienda de turnos?", "Sí. El plan Academia trae solo la academia con su campus: tu link abre directo en tus cursos. Y si después querés turnos, lo sumás sin perder nada."],
-  ["¿Cómo reciben el acceso mis alumnos?", "Solos. Cuando el pago se aprueba, por Mercado Pago al instante o cuando confirmás una transferencia, al alumno le llega por mail su usuario, su clave y el comprobante, con tu marca."],
-  ["¿Mis clientes tienen que descargar algo?", "No. Reservan desde el link en el navegador del celular, en menos de un minuto."],
 ];
 
 /* ---------- página ---------- */
@@ -121,8 +117,8 @@ export default function Home() {
       {/* HERO */}
       <section className="relative">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(60%_55%_at_50%_0%,rgba(212,170,85,.16),transparent_70%)]" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-8 lg:grid-cols-[1.1fr_.9fr] lg:pt-16">
-          <div className="space-y-7 text-center lg:text-left">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pb-10 pt-6 lg:grid-cols-[1.1fr_.9fr] lg:pt-14">
+          <div className="space-y-5 text-center lg:text-left">
             <MatsBrand full className="mx-auto w-full max-w-[360px] lg:mx-0" />
             <span className="tagc">Reservas online para todo tipo de negocio</span>
             <h1 className="title-grad text-[44px] leading-[1.02] sm:text-[64px]">
@@ -148,7 +144,7 @@ export default function Home() {
               </span>
             </a>
           </div>
-          <div className="relative mx-auto w-full max-w-[330px]">
+          <div className="relative mx-auto w-full max-w-[290px]">
             <div aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
             <Phone src="/landing/tienda.jpg" alt="Tienda online con turnero" className="relative" />
             <div className="card !absolute -left-10 bottom-[7%] hidden w-[190px] !rounded-2xl p-3.5 sm:block">
@@ -170,14 +166,14 @@ export default function Home() {
 
       {/* CIFRAS */}
       <section className="border-y border-[var(--gold-soft)] bg-[linear-gradient(180deg,#0d0b08,#080706)]">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 py-8 sm:grid-cols-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 py-4 sm:grid-cols-4">
           {[
             ["0%", "comisión por venta"],
             ["24 h", "reservas sin parar"],
             ["10 min", "para tenerla lista"],
             ["100%", "del cobro es tuyo"],
           ].map(([n, t]) => (
-            <div key={t} className="py-3 text-center">
+            <div key={t} className="py-2 text-center">
               <b className="price block text-[38px] leading-none sm:text-[46px]">{n}</b>
               <span className="mt-2 block text-[12px] uppercase tracking-[.18em] text-[var(--soft)]">{t}</span>
             </div>
@@ -187,7 +183,7 @@ export default function Home() {
 
 
       {/* RUBROS */}
-      <section className="mx-auto max-w-5xl space-y-5 px-5 pt-16 text-center">
+      <section className="mx-auto max-w-5xl space-y-3 px-5 pt-8 text-center">
         <p className="eyebrow">Para cualquier negocio que trabaje con reservas</p>
         <div className="flex flex-wrap justify-center gap-2">
           {RUBROS.map((r) => (
@@ -198,9 +194,9 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-28 px-5 py-24">
+      <div className="mx-auto max-w-6xl space-y-14 px-5 py-10 lg:space-y-20 lg:py-14">
         {/* DOLOR */}
-        <section className="mx-auto max-w-3xl space-y-8">
+        <section className="mx-auto max-w-3xl space-y-5">
           <Kicker>El problema</Kicker>
           <H2>Tu tiempo vale más que contestar el chat</H2>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -211,31 +207,31 @@ export default function Home() {
               </li>
             ))}
           </ul>
-          <p className="text-center text-[18px] leading-relaxed">
+          <p className="text-center text-[17px] leading-relaxed">
             Multi Mats ordena todo eso en <b className="text-[var(--pk)]">un solo link</b>. Tus clientes reservan y pagan solos; vos ves la agenda del día en el celular.
           </p>
         </section>
 
         {/* PRODUCTO */}
-        <section className="space-y-24">
-          <div className="space-y-4">
-            <Kicker>El producto</Kicker>
-            <H2>Diseñado para que tu negocio se vea premium</H2>
+        <section className="space-y-10 lg:space-y-14">
+          <div className="space-y-3">
+            <Kicker>Tu turnero online</Kicker>
+            <H2>Reservan, pagan y vuelven. Solos.</H2>
             <Lead>Cada detalle está pensado para que tu cliente confíe, elija y reserve en menos de un minuto.</Lead>
           </div>
           {SHOWCASE.map((s, i) => (
-            <div key={s.title} className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-20 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
-              <div className="relative mx-auto w-full max-w-[300px]">
+            <div key={s.title} className={`grid items-center gap-6 lg:grid-cols-2 lg:gap-16 ${i % 2 ? "lg:[&>*:first-child]:order-2" : ""}`}>
+              <div className={`relative mx-auto w-full ${s.wide ? "max-w-[560px]" : "max-w-[260px]"}`}>
                 <div aria-hidden className="absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.16),transparent)]" />
-                <Phone src={s.img} alt={s.title} className="relative" />
+                {s.wide ? <img src={s.img} alt={s.title} loading="lazy" className="relative block w-full rounded-[18px] shadow-[0_30px_60px_-30px_rgba(0,0,0,.95)]" /> : <Phone src={s.img} alt={s.title} className="relative" />}
               </div>
-              <div className="space-y-5 text-center lg:text-left">
+              <div className="space-y-4 text-center lg:text-left">
                 <p className="eyebrow">
                   {String(i + 1).padStart(2, "0")} · {s.kicker}
                 </p>
-                <h3 className="title-grad text-[32px] leading-[1.1] sm:text-[40px]">{s.title}</h3>
-                <p className="text-[16px] leading-relaxed text-[var(--soft)]">{s.text}</p>
-                <ul className="mx-auto max-w-sm space-y-2.5 text-left lg:mx-0">
+                <h3 className="title-grad text-[30px] leading-[1.1] sm:text-[40px]">{s.title}</h3>
+                <p className="text-[15.5px] leading-relaxed text-[var(--soft)]">{s.text}</p>
+                <ul className="mx-auto max-w-sm space-y-2 text-left lg:mx-0">
                   {s.points.map((p) => (
                     <li key={p} className="flex items-center gap-3 text-[15px]">
                       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] text-[var(--pk)]">
@@ -250,12 +246,9 @@ export default function Home() {
           ))}
         </section>
 
-        {/* ACADEMIA: plato fuerte */}
-        <LandingAcademia />
-
         {/* FUNCIONES */}
-        <section className="space-y-10">
-          <div className="space-y-4">
+        <section className="space-y-6">
+          <div className="space-y-3">
             <Kicker>Todo incluido</Kicker>
             <H2>Lo que hoy pagás en cuatro apps, en una</H2>
           </div>
@@ -272,35 +265,23 @@ export default function Home() {
           </div>
         </section>
 
-        {/* PERSONALIZABLE */}
-        <section className="space-y-10">
-          <div className="space-y-4">
-            <Kicker>Todo personalizable</Kicker>
-            <H2>Tu negocio, tus reglas</H2>
-            <Lead>Cada tienda se configura a su medida. Nada de reglas fijas que no encajan con tu forma de trabajar.</Lead>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CUSTOM.map(([t, d], i) => (
-              <div key={t} className="card-soft flex gap-4 p-5">
-                <span className="price text-[30px] leading-none opacity-80">{String(i + 1).padStart(2, "0")}</span>
-                <span>
-                  <b className="block text-[16px]">{t}</b>
-                  <span className="mt-1 block text-[14px] leading-snug text-[var(--soft)]">{d}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* PRECIO */}
+        <Suspense fallback={null}>
+          <Price />
+        </Suspense>
+
+        {/* ACADEMIA */}
+        <LandingAcademia />
 
         {/* CÓMO FUNCIONA */}
-        <section className="space-y-10">
-          <div className="space-y-4">
+        <section className="space-y-6">
+          <div className="space-y-3">
             <Kicker>Empezar es simple</Kicker>
             <H2>Tres pasos y estás vendiendo</H2>
           </div>
           <ol className="grid gap-4 lg:grid-cols-3">
             {STEPS.map(([t, d], i) => (
-              <li key={t} className="card relative overflow-hidden !rounded-2xl p-6">
+              <li key={t} className="card relative overflow-hidden !rounded-2xl p-5">
                 <span aria-hidden className="price absolute -right-1 -top-4 text-[96px] leading-none opacity-15">
                   {i + 1}
                 </span>
@@ -313,10 +294,10 @@ export default function Home() {
         </section>
 
         {/* AGENCIA */}
-        <section className="relative overflow-hidden rounded-[28px] border border-[var(--gold-line)] bg-[linear-gradient(160deg,#16120c,#080706)] px-6 py-14 sm:px-12">
+        <section className="relative overflow-hidden rounded-[28px] border border-[var(--gold-line)] bg-[linear-gradient(160deg,#16120c,#080706)] px-5 py-8 sm:px-10">
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
-          <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_.9fr]">
-            <div className="space-y-5 text-center lg:text-left">
+          <div className="relative grid items-center gap-6 lg:grid-cols-[1.1fr_.9fr]">
+            <div className="space-y-4 text-center lg:text-left">
               <p className="eyebrow">Más que un turnero</p>
               <h2 className="title-grad text-[34px] leading-[1.08] sm:text-[46px]">
                 Diseñamos lo que tu negocio <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">necesita</em>
@@ -334,7 +315,7 @@ export default function Home() {
                 ["Sistemas automatizados", "Pedidos, reservas, cobros, avisos y reportes que trabajan solos."],
                 ["Tu marca al detalle", "Identidad, colores y textos coherentes en cada pantalla."],
               ].map(([t, d]) => (
-                <li key={t} className="card flex items-start gap-4 !rounded-2xl p-5">
+                <li key={t} className="card flex items-start gap-4 !rounded-2xl p-4">
                   <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--gold-line)] text-[var(--pk)]">
                     <IconCheck size={14} />
                   </span>
@@ -349,8 +330,8 @@ export default function Home() {
         </section>
 
         {/* COMPARACIÓN */}
-        <section className="mx-auto max-w-3xl space-y-10">
-          <div className="space-y-4">
+        <section className="mx-auto max-w-3xl space-y-6">
+          <div className="space-y-3">
             <Kicker>La diferencia</Kicker>
             <H2>Multi Mats frente a otras plataformas</H2>
           </div>
@@ -366,8 +347,8 @@ export default function Home() {
               <tbody>
                 {COMPARE.map(([k, a, b]) => (
                   <tr key={k} className="border-b border-[var(--hair)] last:border-0">
-                    <td className="p-4">{k}</td>
-                    <td className="bg-[rgba(212,170,85,.08)] p-4 font-semibold">
+                    <td className="p-3 sm:p-4">{k}</td>
+                    <td className="bg-[rgba(212,170,85,.08)] p-3 font-semibold sm:p-4">
                       <span className="inline-flex items-center gap-2">
                         <span className="text-[var(--pk)]">
                           <IconCheck size={15} />
@@ -375,7 +356,7 @@ export default function Home() {
                         {a}
                       </span>
                     </td>
-                    <td className="p-4 text-[var(--soft)]">{b}</td>
+                    <td className="p-3 text-[var(--soft)] sm:p-4">{b}</td>
                   </tr>
                 ))}
               </tbody>
@@ -383,20 +364,15 @@ export default function Home() {
           </div>
         </section>
 
-        {/* PRECIO */}
-        <Suspense fallback={null}>
-          <Price />
-        </Suspense>
-
         {/* FAQ */}
-        <section className="mx-auto max-w-3xl space-y-10">
-          <div className="space-y-4">
+        <section className="mx-auto max-w-3xl space-y-6">
+          <div className="space-y-3">
             <Kicker>Preguntas frecuentes</Kicker>
             <H2>Lo que más nos preguntan</H2>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {FAQ.map(([q, a]) => (
-              <details key={q} className="card-soft group p-5 [&_summary::-webkit-details-marker]:hidden">
+              <details key={q} className="card-soft group p-4 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold">
                   {q}
                   <span className="text-[22px] font-light leading-none text-[var(--pk)] transition-transform group-open:rotate-45">+</span>
@@ -408,9 +384,9 @@ export default function Home() {
         </section>
 
         {/* CIERRE */}
-        <section className="card relative overflow-hidden !rounded-3xl px-6 py-16 text-center">
+        <section className="card relative overflow-hidden !rounded-3xl px-5 py-10 text-center">
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_0%,rgba(212,170,85,.2),transparent_70%)]" />
-          <div className="relative mx-auto max-w-2xl space-y-6">
+          <div className="relative mx-auto max-w-2xl space-y-4">
             <span className="mx-auto flex w-fit items-center gap-1 text-[var(--pk)]">
               {[0, 1, 2, 3, 4].map((i) => (
                 <IconStar key={i} size={16} />
@@ -427,7 +403,7 @@ export default function Home() {
         </section>
       </div>
 
-      <footer className="border-t border-[var(--gold-soft)] px-5 py-10 text-center">
+      <footer className="border-t border-[var(--gold-soft)] px-5 py-7 text-center">
         <MatsBrand className="mx-auto w-[120px]" />
         <p className="mt-3 text-[12px] uppercase tracking-[.2em] text-[var(--soft)]">Estrategia. Creación. Evolución.</p>
         <p className="mt-4 text-[12px] text-[var(--soft)]">
@@ -514,8 +490,8 @@ async function Price() {
     .sort((a, b) => (a[1].order ?? 9) - (b[1].order ?? 9));
   if (!list.length) return null;
   return (
-    <section className="mx-auto max-w-6xl space-y-10">
-      <div className="space-y-4 text-center">
+    <section className="mx-auto max-w-6xl space-y-6">
+      <div className="space-y-3 text-center">
         <Kicker>Planes</Kicker>
         <H2>Un plan para cada etapa. Cero comisiones.</H2>
         <p className="mx-auto max-w-2xl text-[16px] text-[var(--soft)]">
@@ -526,20 +502,20 @@ async function Price() {
         {list.map(([k, v]) => {
           const top = k === "pro";
           const on = planList(k, plans);
-          const pts = HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t);
+          const pts = HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t).slice(0, 5);
           const more = Math.max(0, on.length - pts.length);
           return (
             <div
               key={k}
               className={`relative flex flex-col rounded-[24px] p-px ${top ? "bg-[linear-gradient(160deg,rgba(240,210,140,.8),rgba(212,170,85,.15)_45%,rgba(212,170,85,.55))] shadow-[0_40px_80px_-40px_rgba(212,170,85,.4)]" : "bg-[var(--line)]"}`}
             >
-              <div className="flex flex-1 flex-col gap-5 rounded-[23px] bg-[linear-gradient(180deg,#15120d,#0a0908)] p-6">
+              <div className="flex flex-1 flex-col gap-4 rounded-[23px] bg-[linear-gradient(180deg,#15120d,#0a0908)] p-5">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <b className="text-[13px] uppercase tracking-[.2em] text-[var(--pk)]">{v.label}</b>
                     {top && <span className="badge badge-gold !px-3 !py-1 !text-[10px]">Más elegido</span>}
                   </div>
-                  <p className="min-h-[44px] text-[14px] leading-snug text-[var(--soft)]">{v.hint}</p>
+                  <p className="text-[14px] leading-snug text-[var(--soft)] lg:min-h-[44px]">{v.hint}</p>
                 </div>
                 <div>
                   <b className="price block text-[40px] leading-none">{formatPrice(Number(v.price), "ARS")}</b>
