@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Field, Save } from "@/components/form";
+import { tempPassword } from "@/lib/temp-password";
 import { FirstSteps } from "@/components/first-steps";
 import { BottomNav } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
@@ -307,7 +308,8 @@ async function Master({
               name="password"
               type="text"
               minLength={8}
-              hint="Si el email ya tiene cuenta, se usa la suya."
+              defaultValue={tempPassword()}
+              hint="Ya viene una fácil de copiar; podés cambiarla. Si el email ya tiene cuenta, se usa la suya."
             />
           </div>
           <label className="block space-y-1 text-sm">
@@ -530,6 +532,7 @@ async function Master({
                       type="text"
                       minLength={8}
                       required
+                      defaultValue={tempPassword()}
                       placeholder="mínimo 8 caracteres"
                       className={field}
                     />

@@ -1,4 +1,5 @@
 // Panel maestro: solicitudes de prueba gratis, precio del abono y Mercado Pago de Mats.
+import { tempPassword } from "@/lib/temp-password";
 import { cookies, headers } from "next/headers";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -16,11 +17,6 @@ async function admin() {
   return supabase;
 }
 
-const tempPassword = () => {
-  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
-  return "Mats-" + Array.from(bytes, (b) => abc[b % abc.length]).join("");
-};
 
 async function approve(id: string) {
   "use server";
@@ -71,7 +67,7 @@ export async function Solicitudes({ supabase }: { supabase: Sb }) {
         {list.map((s) => {
           const justNow = fresh?.id === s.id;
           const msg = justNow
-            ? `¡Hola ${s.owner}! 🎉 Tu tienda ${s.business} ya está lista en Multi Mats.\n\n🏪 Tu tienda: ${site}/${s.slug}\n🔐 Tu panel: ${site}/${s.slug}/admin\n📧 Usuario: ${s.email}\n🔑 Contraseña: ${fresh!.pw}\n\nCuando entres, cambiá la contraseña en Más → Cuenta. Cualquier duda, escribime por acá.`
+            ? `¡Hola ${s.owner}! 🎉 Tu tienda ${s.business} ya está lista en Multi Mats.\n\n🏪 Tu tienda: ${site}/${s.slug}\n🔐 Tu panel: ${site}/${s.slug}/admin\n\n📧 Tu usuario:\n${s.email}\n\n🔑 Tu contraseña:\n${fresh!.pw}\n\nCuando entres, cambiá la contraseña en Más → Cuenta. Cualquier duda, escribime por acá.`
             : "";
           return (
             <li key={s.id} id={`sol-${s.id}`} className={`card scroll-mt-4 space-y-2 !rounded-xl p-3 ${s.status === "nueva" ? "border-amber-400/40" : ""}`}>
