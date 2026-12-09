@@ -319,7 +319,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         // fundido solo abajo con la página; el logo va en un sello redondo sobre el borde.
         <div className="relative -mx-4 sm:mx-0 sm:mt-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block h-auto max-h-[80vh] w-full object-cover sm:rounded-t-2xl" />
+          <img src={biz.brand.cover} alt={biz.name} className="cover-fade block h-auto max-h-[min(66vw,470px)] w-full object-cover object-center sm:rounded-t-2xl" />
           {biz.brand.logo && (
             <span className="cover-seal absolute -bottom-[56px] left-5 z-[2] grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-full">
               <BrandLogo src={biz.brand.logo} alt="" className="seal-logo h-[86%] w-[86%]" />

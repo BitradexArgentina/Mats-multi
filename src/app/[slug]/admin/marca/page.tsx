@@ -152,7 +152,7 @@ async function Marca({
                 <ImageUpload label="Subí tu logo" name="logo" businessId={biz.id} folder="marca" defaultValue={b.logo} max={900} wide />
               </Spot>
               <Spot zone="banner" title="Banner (foto de portada)" where="La foto grande de arriba de todo: es tu carta de presentación.">
-                <Tip>📐 Ideal <b>1600 × 1000 px</b> (horizontal, casi como la pantalla de una compu). Se ve <b>entera</b>, a todo el ancho y sin recortes: cuanto más alta, más presencia tiene en el celular. Un banner muy finito (tipo 3 a 1) queda chico. Dejá lo importante (nombre, frase) en el centro, sin texto pegado a los bordes. El borde de abajo se funde con la tienda y tu logo va en un círculo abajo a la izquierda.</Tip>
+                <Tip>📐 Ideal <b>1600 × 1000 px</b> (horizontal, casi como la pantalla de una compu). Se ve <b>entera</b>, a todo el ancho y sin recortes: cuanto más alta, más presencia tiene en el celular. Un banner muy finito (tipo 3 a 1) queda chico, y uno vertical (como un flyer o una historia) se recorta arriba y abajo. Dejá lo importante (nombre, frase) en el centro, sin texto pegado a los bordes. El borde de abajo se funde con la tienda y tu logo va en un círculo abajo a la izquierda.</Tip>
                 <ImageUpload label="Subí tu banner" name="cover" businessId={biz.id} folder="marca" defaultValue={b.cover} max={2200} wide />
               </Spot>
               {free && (
