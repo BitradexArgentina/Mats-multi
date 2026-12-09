@@ -237,3 +237,11 @@ select option { background: var(--s1); color: var(--ink); }
 .store-bgimg::after { content: ""; position: absolute; inset: 0; background: var(--bg-base, #080808); opacity: var(--dim, .72); }
 .store.light .store-bgimg::after { background: #f6f3ee; }
 .cover-seal .seal-logo { -webkit-mask-image: none; mask-image: none; border-radius: 9999px; }
+
+/* Mercado Pago en el checkout (mismo bloque que Luciana, en negro y oro) */
+.mpx { background: linear-gradient(160deg, color-mix(in srgb, var(--pk) 14%, transparent), transparent 70%), rgba(10, 9, 8, 0.7); }
+.mpx.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pk) 30%, transparent), 0 14px 34px rgba(0, 0, 0, 0.5); }
+.mpx .metal-chip { background: var(--metal); color: #1a1408; border: 1px solid rgba(255, 255, 255, 0.25); }
+.mpx .mpq { flex: none; width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: var(--pk); background: linear-gradient(135deg, color-mix(in srgb, var(--pk) 22%, transparent), rgba(255, 255, 255, 0.04)); border: 1px solid color-mix(in srgb, var(--pk) 45%, transparent); }
+.mpx .mpd i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--pk)); }
+.mpx .mpd i:last-child { transform: scaleX(-1); }

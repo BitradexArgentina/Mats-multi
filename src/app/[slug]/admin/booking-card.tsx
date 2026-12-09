@@ -25,6 +25,10 @@ export type BookingView = {
   no: string;
   /** Link «Tu turno» de la clienta (ver, cambiar o cancelar). */
   link?: string;
+  /** La clienta todavía no tocó «Enviar comprobante por WhatsApp». */
+  noWa?: boolean;
+  /** La tienda deja que la clienta cambie o cancele su turno. */
+  selfOn?: boolean;
   past: boolean;
   noshow: boolean;
   canNoshow: boolean;
@@ -61,7 +65,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   // Mensaje de confirmación como Luciana: con el link «Tu turno» para verlo, cambiarlo o cancelarlo.
   const url = b.link && typeof window !== "undefined" ? `${window.location.origin}${b.link}` : "";
   const conf = url
-    ? `¡Hola ${first}! 💜 Tu turno quedó confirmado. ¡Muchas gracias por elegir ${bizName} y confiar en nuestro trabajo! ✨\n\n📅 ${b.service} · ${b.when}\n\n🎟️ Tu tarjeta con el turno confirmado:\n👉 ${url}\n\n🔁 Si necesitás modificar o cancelar tu turno, podés hacerlo desde este mismo enlace.\n\n💜 ¡Nos encanta acompañarte y esperamos que disfrutes tu experiencia con nosotros!`
+    ? `¡Hola ${first}! 💜 Tu turno quedó confirmado. ¡Muchas gracias por elegir ${bizName} y confiar en nuestro trabajo! ✨\n\n🎟️ Tu tarjeta con el turno confirmado:\n👉 ${url}${b.selfOn ? "\n\n🔁 Si necesitás modificar o cancelar tu turno, podés hacerlo desde este mismo enlace." : ""}\n\n💜 ¡Nos encanta acompañarte y esperamos que disfrutes tu experiencia con nosotros!`
     : "";
   const MSG: Partial<Record<Kind, string>> = {
     aceptar: conf || `¡Hola ${first}! Te confirmamos tu turno de ${b.service} el ${b.when} en ${bizName}.${b.no ? ` Reserva ${b.no}.` : ""} ¡Te esperamos! ✨`,
@@ -152,6 +156,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
             </span>
           </div>
           {b.client && <span className="block text-[14px] text-[var(--soft)]">{b.client}</span>}
+          {b.noWa && <span className="block rounded-lg border border-amber-400/40 bg-amber-400/[.08] px-2.5 py-1 text-[12.5px] text-amber-200">⏳ Todavía no envió el comprobante por WhatsApp</span>}
           {b.phone && (
             <a
               href={`tel:${b.phone}`}

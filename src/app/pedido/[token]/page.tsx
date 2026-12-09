@@ -7,10 +7,11 @@ import { ServiceArt } from "@/components/service-art";
 import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
 import { brandColor, withDemoBrand } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
-import { nowMs, whenShort } from "@/lib/slots";
+import { nowMs, whenLabel, whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingConfig, Brand, Contact, Payments } from "@/types/db";
 import { MpPay } from "./mp-pay";
+import { SendWa } from "./send-wa";
 import { AplicarCodigo } from "./codigo";
 
 export const metadata = { title: "Tu reserva" };
@@ -28,8 +29,11 @@ type View = {
   discount?: number;
   code?: string | null;
   code_kind?: string | null;
+  wa?: boolean;
+  pay_mode?: string | null;
+  cu?: { n?: string; a?: string; te?: string; em?: string; nota?: string };
   business: { slug: string; name: string; payments: Payments; contact: Contact; brand: Brand; currency: string; tz: string; hold: number; booking: BookingConfig; change_hours: number; reagendar: boolean; codes?: boolean; gcal?: boolean; self?: { on?: boolean } };
-  bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; moves: number }[];
+  bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; moves: number; pro?: string | null; price?: number; due?: number }[];
 };
 
 export default function OrderPage({ params }: PageProps<"/pedido/[token]">) {
@@ -51,7 +55,40 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
   const $ = (n: number) => formatPrice(Number(n), b.currency);
   const p = b.payments;
   const wa = b.contact.whatsapp?.replace(/\D/g, "");
-  const waText = encodeURIComponent(`Hola! Te envío el comprobante de la reserva #${o.no} (${$(o.due)}).`);
+  // Mensaje de la reserva por WhatsApp, igual al de Luciana (bkMsg).
+  const full = o.bookings.reduce((a, k) => a + Number(k.price ?? 0), 0);
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const vipMode = o.pay === "vip" || o.pay_mode === "vip";
+  const lines = o.bookings
+    .map((k) => {
+      const dur = Math.round((Date.parse(k.e) - Date.parse(k.s)) / 60000);
+      return `• ${k.service}${k.pro ? `\n   👩 con ${k.pro}` : ""}\n   📅 ${cap(whenLabel(k.s, dur, b.tz))}\n   💲 ${$(Number(k.price ?? 0))}`;
+    })
+    .join("\n");
+  const disc = Number(o.discount ?? 0) > 0 && o.code ? `\n${o.code_kind === "giftcard" ? "🎁 Gift card" : "🏷️ Cupón"} ${o.code}: -${$(Number(o.discount))}` : "";
+  const rest = full - Number(o.due) - Number(o.discount ?? 0);
+  const pago = vipMode
+    ? `⭐ Reserva sin seña\nTotal a abonar en el local: ${$(full)}`
+    : `${o.pay_mode === "sena" ? `Seña (${Number(b.booking?.dep ?? 30)}%): ` : "Pago total: "}${$(o.due)} · ${o.pay === "mp" ? "Mercado Pago" : "Transferencia"}${disc}${rest > 0 ? `\nResto a abonar en el local: ${$(rest)}` : ""}`;
+  const cu = o.cu ?? {};
+  const waMsg = [
+    `💜 *NUEVA RESERVA* · #${o.no}`,
+    "━━━━━━━━━━━━━━",
+    "",
+    "👤 *Cliente*",
+    `${cu.n ?? ""} ${cu.a ?? ""}`.trim(),
+    `📞 ${cu.te ?? ""}`,
+    `✉️ ${cu.em ?? ""}`,
+    "",
+    `📅 *Turno${o.bookings.length > 1 ? "s" : ""}*`,
+    lines,
+    "",
+    "💳 *Pago*",
+    pago,
+    ...(cu.nota ? ["", `📝 ${cu.nota}`] : []),
+    "",
+    vipMode || o.pay_status === "pagado" ? "¡Gracias! Quedo atenta a la confirmación 😊" : "Adjunto el comprobante de pago 🧾",
+  ].join("\n");
 
   // Sumar algo más (como en Luciana)
   const { data: biz } = await supabase.from("businesses").select("id").eq("slug", b.slug).maybeSingle();
@@ -299,10 +336,12 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           <ShareButton url={`/${b.slug}`} title={b.name} />
         </div>
 
-        {wa && !paid && !expired && (
-          <a href={`https://wa.me/${wa}?text=${waText}`} target="_blank" rel="noopener" className="btn btn-primary">
-            <IconWhatsApp /> <span className="flex-1">Enviar comprobante por WhatsApp</span> <IconArrow />
-          </a>
+        {wa && !expired && (!paid || !o.wa) && (
+          <SendWa
+            token={token}
+            href={`https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}`}
+            label={paid || vipMode ? "Confirmar por WhatsApp" : "Enviar comprobante por WhatsApp"}
+          />
         )}
         <Link href={`/${b.slug}`} className="btn btn-outline">
           <IconStore /> Volver a la tienda

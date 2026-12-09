@@ -472,22 +472,71 @@ export function Checkout(props: Props) {
                 <p>Seleccioná cómo vas a pagar {effMode === "sena" ? "la seña" : "el total"}.</p>
               </div>
               {mp && (
-                <button onClick={() => setPay("mp")} className={`card w-full space-y-3 p-4 text-left ${pay === "mp" ? "glow !border-2 !border-[var(--brand)]" : ""}`}>
-                  <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setPay("mp")}
+                  className={`mpx relative w-full space-y-3 rounded-[22px] border-[1.5px] p-3.5 text-left ${pay === "mp" ? "on border-[var(--pk)]" : "border-[color-mix(in_srgb,var(--pk)_55%,transparent)]"}`}
+                >
+                  <span className="absolute left-3 top-3 z-[1]">
                     <Radio on={pay === "mp"} color="var(--pk)" />
-                    <span className="rounded-lg bg-[#00b1ea] px-3 py-1 font-head text-[15px] font-semibold text-white">mercado pago</span>
-                    <span className="muted ml-auto flex items-center gap-1 text-xs">
-                      <IconLock size={16} /> Pago 100% seguro
+                  </span>
+                  <div className="flex items-center gap-3 pl-[30px]">
+                    <img src="/pay/mp-logo.webp" width={420} height={124} alt="Mercado Pago" className="block h-[clamp(34px,11vw,52px)] w-auto flex-none" />
+                    <span className="h-8 w-px flex-none bg-[var(--line)]" />
+                    <span className="ml-auto flex items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-[var(--pk)] py-1.5 pl-2.5 pr-3.5 font-head text-[clamp(11px,3vw,13px)] font-semibold leading-tight text-[var(--ink)]">
+                      <MpShield size={26} />
+                      <span>
+                        Pago 100%
+                        <br />
+                        seguro
+                      </span>
                     </span>
                   </div>
-                  <p className="font-semibold">Pagá de forma rápida y segura.</p>
-                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                    {["VISA", "Mastercard", "AMEX", "Naranja X", "Cabal", "Diners", "Dinero en cuenta"].map((b) => (
-                      <span key={b} className="rounded-md border border-[var(--line)] bg-[var(--s1)] px-2 py-1 text-[var(--ink)]">
-                        {b}
+                  {pay === "mp" ? (
+                    <>
+                      <h3 className="font-head text-[clamp(19px,5.4vw,26px)] font-bold leading-[1.45] text-[var(--ink)]">
+                        Pagá de forma rápida y segura con{" "}
+                        <em className="metal-chip inline-block rounded-full px-3.5 not-italic">Mercado Pago</em>
+                      </h3>
+                      <div className="flex items-center gap-3 text-[clamp(14px,3.9vw,17px)] leading-snug text-[var(--ink)]">
+                        <span className="mpq">
+                          <MpWallet />
+                        </span>
+                        <span>Usá tus tarjetas guardadas o el dinero disponible en tu cuenta.</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[clamp(14px,3.9vw,17px)] leading-snug text-[var(--ink)]">
+                        <span className="mpq">
+                          <MpShield />
+                        </span>
+                        <span>Comprá con la tranquilidad y protección que te da Mercado Pago.</span>
+                      </div>
+                      <div className="mpd flex items-center gap-2.5">
+                        <i />
+                        <b className="whitespace-nowrap rounded-full border-[1.5px] border-[color-mix(in_srgb,var(--pk)_60%,transparent)] bg-white/5 px-3.5 py-1 font-head text-[clamp(12px,3.4vw,14px)] font-semibold">
+                          Medios de pago disponibles
+                        </b>
+                        <i />
+                      </div>
+                    </>
+                  ) : (
+                    <span className="block font-head text-[15px] font-semibold text-[var(--ink)]">Pagá de forma rápida y segura.</span>
+                  )}
+                  <img
+                    src="/pay/mp-medios.webp"
+                    width={900}
+                    height={117}
+                    alt="Medios de pago: Visa, Mastercard, American Express, Naranja X, Cabal, Diners Club y Mercado Pago"
+                    className="block h-auto w-full"
+                  />
+                  {pay === "mp" && (
+                    <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/[.07] px-3.5 py-3">
+                      <img src="/pay/mp-manos.webp" width={120} height={92} alt="" className="h-auto w-[clamp(46px,14vw,64px)] flex-none" />
+                      <i className="w-px flex-none self-stretch bg-[var(--line)]" />
+                      <span>
+                        <b className="mb-0.5 block font-head text-[clamp(15px,4.2vw,18px)] font-semibold leading-tight text-[var(--ink)]">Te llevaremos a Mercado Pago</b>
+                        <span className="muted text-[clamp(13px,3.6vw,15px)] leading-snug">Al confirmar el pedido vas a poder elegir cómo querés pagar.</span>
                       </span>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </button>
               )}
               {transfer && (
@@ -615,5 +664,24 @@ function AmountOption(p: {
       </span>
       <Radio on={p.on} color={p.color} />
     </button>
+  );
+}
+
+function MpWallet({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17a1 1 0 0 1 1 1v2" />
+      <path d="M4 7.5V17a2 2 0 0 0 2 2h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5z" />
+      <circle cx="15.5" cy="13.5" r="1" />
+    </svg>
+  );
+}
+
+function MpShield({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+      <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </svg>
   );
 }

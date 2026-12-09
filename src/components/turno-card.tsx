@@ -127,7 +127,7 @@ function heart(x: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
 }
 
 /** Encabezado: logo de la tienda o, si no hay, su nombre. Devuelve dónde termina. */
-function header(x: CanvasRenderingContext2D, d: CardData, logo: HTMLImageElement | null, cx: number, top: number, maxW: number, maxH: number, serif: string) {
+function header(x: CanvasRenderingContext2D, d: { biz: string }, logo: HTMLImageElement | null, cx: number, top: number, maxW: number, maxH: number, serif: string) {
   if (logo) {
     const k = Math.min(maxW / logo.naturalWidth, maxH / logo.naturalHeight);
     const w = logo.naturalWidth * k,
@@ -320,7 +320,14 @@ export async function drawCard(d: CardData) {
   return c;
 }
 
+export type StoryBase = { biz: string; logo?: string | null; handle?: string };
+
 export async function drawStory(d: CardData) {
+  return storyFrom(d, await drawCard(d));
+}
+
+/** Historia 1080×1920: logo arriba, la tarjeta en el medio, el @ del negocio y marca de agua. */
+export async function storyFrom(d: StoryBase, card: HTMLCanvasElement) {
   const W = 1080,
     H = 1920,
     c = document.createElement("canvas");
@@ -329,7 +336,6 @@ export async function drawStory(d: CardData) {
   const x = c.getContext("2d")!;
   const serif = fam("--font-display", "Georgia, serif"),
     sans = fam("--font-head", "Arial, sans-serif");
-  const card = await drawCard(d);
   const logo = await loadImg(d.logo);
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#0d0b08");
@@ -465,34 +471,77 @@ function NetIcon({ k }: { k: "ig" | "fb" | "tk" }) {
 }
 
 export function TurnoCard({ data, socials }: { data: Omit<CardData, "handle">; socials: Socials }) {
+  const handle = pickHandle(socials);
+  const d: CardData = { ...data, handle };
+  return (
+    <ShareKit
+      key={JSON.stringify(d)}
+      socials={socials}
+      card={() => drawCard(d)}
+      story={async () => storyFrom(d, await drawCard(d))}
+      names={["Turno confirmado.jpg", "Turno confirmado historia.jpg", "Mi turno.jpg"]}
+      alt="Turno confirmado"
+      ratio="aspect-[1672/941]"
+    />
+  );
+}
+
+export function pickHandle(socials: Socials) {
+  if (socials.ig) return handleOf("ig", socials.ig);
+  const t = NETS.find(([k]) => socials[k]);
+  return t ? handleOf(t[0], socials[t[0]]) : "";
+}
+
+/** Vista previa + «Compartir en mi historia» + Descargar · Horizontal + etiquetanos/seguinos (como Luciana). */
+export function ShareKit({
+  socials,
+  card,
+  story,
+  names,
+  alt,
+  ratio,
+  note,
+  full,
+  preview = true,
+}: {
+  socials: Socials;
+  card: () => Promise<HTMLCanvasElement>;
+  story: () => Promise<HTMLCanvasElement>;
+  names: [string, string, string];
+  alt: string;
+  ratio: string;
+  note?: string;
+  full?: { label: string; sub: string; draw: () => Promise<HTMLCanvasElement>; name: string };
+  preview?: boolean;
+}) {
   const tag = NETS.find(([k]) => socials[k]);
-  const handle = tag ? handleOf(tag[0], socials[tag[0]]) : "";
-  const d: CardData = { ...data, handle: socials.ig ? handleOf("ig", socials.ig) : handle };
+  const handle = socials.ig ? handleOf("ig", socials.ig) : tag ? handleOf(tag[0], socials[tag[0]]) : "";
   const [img, setImg] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
-  const story = useRef<File | null>(null);
-  const key = JSON.stringify(d);
+  const storyFile = useRef<File | null>(null);
+  const fns = useRef({ card, story, file: names[2] });
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const dd = JSON.parse(key) as CardData;
-      const c = await drawCard(dd);
-      if (!alive) return;
-      try {
-        setImg(c.toDataURL("image/jpeg", 0.9));
-      } catch {
-        setImg(null);
+      if (preview) {
+        const c = await fns.current.card();
+        if (!alive) return;
+        try {
+          setImg(c.toDataURL("image/jpeg", 0.9));
+        } catch {
+          setImg(null);
+        }
       }
       try {
-        const s = await drawStory(dd);
-        story.current = new File([await blobOf(s)], "Mi turno.jpg", { type: "image/jpeg" });
+        const s = await fns.current.story();
+        storyFile.current = new File([await blobOf(s)], fns.current.file, { type: "image/jpeg" });
       } catch {}
     })();
     return () => {
       alive = false;
     };
-  }, [key]);
+  }, [preview]);
 
   const say = (m: string) => {
     setHint(m);
@@ -509,10 +558,8 @@ export function TurnoCard({ data, socials }: { data: Omit<CardData, "handle">; s
     }
   }
 
-  async function save(kind: "story" | "card") {
-    const c = kind === "card" ? await drawCard(d) : await drawStory(d);
+  async function saveCanvas(c: HTMLCanvasElement, n: string, done = "Descargada") {
     const b = await blobOf(c);
-    const n = kind === "card" ? "Turno confirmado.jpg" : "Turno confirmado historia.jpg";
     try {
       const f = new File([b], n, { type: "image/jpeg" });
       if (/iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) {
@@ -530,16 +577,16 @@ export function TurnoCard({ data, socials }: { data: Omit<CardData, "handle">; s
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
-    say("Tarjeta descargada");
+    say(done);
   }
 
   async function share() {
     const ok = await copy();
-    let f = story.current;
+    let f = storyFile.current;
     if (!f) {
       say("Preparando tu imagen…");
-      f = new File([await blobOf(await drawStory(d))], "Mi turno.jpg", { type: "image/jpeg" });
-      story.current = f;
+      f = new File([await blobOf(await story())], names[2], { type: "image/jpeg" });
+      storyFile.current = f;
     }
     const msg = handle ? (ok ? `Copiamos ${handle}. En la historia tocá «Aa» o el sticker de mención y pegalo.` : `Etiquetanos como ${handle}.`) : "¡Gracias por compartir!";
     try {
@@ -551,7 +598,7 @@ export function TurnoCard({ data, socials }: { data: Omit<CardData, "handle">; s
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
     }
-    await save("story");
+    await saveCanvas(await story(), names[1]);
     say(msg);
   }
 
@@ -559,26 +606,39 @@ export function TurnoCard({ data, socials }: { data: Omit<CardData, "handle">; s
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl border border-[var(--gold-line)] bg-[#070605] shadow-[0_20px_40px_-20px_rgba(0,0,0,.9)]">
-        {img ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="Turno confirmado" className="block aspect-[1672/941] w-full" />
-        ) : (
-          <div className="grid aspect-[1672/941] place-items-center text-sm text-[var(--soft)]">Preparando tu tarjeta…</div>
-        )}
-      </div>
+      {preview && (
+        <div className="overflow-hidden rounded-2xl border border-[var(--gold-line)] bg-[#070605] shadow-[0_20px_40px_-20px_rgba(0,0,0,.9)]">
+          {img ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={img} alt={alt} className={`block w-full ${ratio}`} />
+          ) : (
+            <div className={`grid place-items-center text-sm text-[var(--soft)] ${ratio}`}>Preparando tu tarjeta…</div>
+          )}
+        </div>
+      )}
       <button type="button" onClick={share} className="btn btn-primary !min-h-[52px] !rounded-2xl">
         Compartir en mi historia
       </button>
       <div className="flex items-center justify-center gap-1.5 text-[13px] text-[var(--soft)]">
-        <button type="button" onClick={() => save("story")} className="px-1.5 py-1 underline underline-offset-2">
+        <button type="button" onClick={async () => saveCanvas(await story(), names[1])} className="px-1.5 py-1 underline underline-offset-2">
           Descargar
         </button>
         <i className="not-italic opacity-60">·</i>
-        <button type="button" onClick={() => save("card")} className="px-1.5 py-1 underline underline-offset-2">
+        <button type="button" onClick={async () => saveCanvas(await card(), names[0])} className="px-1.5 py-1 underline underline-offset-2">
           Horizontal
         </button>
       </div>
+      {note && <p className="text-center text-[12.5px] text-[var(--soft)]">{note}</p>}
+      {full && (
+        <button
+          type="button"
+          onClick={async () => saveCanvas(await full.draw(), full.name, "Descargada con monto y código. Guardala, no la compartas.")}
+          className="flex w-full flex-col items-center rounded-2xl border border-dashed border-[var(--gold-line)] px-4 py-2.5 text-[14px] font-semibold"
+        >
+          {full.label}
+          <small className="text-[12px] font-normal text-[var(--soft)]">{full.sub}</small>
+        </button>
+      )}
       {(handle || follow.length > 0) && (
         <div className="space-y-2.5 rounded-2xl border border-[var(--gold-soft)] bg-[linear-gradient(135deg,rgba(212,170,85,.10),rgba(212,170,85,.03))] p-3">
           {handle && (
@@ -613,4 +673,150 @@ export function TurnoCard({ data, socials }: { data: Omit<CardData, "handle">; s
       )}
     </div>
   );
+}
+
+/* ---------- Gift card (mismo diseño que GiftCardView, en canvas para descargar) ---------- */
+export type GiftDraw = { biz: string; logo?: string | null; para: string; de?: string; msg?: string; label: string; value: string; code: string; exp: string; handle?: string };
+
+export async function drawGift(g: GiftDraw, hidden: boolean) {
+  const W = 1550,
+    H = 1014,
+    q = W / 100,
+    c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d")!;
+  const serif = fam("--font-display", "Georgia, serif"),
+    sans = fam("--font-head", "Arial, sans-serif");
+  try {
+    await Promise.race([Promise.all([`italic 600 60px ${serif}`, `600 50px ${sans}`].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 3000))]);
+  } catch {}
+  const logo = await loadImg(g.logo);
+  rr(x, 0, 0, W, H, 4.2 * q);
+  x.save();
+  x.clip();
+  const bg = x.createLinearGradient(0, 0, W * 0.6, H);
+  bg.addColorStop(0, "#1b1915");
+  bg.addColorStop(0.7, "#0b0a09");
+  x.fillStyle = bg;
+  x.fillRect(0, 0, W, H);
+  const rg = (cx: number, cy: number, r: number, col: string) => {
+    const k = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    k.addColorStop(0, col);
+    k.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = k;
+    x.fillRect(0, 0, W, H);
+  };
+  rg(W * 0.85, 0, W * 0.7, "rgba(212,170,85,.22)");
+  rg(0, H, W * 0.55, "rgba(212,170,85,.14)");
+  x.restore();
+  rr(x, 1, 1, W - 2, H - 2, 4.2 * q);
+  x.strokeStyle = "rgba(212,170,85,.38)";
+  x.lineWidth = 3;
+  x.stroke();
+  rr(x, 2.2 * q, 2.2 * q, W - 4.4 * q, H - 4.4 * q, 2.6 * q);
+  x.strokeStyle = "rgba(212,170,85,.3)";
+  x.lineWidth = 2;
+  x.stroke();
+
+  // logo y pastilla
+  const lb = header(x, g, logo, W / 2, 5 * q, 40 * q, 10 * q, serif);
+  x.font = `700 ${2.1 * q}px ${sans}`;
+  try {
+    (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${0.42 * 2.1 * q}px`;
+  } catch {}
+  const pt = "GIFT CARD",
+    pw = x.measureText(pt).width + 5.2 * q,
+    ph = 2.1 * q + 1.4 * q,
+    py = lb + 1.2 * q;
+  rr(x, (W - pw) / 2, py, pw, ph, ph / 2);
+  x.fillStyle = metal(x, py, py + ph);
+  x.fill();
+  x.fillStyle = "#17130b";
+  x.textAlign = "center";
+  x.fillText(pt, W / 2 + 0.2 * q, py + ph / 2 + 0.75 * q);
+  try {
+    (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+  } catch {}
+
+  // PARA
+  const bx = 6 * q,
+    by = 33 * q,
+    bw = 46 * q,
+    bh = 15 * q;
+  rr(x, bx, by, bw, bh, 2 * q);
+  x.fillStyle = "rgba(0,0,0,.35)";
+  x.fill();
+  x.strokeStyle = "rgba(212,170,85,.38)";
+  x.lineWidth = 2;
+  x.stroke();
+  x.textAlign = "left";
+  x.fillStyle = GOLD[2];
+  x.font = `500 ${1.9 * q}px ${sans}`;
+  x.fillText("P A R A", bx + 3 * q, by + 4.4 * q);
+  const nm = fit(x, g.para || "Su nombre", (z) => `italic 600 ${z}px ${serif}`, 6.4 * q, bw - 9 * q, 2.4 * q);
+  x.fillStyle = "#f4ead2";
+  x.fillText(nm.s, bx + 3 * q, by + 10.6 * q);
+  x.fillStyle = GOLD[2];
+  x.font = `${3 * q}px ${serif}`;
+  x.textAlign = "right";
+  x.fillText("♡", bx + bw - 2.4 * q, by + bh - 1.8 * q);
+
+  // dedicatoria
+  if (g.msg || g.de) {
+    x.textAlign = "right";
+    let y = 36 * q;
+    if (g.msg) {
+      x.font = `italic 500 ${3.1 * q}px ${serif}`;
+      x.fillStyle = "#efe3c4";
+      const words = `“${g.msg}”`.split(" ");
+      let line = "";
+      const lines: string[] = [];
+      for (const w of words) {
+        const t = line ? line + " " + w : w;
+        if (x.measureText(t).width > 34 * q && line) {
+          lines.push(line);
+          line = w;
+        } else line = t;
+      }
+      if (line) lines.push(line);
+      lines.slice(0, 4).forEach((l) => {
+        x.fillText(l, W - 6 * q, y);
+        y += 3.9 * q;
+      });
+    }
+    if (g.de) {
+      x.font = `600 ${2.5 * q}px ${sans}`;
+      x.fillStyle = GOLD[2];
+      x.fillText(g.msg ? g.de : `De ${g.de}`, W - 6 * q, y + 0.6 * q);
+    }
+  }
+
+  // valor
+  x.textAlign = "left";
+  const vy = H - 5.5 * q;
+  const value = hidden && g.label === "MONTO" ? "$ ••••" : g.value;
+  const v = fit(x, value, (z) => `600 ${z}px ${sans}`, 5.6 * q, 56 * q, 2.4 * q);
+  x.strokeStyle = "rgba(212,170,85,.38)";
+  x.lineWidth = 2;
+  x.beginPath();
+  x.moveTo(6 * q, vy - v.z - 5 * q);
+  x.lineTo(6 * q + Math.min(56 * q, Math.max(20 * q, x.measureText(v.s).width)), vy - v.z - 5 * q);
+  x.stroke();
+  x.fillStyle = GOLD[2];
+  x.font = `500 ${1.9 * q}px ${sans}`;
+  x.fillText(g.label.split("").join(" "), 6 * q, vy - v.z - 1.6 * q);
+  x.font = `600 ${v.z}px ${sans}`;
+  x.fillStyle = metal(x, vy - v.z, vy);
+  x.fillText(v.s, 6 * q, vy - 0.4 * q);
+
+  // código
+  x.textAlign = "right";
+  x.font = `600 ${3 * q}px ui-monospace, monospace`;
+  x.fillStyle = "#f4ead2";
+  x.fillText(hidden ? "••-••••-••••" : g.code, W - 6 * q, vy - 3.2 * q);
+  x.font = `500 ${1.9 * q}px ${sans}`;
+  x.fillStyle = "#a39a8c";
+  x.fillText(g.exp, W - 6 * q, vy - 0.4 * q);
+  return c;
 }

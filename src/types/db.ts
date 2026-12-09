@@ -181,6 +181,7 @@ export type Order = {
   receipt_path: string | null;
   access_token: string;
   mp_payment_id: string | null;
+  wa_sent_at?: string | null;
   discount?: number;
   code?: string | null;
   code_kind?: "cupon" | "giftcard" | null;
@@ -356,6 +357,7 @@ export type Database = {
         Returns: Json;
       };
       order_view: { Args: { p_token: string }; Returns: Json };
+      order_wa: { Args: { p_token: string }; Returns: boolean };
       clients_summary: { Args: { p_business: string }; Returns: Json };
       bk_manual: {
         Args: {

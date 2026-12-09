@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { IconArrow, IconShare } from "@/components/icons";
 import { gcFmt } from "@/lib/giftcard";
+import { ShareKit, drawGift, pickHandle, storyFrom, type GiftDraw } from "@/components/turno-card";
 
 export const gcKey = (slug: string) => `mats-gc-${slug}`;
 
@@ -39,5 +40,23 @@ export function GiftShare({ name, code }: { name: string; code: string }) {
     >
       <IconShare size={20} /> Compartir · {gcFmt(code)}
     </button>
+  );
+}
+
+/** Compartir en historia y descargar la gift card (como Luciana): para compartir, monto y código ocultos. */
+export function GiftKit({ g, socials }: { g: GiftDraw; socials: { ig?: string; fb?: string; tk?: string } }) {
+  const d = { ...g, handle: pickHandle(socials) };
+  return (
+    <ShareKit
+      preview={false}
+      socials={socials}
+      card={() => drawGift(d, true)}
+      story={async () => storyFrom(d, await drawGift(d, true))}
+      names={["Mi gift card.jpg", "Mi gift card historia.jpg", "Mi gift card.jpg"]}
+      alt="Gift card"
+      ratio="aspect-[1550/1014]"
+      note="Para compartir, el monto y el código salen ocultos"
+      full={{ label: "Descargar con monto y código", sub: "para usarla en el local", draw: () => drawGift(d, false), name: "Mi gift card - con codigo.jpg" }}
+    />
   );
 }
