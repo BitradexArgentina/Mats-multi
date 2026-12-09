@@ -1560,4 +1560,24 @@ document.head.appendChild(st)})();
 (function(){function add(){document.querySelectorAll("footer .w").forEach(function(w){if(w.querySelector(".mm-by"))return;var a=document.createElement("a");a.className="mm-by";a.href="/";a.textContent="¿Querés tu propia academia online? Creala gratis con Multi Mats";a.style.cssText="display:block;margin-top:10px;font-size:12px;color:var(--g);text-decoration:none";w.appendChild(a)})}
 add();new MutationObserver(add).observe(document.body,{childList:true,subtree:true})})();
 
+/* ---------- Inicio del panel de la academia: primero lo que hay que aprobar, claro y en orden ---------- */
+function rsHead(t,sub,n,hot){return'<div style="display:flex;align-items:center;gap:10px;margin:18px 0 8px"><h3 style="margin:0;font-size:18px">'+t+'</h3>'+(n?'<span class="al9n"'+(hot?'':' style="background:rgba(255,255,255,.12);color:inherit"')+'>'+n+'</span>':'')+'</div>'+(sub?'<p class="m" style="font-size:13px;margin:-2px 0 10px">'+sub+'</p>':'')}
+function pResumen(){var S=D.students||[],now=Date.now(),
+ ap=S.filter(function(s){return s.st==="pendiente"||s.pst==="pendiente"}).sort(function(a,b){return(b.at||0)-(a.at||0)}),
+ mp=S.filter(function(s){return s.mp&&(s.st==="pagado"||s.st==="senia")&&now-(s.at||0)<7*DAY}).sort(function(a,b){return(b.at||0)-(a.at||0)}),
+ sn=S.filter(function(s){return s.st==="senia"}),rs=S.filter(function(s){return s.st==="reservado"}),
+ ld=alertsNew().filter(function(a){return a.tab==="leads"});
+ var kp=function(n,t,hot){return'<div class="card" style="margin:0;padding:14px;'+(hot&&n?'border-color:var(--g);background:rgba(201,162,75,.1)':'')+'"><b style="display:block;font-size:26px;line-height:1.1'+(hot&&n?';color:var(--g)':'')+'">'+n+'</b><span style="font-size:12.5px;color:var(--m)">'+t+'</span></div>'};
+ var h='<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">'+kp(ap.length,"Para aprobar",1)+kp(mp.length,"Pagaron por Mercado Pago (7 días)")+kp(sn.length,"Con seña, falta saldo")+kp(rs.length,"Inscriptos sin pagar")+'</div>';
+ h+=rsHead("Para aprobar ahora",ap.length?"1. Tocá «Comprobante» y fijate que el monto coincida. 2. Tocá «Aceptar»: el alumno recibe su usuario, su clave y el comprobante por mail al instante.":"",ap.length,1);
+ h+=ap.length?ap.map(function(s){return'<div style="border:1px solid var(--g);border-left:5px solid var(--g);border-radius:14px;padding:4px 6px;margin:8px 0;background:rgba(201,162,75,.06)"><div style="display:flex;justify-content:space-between;padding:6px 8px 0"><span class="al9g">'+(s.pst==="pendiente"?"Cuota para aprobar":s.mode==="senia"?"Seña para aprobar":"Pago para aprobar")+'</span><span class="m" style="font-size:12px">'+ago(s.at||now)+'</span></div>'+pagoCard(s,"ver")+'</div>'}).join(""):'<div class="card" style="margin:0;display:flex;gap:10px;align-items:center"><span style="font-size:22px">✓</span><span>No hay alumnos para aprobar. Está todo al día.</span></div>';
+ if(mp.length){h+=rsHead("Pagaron por Mercado Pago","No tenés que hacer nada: el acceso y el comprobante ya les llegaron por mail.",mp.length);
+  h+='<div class="card" style="margin:0;padding:6px 14px">'+mp.slice(0,8).map(function(s){var c=course(s.cid);return'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--l)"><span style="min-width:0"><b>'+esc(s.name)+'</b><br><small class="m">'+esc(c?c.t:"")+' · '+(s.st==="senia"?"Seña":s.mode==="cuotas"?"Cuota "+(s.paidN||1)+" de "+(s.cuotas||1):"Pago total")+'</small></span><span style="text-align:right;flex:none"><b>'+money(s.paid||0)+'</b><br><small class="m">'+ago(s.at||now)+'</small></span></div>'}).join("")+'</div>'}
+ var cl=certList();if(cl)h+=rsHead("Certificados","Aprobalos cuando el alumno termine el curso.",0)+cl;
+ if(ld.length)h+=rsHead("Interesados",'Pidieron información: escribiles por WhatsApp.',ld.length)+ld.map(function(a){return alCard(a)}).join("");
+ if(sn.length)h+='<details class="card" style="margin-top:14px"><summary style="font-weight:700;cursor:pointer">Con seña, falta el saldo ('+sn.length+')</summary>'+sn.map(function(s){return pagoCard(s,"senia")}).join("")+'</details>';
+ if(rs.length)h+='<details class="card" style="margin-top:10px"><summary style="font-weight:700;cursor:pointer">Inscriptos que todavía no pagaron ('+rs.length+')</summary>'+rs.map(function(s){return pagoCard(s,"res")}).join("")+'</details>';
+ h+='<div style="margin:16px 0 4px;text-align:right"><button class="btn s o" id="alh">Ver avisos anteriores</button></div>';
+ return h+pResumen4()}
+
 </script></body></html>

@@ -20,6 +20,7 @@ import { markSeen } from "./actions";
 import { FraseDelDia, Soporte } from "./panel-extras";
 import { Musica } from "./music-player";
 import { musicList } from "@/lib/music";
+import { academiaCourses, academiaOn } from "@/lib/academia";
 
 export const metadata = { title: "Panel" };
 
@@ -68,6 +69,21 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
+  // Academia: alumnos esperando aprobación (pago por transferencia, seña o cuota con comprobante).
+  const aca = academiaOn(biz);
+  const [acaRows, acaCourses] = aca
+    ? await Promise.all([
+        supabase
+          .from("academia_students")
+          .select("id, name, status, course_id, data, created_at")
+          .eq("business_id", biz.id)
+          .or("status.eq.pendiente,data->s->>pst.eq.pendiente")
+          .order("created_at", { ascending: false })
+          .limit(20)
+          .then((r) => r.data ?? []),
+        academiaCourses(biz.id),
+      ])
+    : [[], []];
   if (!allowed) {
     return (
       <section className="space-y-2">
@@ -193,6 +209,8 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         </div>
       </div>
 
+      {aca && <AcademiaPend slug={slug} rows={acaRows as unknown as AcaRow[]} courses={acaCourses} money={$} tz={biz.tz} />}
+
       <SetupProgress slug={slug} steps={setup} />
 
       {/* Lo que ya ganó con Multi Mats: la mejor razón para quedarse. */}
@@ -268,5 +286,58 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         </ul>
       </div>
     </section>
+  );
+}
+
+type AcaRow = { id: number; name: string | null; status: string; course_id: string; data: { s?: Record<string, unknown> } | null; created_at: string };
+
+/** Inicio: alumnos de la academia para aprobar, claros y en orden (lo más nuevo arriba). */
+function AcademiaPend({ slug, rows, courses, money, tz }: { slug: string; rows: AcaRow[]; courses: { id: string; t: string }[]; money: (n: number) => string; tz: string }) {
+  const panel = `/${slug}/academia#/panel`;
+  const when = (iso: string) => new Intl.DateTimeFormat("es-AR", { timeZone: tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return (
+    <div className={`card space-y-3 p-4 lg:col-span-2 ${rows.length ? "border-amber-400/50" : ""}`}>
+      <div className="flex items-center gap-2">
+        <span className={`h-3 w-3 rounded-full ${rows.length ? "bg-amber-400 shadow-[0_0_0_4px_rgba(251,191,36,.2)]" : "bg-emerald-400"}`} />
+        <h2 className="font-head text-[20px] font-bold">Academia · para aprobar ({rows.length})</h2>
+      </div>
+      {rows.length === 0 ? (
+        <p className="muted text-sm">
+          No hay alumnos esperando. Los pagos por Mercado Pago se aprueban solos y el acceso les llega por mail.{" "}
+          <a href={panel} className="brand underline-offset-2 hover:underline">
+            Abrir panel de la academia
+          </a>
+        </p>
+      ) : (
+        <>
+          <p className="text-[13px] text-[var(--soft)]">Revisá el comprobante y tocá «Aceptar»: el alumno recibe su usuario, su clave y el comprobante por mail al instante.</p>
+          <ul className="space-y-2">
+            {rows.map((r) => {
+              const s = r.data?.s ?? {};
+              const cuota = s.pst === "pendiente";
+              const kind = cuota ? `Cuota ${Number(s.paidN ?? 0) + 1} de ${Number(s.cuotas ?? 1)}` : s.mode === "senia" ? "Seña" : "Pago";
+              const amt = Number((cuota ? s.pamt : s.amt) ?? 0);
+              const course = courses.find((c) => c.id === r.course_id)?.t ?? "";
+              return (
+                <li key={r.id} className="flex items-center gap-3 rounded-xl border border-amber-400/35 bg-amber-400/[.05] p-3">
+                  <span className="text-[20px] leading-none">🧾</span>
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate text-[14.5px]">{r.name || "Alumno"}</b>
+                    <span className="block truncate text-[12.5px] text-[var(--soft)]">
+                      {kind}
+                      {amt > 0 ? ` · ${money(amt)}` : ""}
+                      {course ? ` · ${course}` : ""} · {when(r.created_at)}
+                    </span>
+                  </div>
+                  <a href={panel} className="h-9 shrink-0 rounded-full [background:var(--metal)] px-3 text-[12.5px] font-semibold leading-9 text-[#17130b]">
+                    Revisar
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

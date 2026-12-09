@@ -317,6 +317,10 @@ export type Database = {
         "business" | "slug" | "owner" | "email" | "phone"
       >;
       academia_cfg: Table<{ business_id: string; key: string; val: Json; updated_at: string }, "business_id" | "key">;
+      academia_students: Table<
+        { id: number; business_id: string; name: string | null; email: string | null; wa: string | null; course_id: string; status: string; plan: string | null; user_id: string | null; data: Json; created_at: string },
+        "business_id" | "course_id" | "status"
+      >;
       plan_payments: Table<{ id: string; business_id: string; mp_payment: string; amount: number; days: number; created_at: string }, "business_id" | "mp_payment" | "amount" | "days">;
     };
     Views: { [_ in never]: never };
