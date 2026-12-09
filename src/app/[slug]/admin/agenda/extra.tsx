@@ -4,6 +4,8 @@ import { formatPrice } from "@/lib/format";
 import { dayKey, dayParts, longDay, whenShort, zonedMs } from "@/lib/slots";
 import type { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
+import { clientMsg } from "@/lib/client-msg";
+import { SITE } from "@/lib/trial-steps";
 import type { Booking, Business, Item, Order, Staff, Waitlist } from "@/types/db";
 import { waitlistSet } from "../actions";
 
@@ -325,7 +327,7 @@ export async function Espera({ slug, biz, supabase }: { slug: string; biz: Busin
           <div className="flex flex-wrap gap-2">
             <form action={waitlistSet.bind(null, slug, w.id, "avisada")}>
               <a
-                href={waLink(w.phone, `¡Hola ${w.name.split(" ")[0]}! Te escribimos de ${biz.name}: se liberó un turno${w.service ? ` para ${w.service}` : ""}. ¿Lo querés? Reservalo acá: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://mats-multi.onrender.com"}/${biz.slug}`)}
+                href={waLink(w.phone, clientMsg.espera({ first: w.name.split(" ")[0], biz: biz.name, service: w.service ?? "", store: `${SITE}/${biz.slug}` }))}
                 target="_blank"
                 rel="noopener"
                 className={`${chip} inline-block border-emerald-400/45 bg-emerald-400/[.08] text-emerald-200`}
@@ -397,7 +399,7 @@ export async function Retoques({ slug, biz, supabase, now }: { slug: string; biz
           <a
             href={waLink(
               b.customer.te,
-              `¡Hola ${(b.customer.n ?? "").split(" ")[0]}! Te escribimos de ${biz.name} 💛 Ya te toca el retoque de ${b.service}. ¿Te reservo un turno? Podés elegir horario acá: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://mats-multi.onrender.com"}/${biz.slug}`,
+              clientMsg.retoque({ first: (b.customer.n ?? "").split(" ")[0], biz: biz.name, service: b.service, store: `${SITE}/${biz.slug}` }),
             )}
             target="_blank"
             rel="noopener"

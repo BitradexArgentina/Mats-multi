@@ -170,3 +170,16 @@ export function matsOffer(): Promise<MatsOffer> {
     { tags: ["mats-offer"], revalidate: 3600 },
   )());
 }
+
+/** Vista previa del link (WhatsApp, Instagram): nombre y foto de la tienda. */
+export function storeOg(biz: { slug: string; name: string; brand: { logo?: string; cover?: string; welcome?: string } }, title?: string, desc?: string) {
+  const b = withDemoBrand(biz.slug, biz.brand ?? {});
+  const img = b.cover || b.logo;
+  const t = title ?? biz.name;
+  const d = desc ?? (b.welcome || `Reservá tu turno online en ${biz.name}.`);
+  return {
+    title: { absolute: t },
+    description: d,
+    openGraph: { title: t, description: d, siteName: biz.name, type: "website" as const, ...(img ? { images: [{ url: img, alt: biz.name }] } : {}) },
+  };
+}

@@ -9,6 +9,7 @@ import { hasFeature } from "@/lib/features";
 import { formatPrice } from "@/lib/format";
 import { dayKey, nowMs, whenShort } from "@/lib/slots";
 import { waLink } from "@/lib/whatsapp";
+import { clientMsg } from "@/lib/client-msg";
 import type { Booking, Business } from "@/types/db";
 import { BK_LABEL } from "../turnos-data";
 
@@ -114,7 +115,7 @@ async function Clientas({
                   <span className="muted">· {r.birthday === today ? "¡hoy!" : bdayLabel(r.birthday!)}</span>
                 </span>
                 <a
-                  href={waLink(r.phone, `¡Feliz cumpleaños ${r.name.split(" ")[0]}! 🎂 Te saludamos con mucho cariño desde ${biz.name}. ¡Que tengas un día hermoso! ✨`)}
+                  href={waLink(r.phone, clientMsg.cumple({ first: r.name.split(" ")[0], biz: biz.name }))}
                   target="_blank"
                   rel="noopener"
                   className="shrink-0 rounded-full border border-pink-400/45 bg-pink-400/[.08] px-3 py-1 text-[13px] font-semibold text-pink-200"
@@ -219,7 +220,7 @@ async function Ficha({
       </div>
       <div className="flex flex-wrap gap-2">
         <a
-          href={waLink(row.phone, `¡Hola ${row.name.split(" ")[0]}! Te escribimos de ${biz.name}.`)}
+          href={waLink(row.phone, clientMsg.hola({ first: row.name.split(" ")[0], biz: biz.name }))}
           target="_blank"
           rel="noopener"
           className="rounded-full border border-emerald-400/45 bg-emerald-400/[.08] px-3.5 py-1.5 text-[13px] font-semibold text-emerald-200"

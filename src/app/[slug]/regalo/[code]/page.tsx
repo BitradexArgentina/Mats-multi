@@ -1,13 +1,21 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { GiftCardView } from "@/components/gift-card";
-import { getBusiness } from "@/lib/business";
+import { getBusiness, storeOg } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { GCS, gcFD, gcFDT, gcFmt, type GcView } from "@/lib/giftcard";
 import { createPublicClient } from "@/lib/supabase/public";
 import { GiftKit, GiftUseBtn, GiftShare } from "./actions";
 
-export const metadata = { title: "Gift card" };
+export async function generateMetadata({ params }: PageProps<"/[slug]/regalo/[code]">) {
+  const { slug } = await params;
+  try {
+    const biz = await getBusiness(slug);
+    return { ...storeOg(biz, `Una gift card de ${biz.name} para vos`, "Alguien especial te hizo un regalo. Abrila y reservá tu turno."), robots: { index: false } };
+  } catch {
+    return { title: "Gift card" };
+  }
+}
 
 export default function Page({ params }: PageProps<"/[slug]/regalo/[code]">) {
   return (

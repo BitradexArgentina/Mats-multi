@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { CartProvider } from "@/components/cart";
 import { StoreHeader } from "@/components/store-header";
 import { MatsFooter } from "@/components/mats-footer";
-import { brandStyle, getBusiness, listItems, matsContact } from "@/lib/business";
+import { brandStyle, getBusiness, storeOg, listItems, matsContact } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
 
 /** Ícono de la pestaña del navegador: el que eligió la tienda (o su logo). */
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[slug]">) {
   try {
     const biz = await getBusiness(slug);
     const icon = (hasFeature(biz, "diseno") && biz.brand.icon) || biz.brand.logo;
-    return icon ? { icons: { icon, apple: icon } } : {};
+    return { ...storeOg(biz), ...(icon ? { icons: { icon, apple: icon } } : {}) };
   } catch {
     return {};
   }

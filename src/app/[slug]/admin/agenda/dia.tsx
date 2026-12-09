@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cfg, dayKey, hm, longDay, zonedMs } from "@/lib/slots";
 import type { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
+import { clientMsg } from "@/lib/client-msg";
 import type { Booking, Business, Staff } from "@/types/db";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
@@ -154,7 +155,7 @@ export async function DiaColumnas({ slug, biz, supabase, d, now }: { slug: strin
                         </b>
                         {tall > 34 && <span className="block truncate text-[var(--soft)]">{b.service}</span>}
                         {tall > 52 && b.customer?.te && b.status !== "bloqueado" && (
-                          <a href={waLink(b.customer.te, `Hola ${b.customer.n ?? ""}!`)} target="_blank" className="mt-0.5 inline-block text-emerald-300">
+                          <a href={waLink(b.customer.te, clientMsg.hola({ first: (b.customer.n ?? "").split(" ")[0], biz: biz.name }))} target="_blank" className="mt-0.5 inline-block text-emerald-300">
                             WhatsApp
                           </a>
                         )}

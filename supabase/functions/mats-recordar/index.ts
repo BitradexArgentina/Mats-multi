@@ -18,25 +18,44 @@ Deno.serve(async (req: Request) => {
   const { data: rows, error } = await sb.rpc("reminders_take", { p_limit: 200 });
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
   let sent = 0;
+  // Foto y logo de cada tienda para que el mail se vea con su marca.
+  const brands = new Map<string, { logo?: string; cover?: string }>();
+  const abs = (u?: string) => (!u ? "" : u.startsWith("http") ? u : `${SITE}${u}`);
   for (const r of rows ?? []) {
+    if (!brands.has(r.slug)) {
+      const { data: bz } = await sb.from("businesses").select("brand").eq("slug", r.slug).maybeSingle();
+      brands.set(r.slug, (bz?.brand ?? {}) as { logo?: string; cover?: string });
+    }
+    const br = brands.get(r.slug)!;
+    const cover = abs(br.cover);
+    const logo = abs(br.logo);
+    const first = String(r.name ?? "").trim().split(" ")[0];
     const when = new Intl.DateTimeFormat("es-AR", { timeZone: r.tz, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.starts_at));
     const link = r.token ? `${SITE}/pedido/${r.token}` : `${SITE}/${r.slug}`;
-    const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;background:#0d0b08;color:#f3ede2;border-radius:16px">
+    const row = (icon: string, t: string) =>
+      `<tr><td style="padding:6px 0;font-size:15px;line-height:1.5;color:#f3ede2"><span style="display:inline-block;width:26px">${icon}</span>${t}</td></tr>`;
+    const html = `<div style="background:#070605;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:480px;margin:auto;background:#0f0d0a;border:1px solid #3a2f1c;border-radius:18px;overflow:hidden;color:#f3ede2">
+${cover ? `<img src="${esc(cover)}" alt="${esc(r.biz_name)}" width="480" style="display:block;width:100%;height:auto;border:0">` : ""}
+<div style="padding:24px 24px 8px;text-align:center">
+${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:auto;margin:0 auto 12px;display:block">` : ""}
 <p style="color:#d4aa55;letter-spacing:3px;font-size:11px;text-transform:uppercase;margin:0 0 8px">Recordatorio de turno</p>
-<h1 style="font-size:22px;margin:0 0 12px">¡Hola ${esc(r.name)}! Te esperamos mañana ✨</h1>
-<p style="font-size:15px;line-height:1.5;margin:0 0 6px"><b>${esc(r.service)}</b></p>
-<p style="font-size:15px;line-height:1.5;margin:0 0 6px">📅 ${esc(when)} h</p>
-<p style="font-size:15px;line-height:1.5;margin:0 0 6px">📍 ${esc(r.biz_name)}${r.address ? ` · ${esc(r.address)}` : ""}</p>
-<p style="margin:20px 0"><a href="${esc(link)}" style="background:#d4aa55;color:#17130b;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Ver mi reserva</a></p>
-<p style="font-size:12.5px;color:#a89f90">Si no podés venir, avisá desde el link de tu reserva así le damos el lugar a otra persona.</p>
-</div>`;
+<h1 style="font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:bold">¡Hola ${esc(first)}! Te esperamos mañana ✨</h1>
+<p style="font-size:15px;line-height:1.5;margin:0;color:#cfc6b6">Gracias por elegir <b style="color:#f3ede2">${esc(r.biz_name)}</b>. Ya tenemos todo listo para vos.</p>
+</div>
+<div style="padding:8px 24px"><table role="presentation" style="width:100%;border-top:1px solid #2b2418;border-bottom:1px solid #2b2418;padding:8px 0">
+${row("💆", `<b>${esc(r.service)}</b>`)}${row("📅", `${esc(when)} h`)}${r.address ? row("📍", esc(r.address)) : ""}
+</table></div>
+<div style="padding:18px 24px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#d4aa55;color:#17130b;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Ver mi turno</a></div>
+<p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:0 24px 22px;text-align:center">Si no podés venir, avisanos desde ese mismo link así le damos el lugar a otra persona. ¡Muchas gracias! 💛</p>
+</div></div>`;
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
         sender: { email: sender, name: String(r.biz_name).slice(0, 60) },
         to: [{ email: r.email, name: String(r.name ?? "").slice(0, 60) }],
-        subject: `Recordatorio: tu turno en ${r.biz_name} es mañana`,
+        subject: `${first ? `${first}, ` : ""}te esperamos mañana en ${r.biz_name} ✨`,
         htmlContent: html,
       }),
     }).catch(() => null);

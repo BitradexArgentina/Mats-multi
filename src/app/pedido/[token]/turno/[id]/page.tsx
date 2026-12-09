@@ -1,14 +1,24 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
-import { brandColor, withDemoBrand } from "@/lib/business";
+import { brandColor, storeOg, withDemoBrand } from "@/lib/business";
 import { nowMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
 import { storeText } from "@/lib/texts";
 import type { BookingConfig, Brand, Contact, StaffHours } from "@/types/db";
 import { TuTurno, type SelfCfg } from "./tu-turno";
 
-export const metadata = { title: "Tu turno", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/pedido/[token]/turno/[id]">) {
+  const { token } = await params;
+  try {
+    const { data } = await (await createClient()).rpc("order_view", { p_token: token });
+    const b = (data as unknown as V | null)?.business;
+    if (!b) return { title: "Tu turno", robots: { index: false } };
+    return { ...storeOg(b, `Tu turno en ${b.name}`, "Tu tarjeta con el turno confirmado. Gracias por elegirnos."), robots: { index: false } };
+  } catch {
+    return { title: "Tu turno", robots: { index: false } };
+  }
+}
 
 type V = {
   cn?: string | null;

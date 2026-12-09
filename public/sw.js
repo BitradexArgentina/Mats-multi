@@ -15,6 +15,7 @@ self.addEventListener("push", (e) => {
       badge: "/brand/badge.png",
       tag: d.tag || "mats-aviso",
       renotify: true,
+      silent: false,
       requireInteraction: true,
       vibrate: d.vibrate || [300, 120, 300, 120, 300],
       data: { url: d.url || "/" },

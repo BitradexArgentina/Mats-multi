@@ -42,7 +42,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
   // Todo en paralelo: permisos y datos a la vez (la base igual no muestra nada si no es del equipo).
   const now = nowMs();
-  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }, { data: itemRows }, { data: wins }, { data: refs }] = await Promise.all([
+  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }, { data: itemRows }, { data: wins }, { data: refs }, { data: evRows }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_platform_admin"),
     supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
@@ -59,6 +59,13 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
     supabase.from("items").select("name, media").eq("business_id", biz.id).eq("active", true).limit(60),
     supabase.rpc("biz_wins", { p_business: biz.id }),
     supabase.rpc("ref_count", { p_business: biz.id }),
+    supabase
+      .from("biz_events")
+      .select("id, icon, title, body, url, created_at")
+      .eq("business_id", biz.id)
+      .gte("created_at", new Date(now - 14 * 864e5).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(40),
   ]);
   if (!allowed) {
     return (
@@ -90,9 +97,19 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         when: new Intl.DateTimeFormat("es-AR", { timeZone: biz.tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(o.created_at)),
         to: `/${slug}/admin/agenda?v=${review ? "confirmar" : off ? "cancelados" : "proximos"}`,
         hot: review,
+        at: o.created_at,
       };
     });
-  const news = notices.length;
+  // Otros movimientos (gift cards, lista de espera, cambios de la clienta, retoques, cumpleaños, turnos de mañana).
+  const fmtWhen = (iso: string) =>
+    new Intl.DateTimeFormat("es-AR", { timeZone: biz.tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const events = ((evRows ?? []) as { id: string; icon: string; title: string; body: string; url: string; created_at: string }[])
+    .filter((e) => !seen.has(`e:${e.id}`))
+    .map((e) => ({ ref: `e:${e.id}`, icon: e.icon, title: e.title, text: e.body, when: fmtWhen(e.created_at), to: e.url || `/${slug}/admin`, hot: false, at: e.created_at }));
+  const allNotices = [...notices, ...events].sort((a, b) =>
+    b.at.localeCompare(a.at),
+  );
+  const news = allNotices.length;
   const email = String(claims.claims.email ?? "");
 
   // Arranque guiado: qué le falta a la tienda (lo de muestra de Mats no cuenta como hecho).
@@ -218,14 +235,14 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           <span className={`h-3 w-3 rounded-full ${news ? "bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,.2)]" : "bg-emerald-400"}`} />
           <h2 className="font-head text-[20px] font-bold">Novedades ({news})</h2>
           {news > 1 && (
-            <form action={markSeen.bind(null, slug, notices.map((n) => n.ref), undefined)} className="ml-auto">
+            <form action={markSeen.bind(null, slug, allNotices.map((n) => n.ref), undefined)} className="ml-auto">
               <button className="text-[12.5px] text-[var(--soft)] underline-offset-2 hover:underline">Marcar todo leído</button>
             </form>
           )}
         </div>
         {news === 0 && <p className="muted text-sm">Todo al día. Cuando entre una reserva nueva te aparece acá.</p>}
         <ul className="space-y-2">
-          {notices.map((n) => (
+          {allNotices.map((n) => (
             <li
               key={n.ref}
               className={`flex items-center gap-3 rounded-xl border p-3 ${n.hot ? "border-amber-400/35 bg-amber-400/[.05]" : "border-[var(--hair)]"}`}

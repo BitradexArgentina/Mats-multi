@@ -307,6 +307,7 @@ export type Database = {
       clients: Table<Client, "business_id" | "phone">;
       reviews: Table<Review, "business_id" | "booking_id" | "rating">;
       notice_seen: Table<{ business_id: string; ref: string; seen_at: string }, "business_id" | "ref">;
+      biz_events: Table<{ id: string; business_id: string; kind: string; icon: string; title: string; body: string; url: string; ref: string | null; created_at: string }, "business_id" | "kind" | "title">;
       signups: Table<
         { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: "nueva" | "aprobada" | "descartada"; business_id: string | null },
         "business" | "slug" | "owner" | "email" | "phone"

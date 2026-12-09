@@ -68,6 +68,7 @@ export async function bookingViews(
       no: o ? `#${o.no}` : "",
       link: o?.access_token ? `/pedido/${o.access_token}/turno/${b.id}` : "",
       noWa: b.status === "pendiente" && !!o && !o.wa_sent_at && o.pay_status !== "pagado",
+      addr: biz.contact?.address ?? "",
       selfOn: String((biz.features as Record<string, unknown> | null)?.reagendar ?? "true") === "true" && biz.booking?.self?.on !== false,
       past: Date.parse(b.ends_at) < Date.now(),
       noshow: Boolean(b.noshow),

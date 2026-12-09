@@ -89,7 +89,9 @@ export function gcMsgSend(
   site: string,
   slug: string,
   address?: string,
+  biz?: string,
 ) {
+  const thanks = biz ? `\n\n¡Gracias por elegir *${biz}*! ✨` : "";
   const first = String(g.de || "").split(" ")[0];
   const gift = g.kind === "servicio" && g.svc;
   if (g.fmt === "fisica")
@@ -105,6 +107,6 @@ export function gcMsgSend(
       "",
       "Cuando pases a retirarla te explicamos todo con detalle en el local 😊",
       ...(address ? [`📍 ${address}`] : []),
-    ].join("\n");
-  return `¡Hola ${first}! 💜 La gift card para ${g.para} ya está activa 🎁\n\nReenviale este link para que la vea y reserve:\n${gcLink(site, slug, g.code)}\n\nCódigo: ${gcFmt(g.code)}${g.expires_at ? `\nVence el ${gcFD(g.expires_at)}.` : ""}`;
+    ].join("\n") + thanks;
+  return `¡Hola ${first}! 💜 La gift card para ${g.para} ya está activa 🎁\n\nReenviale este link para que la vea y reserve:\n${gcLink(site, slug, g.code)}\n\nCódigo: ${gcFmt(g.code)}${g.expires_at ? `\nVence el ${gcFD(g.expires_at)}.` : ""}${thanks}`;
 }
