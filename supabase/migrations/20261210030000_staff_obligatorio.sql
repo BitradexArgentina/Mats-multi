@@ -1,0 +1,4 @@
+-- Cada servicio tiene su profesional (aplicado con execute_sql el 2026-12-10).
+-- seed_staff(): crea la primera persona con el horario del negocio y le asigna los servicios sin persona.
+-- seed_core() la llama al crear una tienda; platform_seed_business() ahora delega en seed_core().
+-- Ver definición en la base: select pg_get_functiondef('public.seed_staff'::regproc);
