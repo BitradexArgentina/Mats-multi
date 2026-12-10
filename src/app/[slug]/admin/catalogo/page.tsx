@@ -8,9 +8,22 @@ import { ImageUpload } from "@/components/image-upload";
 import { hasFeature } from "@/lib/features";
 import { num, requireMember, txt, url } from "@/lib/admin";
 import { formatDuration, formatPrice } from "@/lib/format";
-import type { Item, Staff } from "@/types/db";
+import type { DaySchedule, Item, Staff } from "@/types/db";
+import { cfg } from "@/lib/slots";
+import { StaffPick } from "./staff-pick";
 
 export const metadata = { title: "Catálogo" };
+
+const DN = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+/** «Lun a Vie 09:00 a 18:00» con el horario propio de la persona. */
+function daysText(x: Staff) {
+  const d = x.hours?.days;
+  if (!d) return "";
+  const on = ["1", "2", "3", "4", "5", "6", "0"].filter((k) => d[k as keyof typeof d]?.on);
+  if (!on.length) return "sin días cargados";
+  const h = new Set(on.map((k) => `${d[k as keyof typeof d]!.from} a ${d[k as keyof typeof d]!.to}`));
+  return `${on.map((k) => DN[Number(k)]).join(", ")}${h.size === 1 ? ` · ${[...h][0]}` : ""}`;
+}
 
 export default function Page({
   params,
@@ -28,6 +41,25 @@ async function save(slug: string, id: string | null, form: FormData) {
   const { biz, supabase, member, can } = await requireMember(slug);
   if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
   const kind = form.get("kind") === "product" ? "product" : "service";
+  const back = `/${slug}/admin/catalogo?editar=${id ?? "nuevo"}`;
+  // Cada servicio tiene su profesional fijo (como Luciana): se elige uno o se carga uno nuevo con sus días y horario.
+  let staffId: string | null = null;
+  if (kind === "service") {
+    const pick = txt(form, "staff_id", 40);
+    if (pick === "new") {
+      const name = txt(form, "new_name", 60);
+      const from = /^\d{2}:\d{2}$/.test(txt(form, "new_from", 5)) ? txt(form, "new_from", 5) : "09:00";
+      const to = /^\d{2}:\d{2}$/.test(txt(form, "new_to", 5)) ? txt(form, "new_to", 5) : "18:00";
+      const days: Record<string, DaySchedule> = {};
+      for (const k of ["0", "1", "2", "3", "4", "5", "6"]) days[k] = { on: form.get(`nd${k}`) === "on" && to > from, from, to };
+      if (!name) redirect(`${back}&error=pro_nombre`);
+      if (!Object.values(days).some((d) => d.on)) redirect(`${back}&error=pro_dias`);
+      const { data: nw, error: se } = await supabase.from("staff").insert({ business_id: biz.id, name, active: true, hours: { days, off: [] } }).select("id").single();
+      if (se) redirect(`${back}&error=${se.message.includes("LIMITE_PROFESIONALES") ? "pros" : "pro_error"}`);
+      staffId = nw!.id;
+    } else if (pick) staffId = pick;
+    else redirect(`${back}&error=pro_falta`);
+  }
   const image = url(form, "image");
   const image2 = url(form, "image2");
   const depRaw = txt(form, "deposit_pct", 5);
@@ -54,7 +86,7 @@ async function save(slug: string, id: string | null, form: FormData) {
     media: [image, image2].filter(Boolean).map((u) => ({ url: u as string, type: "image" as const })),
     active: form.get("active") === "on",
     sort: num(form, "sort", -1e6, 1e6, 0),
-    staff_id: kind === "service" ? txt(form, "staff_id", 40) || null : null,
+    staff_id: staffId,
     ...(hasFeature(biz, "retoque")
       ? { retouch_days: kind === "service" && txt(form, "retouch_days", 4) !== "" ? num(form, "retouch_days", 1, 365, 21) : null }
       : {}),
@@ -254,27 +286,29 @@ async function Catalogo({
             defaultValue={it?.sort ?? 0}
           />
         </div>
-        {staff.length > 0 && (
-          <label className="block space-y-1 text-sm">
-            <span className="muted">Profesional que hace este servicio</span>
-            <select
-              name="staff_id"
-              defaultValue={it?.staff_id ?? ""}
-              className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] text-[var(--ink)] p-2.5"
-            >
-              <option value="">Agenda general (ocupa a todo el equipo)</option>
-              {staff.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                  {x.active ? "" : " (inactivo)"}
-                </option>
-              ))}
-            </select>
-            <small className="block muted">
-              Cada profesional tiene su propia agenda: dos servicios de
-              profesionales distintos se pueden reservar a la misma hora.
-            </small>
-          </label>
+        {(it?.kind ?? "service") === "service" && (
+          <>
+            {typeof sp.error === "string" && sp.error.startsWith("pro") && (
+              <p className="card border-red-400/40 p-3 text-sm text-red-300">
+                {sp.error === "pro_falta"
+                  ? "Elegí quién da este servicio."
+                  : sp.error === "pro_nombre"
+                    ? "Escribí el nombre de la persona que da el servicio."
+                    : sp.error === "pro_dias"
+                      ? "Marcá al menos un día de atención."
+                      : sp.error === "pros"
+                        ? `Tu plan permite ${maxStaff} ${maxStaff === 1 ? "profesional activo" : "profesionales activos"}. Elegí uno del equipo o pedí ampliar tu plan.`
+                        : "No pudimos guardar a la persona. Probá de nuevo."}
+              </p>
+            )}
+            <StaffPick
+              staff={staff.map((x) => ({ id: x.id, name: x.name, active: x.active, days: daysText(x) }))}
+              current={it?.staff_id}
+              canAdd={activeStaff < maxStaff}
+              store={cfg(biz.booking).days}
+              configHref={`/${slug}/admin/agenda?s=config`}
+            />
+          </>
         )}
         <Check
           label="Visible en la tienda"
@@ -364,8 +398,8 @@ async function Catalogo({
           </span>
         </div>
         <p className="muted text-xs">
-          Cada servicio se asigna a un profesional y cada uno tiene su agenda.
-          Si no cargás ninguno, todo funciona como una sola agenda.
+          Cada servicio tiene la persona que lo da, con sus días y horarios.
+          Dos personas distintas pueden atender a la misma hora.
         </p>
         {sp.error === "pros" && (
           <p className="card p-3 text-sm text-red-300">
@@ -397,6 +431,12 @@ async function Catalogo({
               Activo
             </label>
             <button className="chip !h-9">Guardar</button>
+            <p className="muted basis-full text-[12px]">
+              Atiende: {daysText(x) || "con el horario del negocio"} ·{" "}
+              <Link href={`/${slug}/admin/agenda?s=config#pro-${x.id}`} className="brand">
+                Cambiar días y horarios
+              </Link>
+            </p>
           </form>
         ))}
         {activeStaff < maxStaff && (
