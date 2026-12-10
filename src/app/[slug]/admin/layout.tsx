@@ -1,4 +1,3 @@
-import { academiaOn } from "@/lib/academia";
 import Link from "next/link";
 import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
@@ -63,22 +62,6 @@ async function AdminNav({
           <LogoutButton next={`/${slug}/admin`} className="chip !h-9 !px-3 text-sm" />
         </div>
       </div>
-      {biz && owner && academiaOn(biz) && (
-        <nav className="mt-3 grid grid-cols-2 gap-2 text-[13px] font-semibold" aria-label="Paneles">
-          <span className="btn btn-primary !min-h-10 !px-2 !text-[13px]">Panel de la tienda</span>
-          <a href={`/${slug}/academia#/panel`} className="btn btn-outline !min-h-10 !px-2 !text-[13px]">
-            Panel de la academia
-          </a>
-          {hasFeature(biz, "turnero") && (
-            <a href={`/${slug}`} className="btn btn-outline !min-h-10 !px-2 !text-[13px]">
-              Ir a la tienda
-            </a>
-          )}
-          <a href={`/${slug}/academia`} className={`btn btn-outline !min-h-10 !px-2 !text-[13px]${hasFeature(biz, "turnero") ? "" : " col-span-2"}`}>
-            Ir a la web académica
-          </a>
-        </nav>
-      )}
       {biz && owner && <PlanBar slug={slug} biz={biz} offer={offer} supabase={supabase} />}
       <BottomNav
         color={panelColor(biz)}

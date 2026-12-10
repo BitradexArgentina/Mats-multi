@@ -26,11 +26,10 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
       href: `${base}/promos`,
       icon: "🎁",
       title: "Promos",
-      text: "Fidelidad, cupones y gift cards",
+      text: "Tarjeta de fidelidad y cupones",
       show: can("promos") && ["fidelidad", "cupones", "giftcards"].some((k) => hasFeature(biz, k as "cupones")),
     },
     { href: `${base}/giftcards`, icon: "🎀", title: "Gift cards", text: "Confirmar pagos, enviar, imprimir y descontar", show: can("promos") && hasFeature(biz, "giftcards") },
-    { href: `/${slug}/academia#/panel`, icon: "🎓", title: "Academia", text: "Cursos, alumnas, pagos y campus", show: owner && hasFeature(biz, "academia") },
     { href: `${base}/cobros`, icon: "💳", title: "Cobros", text: "Alias, CBU y Mercado Pago", show: owner },
     { href: `${base}/marca`, icon: "🎨", title: "Marca y diseño", text: "Logo, banner, colores, letras y textos", show: owner },
     {
@@ -42,7 +41,6 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
     },
     { href: `${base}/cuenta`, icon: "👤", title: "Cuenta y equipo", text: "Contraseña, invitados y permisos", show: owner },
     { href: `${base}/backup`, icon: "💾", title: "Copia de seguridad", text: "Descargá todos tus datos", show: owner && hasFeature(biz, "backups") },
-    { href: `/${slug}`, icon: "🏪", title: "Ver mi tienda", text: "Así la ven tus clientas", show: true },
   ];
   return (
     <section className="space-y-4">

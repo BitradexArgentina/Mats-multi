@@ -175,7 +175,23 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        {aca && (
+          <nav className="grid grid-cols-2 gap-2 text-[13px] font-semibold" aria-label="Paneles">
+            <span className="btn btn-primary !min-h-10 !px-2 !text-[13px]">Panel de la tienda</span>
+            <a href={`/${slug}/academia#/panel`} className="btn btn-outline !min-h-10 !px-2 !text-[13px]">
+              Panel de la academia
+            </a>
+            {hasFeature(biz, "turnero") && (
+              <a href={`/${slug}`} className="btn btn-outline !min-h-10 !px-2 !text-[13px]">
+                Ir a la tienda
+              </a>
+            )}
+            <a href={`/${slug}/academia`} className={`btn btn-outline !min-h-10 !px-2 !text-[13px]${hasFeature(biz, "turnero") ? "" : " col-span-2"}`}>
+              Ir a la web académica
+            </a>
+          </nav>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[var(--hair)] pt-3">
           <FirstSteps
             steps={[
               { icon: "🎨", title: "Tu marca", text: "Subí logo y banner, elegí colores y letras con vista previa.", href: `/${slug}/admin/marca` },

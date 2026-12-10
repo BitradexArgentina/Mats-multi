@@ -1581,11 +1581,14 @@ function pResumen(){var S=D.students||[],now=Date.now(),
  return h+pResumen4()}
 /* Dueño: pasar en un toque entre el panel de la tienda y el de la academia, y abrir la tienda o la web académica. */
 function mmOwnerNav(){var c=document.querySelector(".hero9 .chs");if(!c||c.getAttribute("data-mm"))return;c.setAttribute("data-mm","1");
- var sw=c.querySelector("#sw7");if(sw)sw.remove();
+ var sw=c.querySelector("#sw7");if(sw)sw.remove();c.querySelectorAll("span.ch").forEach(function(x){if(/Propietari/.test(x.textContent))x.remove()});c.style.borderTop="1px solid rgba(255,255,255,.08)";c.style.paddingTop="10px";
  var a=function(h,t,on){return'<a class="mmn'+(on?' on':'')+'" href="'+h+'">'+t+'</a>'};
  var h='<div class="mmnav">'+(MATS.shop!==false?a(MATS.admin,"Panel de la tienda"):"")+a("#/panel","Panel de la academia",1)+(MATS.shop!==false?a(MATS.home,"Ir a la tienda"):"")+a("#/academia","Ir a la web académica")+'</div>';
- c.insertAdjacentHTML("afterend",h)}
-(function(){var st=document.createElement("style");st.textContent=".mmnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px auto 0;max-width:460px}.mmn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:42px;padding:6px 10px;border-radius:999px;border:1px solid rgba(var(--rgb,212,170,85),.45);color:inherit;text-decoration:none;font-size:13px;font-weight:600;line-height:1.15}.mmn.on{background:linear-gradient(135deg,#f3dc9a,var(--g,#d4aa55) 55%,#a37a2c);color:#1a140a;border-color:transparent}";document.head.appendChild(st);
- try{new MutationObserver(function(){if(document.querySelector(".hero9 .chs:not([data-mm])"))mmOwnerNav()}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+ c.insertAdjacentHTML("beforebegin",h)}
+(function(){var st=document.createElement("style");st.textContent=".mmnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px auto 10px;max-width:460px}.mmn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:42px;padding:6px 10px;border-radius:999px;border:1px solid rgba(var(--rgb,212,170,85),.45);color:inherit;text-decoration:none;font-size:13px;font-weight:600;line-height:1.15}.mmn.on{background:linear-gradient(135deg,#f3dc9a,var(--g,#d4aa55) 55%,#a37a2c);color:#1a140a;border-color:transparent}";document.head.appendChild(st);
+ try{new MutationObserver(function(){if(document.querySelector(".hero9 .chs:not([data-mm])"))mmOwnerNav();mmTidy()}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
+/* Sin repetidos: un menú de secciones con una sola opción no se muestra, y el Inicio no lleva el cartel «Para qué sirve». */
+function mmTidy(){document.querySelectorAll(".sbox:not([data-mt])").forEach(function(b){b.setAttribute("data-mt","1");var c=b.querySelector(".chs");if(c&&c.children.length<2)b.style.display="none"});
+ if(typeof tab!=="undefined"&&tab==="resumen")document.querySelectorAll(".hint9:not([data-mt])").forEach(function(h){h.setAttribute("data-mt","1");h.style.display="none"})}
 
 </script></body></html>
