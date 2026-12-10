@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/format";
 import { revalidateTag } from "next/cache";
 import { LogoutButton } from "@/components/logout-button";
 import { forget } from "@/lib/memo";
@@ -329,14 +330,23 @@ async function Master({
             Cada tienda en prueba usa lo del plan <b>Prueba</b>. Cuando paga, pasa al plan que eligió. Acá cambiás el nombre, el precio por mes, el texto y qué trae cada plan. Si a una tienda le cambiaste algo a mano en «Tiendas», eso se respeta, salvo que marques «Aplicar a todas».
           </p>
           {sp.ok_planes === "1" && <p className="card p-3 text-sm">✅ Planes guardados.</p>}
-          <form action={savePlans} className="space-y-4">
+          <form action={savePlans} className="space-y-3">
+            <p className="muted text-[13px]">Tocá un plan para abrirlo y editarlo.</p>
             {PLANS.map((p) => {
               const on = planList(p.key, plans);
               return (
-                <div key={p.key} className="card space-y-3 p-4">
-                  <h2 className="text-lg font-semibold">
-                    {p.key === "free" ? "🎁 Prueba gratis" : `👑 ${planLabel(p.key, meta)}`}
-                  </h2>
+                <details key={p.key} className="card group p-0 [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-lg font-semibold">{p.key === "free" ? "🎁 Prueba gratis" : `👑 ${planLabel(p.key, meta)}`}</b>
+                      <small className="muted">
+                        {p.key === "free" ? "Lo que usan las tiendas en prueba" : meta[p.key]?.price ? `${formatPrice(Number(meta[p.key]?.price), "ARS")} por mes` : "Sin precio"} · {on.length} funciones ·{" "}
+                        {list.filter((b) => planKey(b) === p.key).length} tiendas
+                      </small>
+                    </span>
+                    <span className="text-[22px] font-light leading-none text-[var(--pk)] transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <div className="space-y-3 border-t border-[var(--hair)] p-4">
                   {p.key === "free" ? (
                     <p className="muted text-sm">Los días de prueba se cambian en Configuración → «Para cerrar ventas».</p>
                   ) : (
@@ -376,7 +386,8 @@ async function Master({
                       <small className="muted">Borra lo que les cambiaste a mano y quedan igual que el plan ({list.filter((b) => planKey(b) === p.key).length} tiendas).</small>
                     </span>
                   </label>
-                </div>
+                  </div>
+                </details>
               );
             })}
             <div className="sticky bottom-24 z-[5]">

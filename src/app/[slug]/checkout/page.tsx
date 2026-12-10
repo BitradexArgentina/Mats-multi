@@ -5,8 +5,7 @@ import { Checkout } from "./checkout";
 
 export const metadata = { title: "Finalizar reserva" };
 
-const DEFAULT_POLICY = `La seña abonada no es reembolsable una vez confirmado el turno.
-Podés modificar tu reserva con un mínimo de 24 horas de anticipación.`;
+const DEFAULT_POLICY = `La seña abonada no es reembolsable una vez confirmado el turno.`;
 
 export default function CheckoutPage({ params }: PageProps<"/[slug]/checkout">) {
   return (

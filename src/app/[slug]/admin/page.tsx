@@ -13,11 +13,11 @@ import { PushButton } from "@/components/push-button";
 import { hasFeature } from "@/lib/features";
 import { getBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
-import { dayKey, nowMs } from "@/lib/slots";
+import { nowMs } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
-import type { Booking, Order } from "@/types/db";
+import type { Order } from "@/types/db";
 import { markSeen } from "./actions";
-import { FraseDelDia, Soporte } from "./panel-extras";
+import { waLink } from "@/lib/whatsapp";
 import { Musica } from "./music-player";
 import { musicList } from "@/lib/music";
 import { academiaCourses, academiaOn } from "@/lib/academia";
@@ -44,18 +44,9 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
   // Todo en paralelo: permisos y datos a la vez (la base igual no muestra nada si no es del equipo).
   const now = nowMs();
-  const [{ data: allowed }, { data: master }, { data: orders }, { data: bookings }, { data: cfg }, { data: seenRows }, { data: itemRows }, { data: wins }, { data: refs }, { data: evRows }] = await Promise.all([
+  const [{ data: allowed }, { data: orders }, { data: cfg }, { data: seenRows }, { data: itemRows }, { data: wins }, { data: refs }, { data: evRows }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
-    supabase.rpc("is_platform_admin"),
     supabase.from("orders").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(30),
-    supabase
-      .from("bookings")
-      .select("*")
-      .eq("business_id", biz.id)
-      .gte("ends_at", new Date(now - 6 * 36e5).toISOString())
-      .in("status", ["pendiente", "reservado"])
-      .order("starts_at")
-      .limit(100),
     hasFeature(biz, "soporte") ? supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("notice_seen").select("ref").eq("business_id", biz.id).gte("seen_at", new Date(now - 30 * 864e5).toISOString()),
     supabase.from("items").select("name, media").eq("business_id", biz.id).eq("active", true).limit(60),
@@ -96,10 +87,6 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   }
 
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
-  const all = (bookings ?? []) as Booking[];
-  const today = dayKey(now, biz.tz);
-  const toConfirm = all.filter((b) => b.status === "pendiente");
-  const todays = all.filter((b) => b.status === "reservado" && dayKey(Date.parse(b.starts_at), biz.tz) === today);
   const seen = new Set((seenRows ?? []).map((r) => r.ref));
   // Cada pedido de los últimos 14 días es un aviso hasta que se marca como leído o se toca «Ver».
   const notices = ((orders ?? []) as Order[])
@@ -129,7 +116,6 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
     b.at.localeCompare(a.at),
   );
   const news = allNotices.length;
-  const email = String(claims.claims.email ?? "");
 
   // Arranque guiado: qué le falta a la tienda (lo de muestra de Mats no cuenta como hecho).
   const SEED = ["Lifting de pestañas", "Perfilado de cejas", "Esmaltado semipermanente", "Limpieza facial profunda"];
@@ -167,29 +153,29 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
   ];
 
   return (
-    <section className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
-      {/* Bienvenida como el panel de Luciana */}
-      <div className="card relative space-y-4 overflow-hidden px-4 pb-5 pt-6 text-center lg:col-span-2">
-        <div className="flex justify-center">
-          {biz.brand.logo ? (
-            <BrandLogo src={biz.brand.logo} alt={biz.name} className="h-20 max-w-[78%]" />
-          ) : (
-            <MatsBrand full className="w-48" />
-          )}
+    <section className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+      {/* Saludo corto + accesos útiles (sin repetir lo que ya está arriba o en Turnos). */}
+      <div className="card space-y-3 px-4 py-4 text-center lg:col-span-2">
+        <div className="flex items-center justify-center gap-3">
+          {biz.brand.logo ? <BrandLogo src={biz.brand.logo} alt={biz.name} className="h-12 max-w-[40%]" /> : <MatsBrand className="w-20 shrink-0" />}
+          <div className="min-w-0 text-left">
+            <h1 className="font-head text-[18px] font-bold leading-tight">¡Hola, emprendedor@! 👋</h1>
+            {wins && wins.turnos > 0 ? (
+              <p className="text-[12.5px] leading-snug text-[var(--soft)]">
+                Ya recibiste <b className="brand">{wins.turnos} {wins.turnos === 1 ? "reserva" : "reservas"}</b>
+                {wins.plata > 0 && (
+                  <>
+                    {" "}por <b className="brand">{formatPrice(wins.plata, biz.currency)}</b>
+                  </>
+                )}
+                . ¡Seguí así!
+              </p>
+            ) : (
+              <p className="text-[12.5px] text-[var(--soft)]">Tu centro de gestión.</p>
+            )}
+          </div>
         </div>
-        <div className="space-y-1">
-          <h1 className="font-head text-[26px] font-bold leading-tight">¡Hola, emprendedor@! 👋</h1>
-          <p className="text-[14.5px] text-[var(--soft)]">
-            Bienvenida a tu <b className="text-[var(--ink)]">centro de gestión</b>.
-            <br />
-            Tu negocio, tus ideas y tu crecimiento, en un solo lugar.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-start justify-center gap-2">
-          <span className="chip !h-auto flex-col !items-start !py-1.5 text-left">
-            <b className="text-[13px]">👑 {master ? "Propietario de la plataforma" : "Dueño/a de la tienda"}</b>
-            <small className="muted text-[11.5px]">{email}</small>
-          </span>
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <FirstSteps
             steps={[
               { icon: "🎨", title: "Tu marca", text: "Subí logo y banner, elegí colores y letras con vista previa.", href: `/${slug}/admin/marca` },
@@ -201,56 +187,22 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
               { icon: "🔗", title: "Compartí tu tienda", text: "Link para Instagram y WhatsApp, y QR para imprimir.", href: `/${slug}/admin/compartir` },
             ]}
           />
-          <InstallApp />
           {hasFeature(biz, "push") && <PushButton />}
-          <Link href={`/${slug}`} className="chip !h-10 gap-2">
-            🏪 Ver tienda
-          </Link>
+          <InstallApp />
+          {hasFeature(biz, "soporte") && cfg?.support_wa && (
+            <a href={waLink(cfg.support_wa, `Hola Mats! Te escribo desde el panel de ${biz.name}. Necesito ayuda con:`)} target="_blank" rel="noopener" className="chip !h-10 gap-2">
+              🛟 Soporte
+            </a>
+          )}
+          {!aca && (
+            <Link href={`/${slug}`} className="chip !h-10 gap-2">
+              🏪 Ver tienda
+            </Link>
+          )}
         </div>
       </div>
 
-      {aca && <AcademiaPend slug={slug} rows={acaRows as unknown as AcaRow[]} courses={acaCourses} money={$} tz={biz.tz} />}
-
-      <SetupProgress slug={slug} steps={setup} />
-
-      {/* Lo que ya ganó con Multi Mats: la mejor razón para quedarse. */}
-      {wins && wins.turnos > 0 && (
-        <div className="card flex items-center gap-3 p-3.5">
-          <span className="text-3xl">🏆</span>
-          <p className="text-[13.5px] leading-snug">
-            Con Multi Mats ya recibiste <b className="brand">{wins.turnos} {wins.turnos === 1 ? "reserva" : "reservas"}</b>
-            {wins.plata > 0 && (
-              <>
-                {" "}por <b className="brand">{formatPrice(wins.plata, biz.currency)}</b>
-              </>
-            )}{" "}
-            de <b>{wins.clientas} {wins.clientas === 1 ? "clienta" : "clientas"}</b>. ¡Seguí así!
-          </p>
-        </div>
-      )}
-
-      {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
-      <Referidos slug={slug} name={biz.name} count={refs ?? 0} />
-
-      {hasFeature(biz, "frases") && <FraseDelDia dayKey={today} />}
-      {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}
-      {hasFeature(biz, "soporte") && <Soporte phone={cfg?.support_wa ?? ""} biz={biz.name} />}
-
-      <div className="grid grid-cols-3 gap-2 lg:col-span-2">
-        <Link href={`/${slug}/admin/agenda?v=confirmar`} className="card !rounded-xl border-amber-400/40 px-2 py-3 text-center">
-          <b className="block text-[24px] leading-none">{toConfirm.length}</b>
-          <span className="muted text-[11.5px]">Por confirmar</span>
-        </Link>
-        <Link href={`/${slug}/admin/agenda?v=hoy`} className="card !rounded-xl px-2 py-3 text-center">
-          <b className="block text-[24px] leading-none">{todays.length}</b>
-          <span className="muted text-[11.5px]">Turnos hoy</span>
-        </Link>
-        <Link href={`/${slug}/admin/agenda`} className="card !rounded-xl border-emerald-400/40 px-2 py-3 text-center">
-          <b className="block text-[24px] leading-none">{all.filter((b) => b.status === "reservado").length}</b>
-          <span className="muted text-[11.5px]">Reservados</span>
-        </Link>
-      </div>
-
+      {/* Lo más importante: novedades. */}
       <div className="card space-y-3 p-4 lg:col-span-2">
         <div className="flex items-center gap-2">
           <span className={`h-3 w-3 rounded-full ${news ? "bg-red-500 shadow-[0_0_0_4px_rgba(239,68,68,.2)]" : "bg-emerald-400"}`} />
@@ -285,6 +237,15 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           ))}
         </ul>
       </div>
+
+      {aca && acaRows.length > 0 && <AcademiaPend slug={slug} rows={acaRows as unknown as AcaRow[]} courses={acaCourses} money={$} tz={biz.tz} />}
+
+      <SetupProgress slug={slug} steps={setup} />
+
+      {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
+      <Referidos slug={slug} name={biz.name} count={refs ?? 0} />
+
+      {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}
     </section>
   );
 }

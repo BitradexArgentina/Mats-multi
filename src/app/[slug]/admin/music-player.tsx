@@ -18,13 +18,9 @@ export function Musica({ list, slug }: { list: MusicLink[]; slug: string }) {
   }, [list, slug]);
   const cur = list[sel] ?? list[0];
   const src = cur ? embedUrl(cur.u) : null;
-  if (!src)
-    return (
-      <a href={`/${slug}/admin/cuenta`} className="card flex items-center gap-3 px-4 py-3 text-sm">
-        <span className="text-2xl">🎵</span>
-        <span className="muted">Poné música en tu local: guardá tus playlists de Spotify o YouTube en Mi cuenta →</span>
-      </a>
-    );
+  // Sin playlists guardadas no ocupa lugar en el Inicio (se cargan en Mi cuenta).
+  if (!src) return null;
+
   return (
     <div className="card space-y-2 overflow-hidden !rounded-2xl p-2">
       {list.length > 1 && (
