@@ -9,6 +9,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const ENV_SITE = Deno.env.get("SITE_URL") ?? "";
 const SITE = ENV_SITE && !ENV_SITE.includes("workers.dev") ? ENV_SITE.replace(/\/$/, "") : "https://mats-multi.multimats.workers.dev";
 const DAY = 864e5;
+// Desde cuándo las tiendas nuevas tienen el asistente (igual que WIZ_FROM en src/lib/setup.ts).
+const WIZ_FROM = "2026-12-14T20:00:00Z";
 const GOLD = "#b8913f";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const money = (n: number) => "$" + Math.round(n).toLocaleString("es-AR");
@@ -57,7 +59,7 @@ ${rows.map(([k, v]) => {
 </div>`;
 }
 
-type Ctx = { name: string; slug: string; left: number; turnos: number; servicios: number; logo: boolean; early: number; grace: number; tier: string; meta: Meta; days: number };
+type Ctx = { name: string; slug: string; left: number; turnos: number; servicios: number; logo: boolean; early: number; grace: number; tier: string; meta: Meta; days: number; wiz: number | null };
 
 function mail(k: string, c: Ctx) {
   const shop = `${SITE}/${c.slug}`;
@@ -72,14 +74,24 @@ function mail(k: string, c: Ctx) {
     "Cargá tu alias o tu Mercado Pago para cobrar la seña (Más · Cobros).",
     "Poné el link de tu tienda en la bio de Instagram y en tus estados.",
   ].filter(Boolean) as string[];
+  // Asistente a medias: el mail empuja a terminarlo (es lo que deja la tienda lista para vender).
+  const wizBox =
+    c.wiz === null
+      ? ""
+      : p(`<b>Te falta poco:</b> ${c.wiz > 0 ? `vas por el paso ${Math.min(7, c.wiz + 1)} de 7 del asistente.` : "el asistente arma tu tienda en 30 minutos."} Rubro, logo, precios, horarios y cobro, todo en una pantalla por paso.`) +
+        btn(c.wiz > 0 ? "Terminar mi tienda" : "Armar mi tienda ahora", `${panel}/empezar`);
   switch (k) {
     case "d1":
+      if (wizBox)
+        return { subject: `${c.name}: te falta 1 paso para recibir reservas`, html: shell(h1(`Tu tienda está casi lista`) +
+          p(`Creaste <b>${esc(c.name)}</b> en Multi Mats. Terminá el asistente y queda lista para que te reserven y te paguen la seña sin escribirte.`) +
+          wizBox + p(`Tu link para compartir: <a href="${esc(shop)}" style="color:${GOLD};font-weight:bold">${esc(shop.replace("https://", ""))}</a>`)) };
       return { subject: `${c.name}: 3 pasos para tu primera reserva`, html: shell(h1(`Tu tienda ya está online`) +
         p(`Felicitaciones, <b>${esc(c.name)}</b> ya tiene su tienda en Multi Mats. Así la dejás lista para que te reserven y te paguen la seña sin escribirte:`) +
         list(todo.slice(0, 3).map(esc)) + btn("Ir a mi panel", panel) +
         p(`Tu link para compartir: <a href="${esc(shop)}" style="color:${GOLD};font-weight:bold">${esc(shop.replace("https://", ""))}</a>`)) };
     case "d3":
-      return { subject: `Cómo consiguen sus primeras reservas los negocios que más venden`, html: shell(h1(`El secreto está en el link`) +
+      return { subject: `Cómo consiguen sus primeras reservas los negocios que más venden`, html: shell(h1(`El secreto está en el link`) + wizBox +
         p(`Los negocios que más reservas reciben en la primera semana hacen tres cosas simples:`) +
         list(["Ponen el link en la bio de Instagram con un texto como «Reservá tu turno acá».", "Lo mandan por WhatsApp a sus clientes de siempre: muchas prefieren reservar solas, sin esperar respuesta.", "Imprimen el QR (Más · Compartir) y lo pegan en el espejo o la recepción."]) +
         (wins ? p(wins) : "") + btn("Compartir mi tienda", `${panel}/compartir`)) };
@@ -172,10 +184,14 @@ ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu
     if (!r.email) continue;
     const k = step(r.created_at, r.active_until, now);
     if ((r.sent ?? []).includes(k)) continue;
+    // ¿Dejó el asistente a medias? (solo tiendas creadas desde que existe el asistente).
+    const { data: bz } = await sb.from("businesses").select("brand, created_at").eq("id", r.id).maybeSingle();
+    const wz = (bz?.brand as { wz?: { s?: number; done?: boolean } } | null)?.wz;
+    const wiz = bz && bz.created_at >= WIZ_FROM && !wz?.done ? Number(wz?.s ?? 0) : null;
     const c: Ctx = {
       name: r.name, slug: r.slug, turnos: r.turnos ?? 0, servicios: r.servicios ?? 0, logo: !!r.logo, grace: pc?.grace_days ?? 0,
       left: r.active_until ? (new Date(r.active_until).getTime() - now) / DAY : 99,
-      early: ["d12", "fin"].includes(k) ? (pc?.early_pct ?? 0) : 0, tier: r.tier ?? "pro", meta, days: pc?.trial_days ?? 15,
+      early: ["d12", "fin"].includes(k) ? (pc?.early_pct ?? 0) : 0, tier: r.tier ?? "pro", meta, days: pc?.trial_days ?? 15, wiz,
     };
     // Mails de venta: solo si queda cupo en el día (los accesos, claves y recordatorios tienen prioridad).
     // Si no hay cupo, no se marca y sale mañana.

@@ -282,7 +282,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           <span className="min-w-0 flex-1">
             <b className="block text-[15px]">Armá tu tienda en 30 minutos</b>
             <span className="block text-[12.5px] text-[var(--soft)]">
-              Paso {Math.min(6, (biz.brand?.wz?.s ?? 0) + 1)} de 6: rubro, logo, precios, horarios, cobro y listo.
+              Paso {Math.min(7, (biz.brand?.wz?.s ?? 0) + 1)} de 7: rubro, marca, equipo, precios, horarios, cobro y listo.
             </span>
           </span>
           <span className="text-[var(--pk)]">→</span>
