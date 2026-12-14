@@ -3,8 +3,9 @@ import { academiaHtml, academiaOn } from "@/lib/academia";
 import { getBusiness, listItems, matsOffer } from "@/lib/business";
 import { daysLeft, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
+import { waLink } from "@/lib/whatsapp";
 
-type AcaPlan = { trial: boolean; live: boolean; left: number; grace: number; early: number; founder: number; go: string };
+type AcaPlan = { trial: boolean; live: boolean; left: number; grace: number; early: number; label: string; month: number; list: number; founder: boolean; mp: boolean; wa: string; go: string };
 
 /** Academia + campus de la tienda (/[slug]/academia). Solo si Mats se la habilitó y la tienda está activa. */
 export async function GET(req: Request, { params }: RouteContext<"/[slug]/academia">) {
@@ -22,15 +23,21 @@ export async function GET(req: Request, { params }: RouteContext<"/[slug]/academ
     // Cartel del plan en el panel de la academia (igual que en el panel de la tienda), solo para el dueño.
     const left = daysLeft(biz);
     if (staff && left != null && (biz.plan === "free" || left <= 5 || !isLive(biz))) {
-      const offer = await matsOffer();
+      const [{ data: q }, offer] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), matsOffer()]);
+      const tier = String(q?.tier ?? "pro");
+      const label = q?.plans?.[tier]?.label ?? "Multi Mats";
       plan = {
         trial: biz.plan === "free",
         live: isLive(biz),
         left,
         grace: offer.grace,
         early: offer.early,
-        // Precio fundador solo si quedan lugares (el detalle exacto está en Mi cuenta → Plan).
-        founder: offer.fpct > 0 && offer.left > 0 ? offer.fpct : 0,
+        label,
+        month: Number(q?.month ?? 0),
+        list: Number(q?.list ?? 0),
+        founder: Boolean(q?.founder) && Number(q?.fpct ?? 0) > 0,
+        mp: offer.mp,
+        wa: offer.wa ? waLink(offer.wa, `¡Hola Multi Mats! Soy de ${biz.name} (/${biz.slug}). Quiero activar mi plan ${label}.`) : "",
         go: `/${biz.slug}/admin/cuenta#plan`,
       };
     }

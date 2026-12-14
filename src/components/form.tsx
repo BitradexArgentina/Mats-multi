@@ -7,13 +7,13 @@ export function Field({
   type = "text",
   hint,
   ...rest
-}: { label: string; name: string; defaultValue?: string | number | null; hint?: string } & Omit<
+}: { label: React.ReactNode; name: string; defaultValue?: string | number | null; hint?: string } & Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   "defaultValue"
 >) {
   return (
     <label className="block space-y-1 text-sm">
-      <span className="muted">{label}</span>
+      <span className="muted flex items-center gap-1.5">{label}</span>
       <input
         name={name}
         type={type}

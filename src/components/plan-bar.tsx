@@ -1,58 +1,109 @@
 import Link from "next/link";
+import { AbonoPay } from "@/components/abono-pay";
+import { Soc } from "@/components/icons";
 import type { matsOffer } from "@/lib/business";
 import { daysLeft, isLive } from "@/lib/features";
+import { formatPrice } from "@/lib/format";
+import type { createClient } from "@/lib/supabase/server";
+import { waLink } from "@/lib/whatsapp";
 import type { Business } from "@/types/db";
 
+type Sb = Awaited<ReturnType<typeof createClient>>;
+
 /**
- * Aviso del plan arriba del panel: una sola franja chica (prueba, días de gracia, pausa o por vencer)
- * con el botón «Activar». El detalle con precios y el plan siguiente está en Mi cuenta → Plan.
+ * Aviso del plan arriba del panel (prueba, días de gracia, pausa o por vencer): estado en una línea,
+ * el precio con el descuento bien visible y dos botones rápidos (Mercado Pago y WhatsApp).
+ * El detalle completo (1 año, transferencia, plan siguiente) está en Mi cuenta → Plan.
  */
-export function PlanBar({ slug, biz, offer }: { slug: string; biz: Business; offer: Awaited<ReturnType<typeof matsOffer>> }) {
+export async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Business; offer: Awaited<ReturnType<typeof matsOffer>>; supabase: Sb }) {
   const left = daysLeft(biz);
   if (left == null) return null;
   const trial = biz.plan === "free";
   const live = isLive(biz);
   // Fuera de la prueba solo avisamos los últimos 5 días.
   if (!trial && live && left > 5) return null;
+  const { data: q } = await supabase.rpc("abono_quote", { p_business: biz.id });
   const n = (x: number) => `${x} ${x === 1 ? "día" : "días"}`;
   let tone = "border-[var(--gold-line)]";
   let dot = "bg-[var(--pk)]";
   let title: React.ReactNode;
-  let sub = "";
-  let cta = "Activar";
   if (!live) {
     tone = "border-red-400/45";
     dot = "bg-red-400";
-    title = trial ? "Tu tienda está en pausa" : "Tu plan está en pausa";
-    sub = "No se borró nada. Activala y vuelve al instante.";
+    title = "Tu tienda está en pausa · no se borró nada";
   } else if (left <= 0) {
     tone = "border-amber-300/45";
     dot = "bg-amber-300";
-    title = trial ? "Terminó tu prueba gratis" : "Venció tu plan";
-    sub = `Queda abierta ${n(Math.max(1, offer.grace + left))} más.`;
-    if (!trial) cta = "Renovar";
+    title = `${trial ? "Terminó tu prueba" : "Venció tu plan"} · abierta ${n(Math.max(1, offer.grace + left))} más`;
   } else if (trial) {
     title = (
       <>
-        Prueba gratis: <span className="brand">{n(left)}</span>
+        Prueba gratis: te quedan <span className="brand">{n(left)}</span>
       </>
     );
-    sub = offer.fpct > 0 && offer.left > 0 ? `Precio fundador: −${offer.fpct}% para siempre.` : offer.early > 0 ? `${offer.early}% menos si activás antes.` : "Activá cuando quieras, no se pierde nada.";
   } else {
     title = `Tu plan vence en ${n(left)}`;
-    sub = "Renová y los días se suman solos.";
-    cta = "Renovar";
   }
+  const tier = String(q?.tier ?? "pro");
+  const label = q?.plans?.[tier]?.label ?? "Multi Mats";
+  const month = Number(q?.month ?? 0);
+  const list = Number(q?.list ?? 0);
+  const save = list > month ? list - month : 0;
+  const pct = save ? Math.round((save / list) * 100) : 0;
+  const founder = Boolean(q?.founder) && Number(q?.fpct ?? 0) > 0;
+  const waText = `¡Hola Multi Mats! Soy de ${biz.name} (/${slug}). Quiero activar mi plan ${label}.`;
   return (
-    <div className={`card mt-3 flex items-center gap-3 !rounded-2xl px-3.5 py-2.5 text-sm ${tone}`}>
-      <i className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-      <span className="min-w-0 flex-1 leading-tight">
-        <b className="block text-[13.5px]">{title}</b>
-        <small className="muted mt-0.5 block text-[11.5px] leading-snug">{sub}</small>
-      </span>
-      <Link href={`/${slug}/admin/cuenta#plan`} className="btn btn-primary !min-h-9 !w-auto shrink-0 !px-4 !text-[13px]">
-        {cta}
-      </Link>
+    <div className={`card mt-3 space-y-2.5 !rounded-2xl p-3 text-sm ${tone}`}>
+      <div className="flex items-center gap-2.5">
+        <i className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+        <b className="min-w-0 flex-1 text-[13.5px] leading-tight">{title}</b>
+        <Link href={`/${slug}/admin/cuenta#plan`} className="shrink-0 text-[12px] font-semibold text-[var(--pk)]">
+          Ver planes
+        </Link>
+      </div>
+      {month > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--hair)] bg-[var(--s1)] px-3 py-2.5">
+          <span className="min-w-0">
+            <small className="muted block text-[11px]">Plan {label}</small>
+            <span className="flex items-baseline gap-2">
+              <b className="price text-[26px] leading-none">{formatPrice(month, "ARS")}</b>
+              <small className="muted text-[12px]">/mes</small>
+            </span>
+            {save > 0 && <s className="muted text-[12px]">{formatPrice(list, "ARS")}</s>}
+          </span>
+          {pct > 0 && (
+            <span className="shrink-0 rounded-xl [background:var(--metal)] px-2.5 py-1.5 text-center leading-tight text-[#17130b]">
+              <b className="block text-[20px]">−{pct}%</b>
+              <small className="block text-[10.5px] font-semibold">{founder ? "Precio fundador" : "Pagando ahora"}</small>
+            </span>
+          )}
+        </div>
+      )}
+      {save > 0 && (
+        <p className="text-center text-[12px] text-[var(--soft)]">
+          Ahorrás <b className="brand">{formatPrice(save, "ARS")} por mes</b>
+          {founder ? ", para siempre." : "."}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {offer.mp && month > 0 ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <AbonoPay slug={slug} label="Mercado Pago" className="!min-h-11 !gap-2 !px-2 !text-[14px]" icon={<img src="/pay/mp-manos.webp" width={26} height={20} alt="" aria-hidden="true" />} />
+        ) : (
+          <Link href={`/${slug}/admin/cuenta#plan`} className="btn btn-primary !min-h-11 !px-2 !text-[14px]">
+            Activar plan
+          </Link>
+        )}
+        {offer.wa ? (
+          <a href={waLink(offer.wa, waText)} target="_blank" rel="noopener" className="btn btn-outline !min-h-11 !gap-2 !px-2 !text-[14px]">
+            <Soc k="wa" size={22} /> WhatsApp
+          </a>
+        ) : (
+          <Link href={`/${slug}/admin/cuenta#plan`} className="btn btn-outline !min-h-11 !px-2 !text-[14px]">
+            Transferencia
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

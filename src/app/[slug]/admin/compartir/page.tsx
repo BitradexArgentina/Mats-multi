@@ -26,9 +26,10 @@ async function Compartir({ params }: Pick<PageProps<"/[slug]/admin/compartir">, 
   const proto = host.startsWith("localhost") ? "http" : "https";
   const url = `${proto}://${host}/${slug}`;
   const texts = [
-    { label: "📸 Para la bio de Instagram", text: `✨ Reservá tu turno online 24 h\n👇 ${url}` },
+    { icon: "ig" as const, label: "Para la bio de Instagram", text: `✨ Reservá tu turno online 24 h\n👇 ${url}` },
     {
-      label: "💬 Para WhatsApp y estados",
+      icon: "wa" as const,
+      label: "Para WhatsApp y estados",
       text: `¡Hola! 💖 Ya podés reservar tu turno en ${biz.name} desde el celular, cuando quieras, sin esperar respuesta:\n${url}\nElegís el servicio, el día y el horario, y listo ✨`,
     },
     { label: "📌 Para una historia o posteo", text: `📅 ¡Turnos online en ${biz.name}!\nEntrá al link de la bio y reservá en 1 minuto.\nPagás la seña y tu lugar queda guardado ✅` },

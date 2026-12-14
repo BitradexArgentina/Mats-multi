@@ -67,7 +67,7 @@ async function AdminNav({
           <LogoutButton next={`/${slug}/admin`} className="chip !h-9 !px-3 text-sm" />
         </div>
       </div>
-      {biz && owner && <PlanBar slug={slug} biz={biz} offer={offer} />}
+      {biz && owner && <PlanBar slug={slug} biz={biz} offer={offer} supabase={supabase} />}
       <BottomNav
         color={panelColor(biz)}
         items={TABS.filter(

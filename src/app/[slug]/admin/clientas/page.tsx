@@ -13,6 +13,7 @@ import { waLink } from "@/lib/whatsapp";
 import { clientMsg } from "@/lib/client-msg";
 import type { Booking, Business } from "@/types/db";
 import { BK_LABEL } from "../turnos-data";
+import { Soc } from "@/components/icons";
 
 export const metadata = { title: "Clientes" };
 
@@ -226,7 +227,7 @@ async function Ficha({
           rel="noopener"
           className="rounded-full border border-emerald-400/45 bg-emerald-400/[.08] px-3.5 py-1.5 text-[13px] font-semibold text-emerald-200"
         >
-          💬 WhatsApp
+          <Soc k="wa" size={18} className="mr-1" /> WhatsApp
         </a>
         <a href={`tel:${row.phone}`} className="rounded-full border border-[var(--hair2)] px-3.5 py-1.5 text-[13px] font-semibold">
           📱 {row.phone}

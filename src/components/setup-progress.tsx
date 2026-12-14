@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
-export type SetupStep = { key: string; icon: string; title: string; text: string; href: string; done: boolean };
+export type SetupStep = { key: string; icon: React.ReactNode; title: string; text: string; href: string; done: boolean };
 
 const noop = () => () => {};
 export const sharedKey = (slug: string) => `mats-shared-${slug}`;

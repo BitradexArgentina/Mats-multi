@@ -7,6 +7,7 @@ import { FormTabs } from "@/components/form-tabs";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { Field, NoAccess, Save } from "@/components/form";
+import { Soc } from "@/components/icons";
 import { ImageUpload } from "@/components/image-upload";
 import { LimitedField } from "@/components/limited-field";
 import { hasFeature } from "@/lib/features";
@@ -230,18 +231,18 @@ async function Marca({
         </div>
         <div className="space-y-3">
           <Spot zone="redes" title="WhatsApp" where="El botón verde de WhatsApp al final de la tienda. Ahí te escriben tus clientes.">
-            <Field label="Número con código de país, sin espacios" name="whatsapp" defaultValue={c.whatsapp} placeholder="5491122334455" inputMode="numeric" />
+            <Field label={<><Soc k="wa" size={18} /> Número con código de país, sin espacios</>} name="whatsapp" defaultValue={c.whatsapp} placeholder="5491122334455" inputMode="numeric" />
           </Spot>
           <Spot zone="map" title="Ubicación" where="La parte «Cómo llegar», abajo de los servicios, con el botón para abrir el mapa.">
             <Field label="Dirección" name="address" defaultValue={c.address} placeholder="Av. Corrientes 1234, CABA" />
-            <Field label="Link de Google Maps (opcional)" name="maps" defaultValue={c.maps} />
+            <Field label={<><Soc k="maps" size={18} /> Link de Google Maps (opcional)</>} name="maps" defaultValue={c.maps} />
           </Spot>
           <Spot zone="redes" title="Redes sociales" where="Los botones redondos al final de la tienda. Poné solo tu usuario, sin @.">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Instagram" name="instagram" defaultValue={c.instagram} placeholder="tuestudio" />
-              <Field label="TikTok" name="tiktok" defaultValue={c.tiktok} placeholder="tuestudio" />
+              <Field label={<><Soc k="ig" size={18} /> Instagram</>} name="instagram" defaultValue={c.instagram} placeholder="tuestudio" />
+              <Field label={<><Soc k="tk" size={18} /> TikTok</>} name="tiktok" defaultValue={c.tiktok} placeholder="tuestudio" />
             </div>
-            <Field label="Facebook (usuario o link)" name="facebook" defaultValue={c.facebook} />
+            <Field label={<><Soc k="fb" size={18} /> Facebook (usuario o link)</>} name="facebook" defaultValue={c.facebook} />
           </Spot>
         </div>
       </FormTabs>

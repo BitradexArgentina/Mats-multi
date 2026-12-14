@@ -9,6 +9,7 @@ import { GCS, gcClean, gcFD, gcFDT, gcFmt, gcMsgSend, gcState } from "@/lib/gift
 import { waLink } from "@/lib/whatsapp";
 import type { GiftCard, GiftCfg } from "@/types/db";
 import { gcCfgAction, gcExpiryAction, gcNewAction, gcSetAction, gcUseAction } from "./actions";
+import { Soc } from "@/components/icons";
 
 type Svc = { id: string; name: string; price: number };
 type Props = {
@@ -140,7 +141,7 @@ export function GiftAdmin(p: Props) {
               </button>
               {g.tel && (
                 <a className={C.n} href={askProof(g)} target="_blank" rel="noopener">
-                  💬 WhatsApp
+                  <Soc k="wa" size={18} className="mr-1" /> WhatsApp
                 </a>
               )}
               <button type="button" className={C.x} onClick={() => setSt(g, "anulada")}>

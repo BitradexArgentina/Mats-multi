@@ -22,6 +22,7 @@ import { waLink } from "@/lib/whatsapp";
 import { Musica } from "./music-player";
 import { musicList } from "@/lib/music";
 import { academiaCourses, academiaOn } from "@/lib/academia";
+import { Soc } from "@/components/icons";
 
 export const metadata = { title: "Panel" };
 
@@ -149,7 +150,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       href: `/${slug}/admin/cobros`,
       done: !!(p.alias || p.cbu || p.cvu || p.mpauto || p.mplink),
     },
-    { key: "wa", icon: "💬", title: "Poné tu WhatsApp", text: "Para que los clientes te escriban.", href: `/${slug}/admin/marca`, done: !!biz.contact?.whatsapp },
+    { key: "wa", icon: <Soc k="wa" size={20} />, title: "Poné tu WhatsApp", text: "Para que los clientes te escriban.", href: `/${slug}/admin/marca`, done: !!biz.contact?.whatsapp },
     { key: "share", icon: "📲", title: "Compartí tu tienda", text: "Link para Instagram y QR para el local.", href: `/${slug}/admin/compartir`, done: false },
   ];
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Pagar el abono mensual de Multi Mats con Mercado Pago. Al aprobarse, se suman los días solos. */
-export function AbonoPay({ slug, label, period = "month", outline = false }: { slug: string; label: string; period?: "month" | "year"; outline?: boolean }) {
+export function AbonoPay({ slug, label, period = "month", outline = false, icon, className = "" }: { slug: string; label: string; period?: "month" | "year"; outline?: boolean; icon?: React.ReactNode; className?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   return (
@@ -12,7 +12,7 @@ export function AbonoPay({ slug, label, period = "month", outline = false }: { s
       <button
         type="button"
         disabled={busy}
-        className={`btn ${outline ? "btn-outline" : "btn-primary"} !min-h-11`}
+        className={`btn ${outline ? "btn-outline" : "btn-primary"} !min-h-11 ${className}`}
         onClick={async () => {
           setBusy(true);
           setErr("");
@@ -34,7 +34,7 @@ export function AbonoPay({ slug, label, period = "month", outline = false }: { s
           setBusy(false);
         }}
       >
-        {busy ? "Abriendo Mercado Pago…" : label}
+        {busy ? "Abriendo…" : (<>{icon}{label}</>)}
       </button>
       {err && <p className="text-xs text-red-300">{err}</p>}
     </div>

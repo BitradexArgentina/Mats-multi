@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { PERMS } from "@/lib/perms";
 import { waLink } from "@/lib/whatsapp";
 import { inviteMember } from "./actions";
+import { Soc } from "@/components/icons";
 
 const LOGIN = "https://mats-multi.multimats.workers.dev/login";
 
@@ -61,7 +62,7 @@ export function TeamForm({ slug }: { slug: string }) {
         <div className="space-y-2 rounded-xl border border-emerald-400/40 p-3">
           <p className="text-emerald-300">Listo. Ahora mandale sus datos para entrar:</p>
           <a href={waLink(sent.wa || "", msg)} target="_blank" rel="noopener" className="btn btn-primary w-full">
-            💬 Mandarle el acceso por WhatsApp
+            <Soc k="wa" size={22} /> Mandarle el acceso por WhatsApp
           </a>
         </div>
       )}

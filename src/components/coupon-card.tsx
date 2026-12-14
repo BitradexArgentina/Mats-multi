@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { drawTurno } from "@/components/lu-cards";
 import { waLink } from "@/lib/whatsapp";
+import { Soc } from "./icons";
 
 export type CouponInfo = { code: string; label: string; until?: string | null; max?: number | null };
 
@@ -100,7 +101,7 @@ export function CouponCard({ coupon, biz, logo, color, storeUrl }: { coupon: Cou
                 aria-disabled={digits.length < 8}
                 className={`btn w-full ${digits.length >= 8 ? "btn-primary" : "pointer-events-none opacity-50"}`}
               >
-                💬 Enviar el cupón por WhatsApp
+                <Soc k="wa" size={22} /> Enviar el cupón por WhatsApp
               </a>
               <p className="muted text-[12px] leading-snug">Se abre WhatsApp con el mensaje ya escrito (código, link de tu tienda y cómo usarlo). Si querés mandar también la imagen, descargala y adjuntala en el chat.</p>
             </div>
