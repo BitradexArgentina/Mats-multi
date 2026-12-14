@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { waLink } from "@/lib/whatsapp";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
 import { sectionPlan, type SectionKey } from "@/lib/store-layout";
@@ -104,7 +105,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
     ),
     trabajos: (
       <>
-        {hasFeature(biz, "trabajos") && (biz.brand.works ?? []).length > 0 && (
+        {hasFeature(biz, "trabajos") && !biz.brand.wkoff && (biz.brand.works ?? []).length > 0 && (
           <WorksCarousel
             slug={biz.slug}
             works={(biz.brand.works ?? []).slice(0, 16)}
@@ -368,6 +369,14 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           text={promo.text ?? ""}
           img={promo.img}
           cta={promo.cta}
+          href={
+            promo.link ||
+            (promo.to === "wa"
+              ? waLink(biz.contact?.whatsapp, `Hola ${biz.name}! Vi la promo «${promo.title ?? ""}» y quiero más info.`)
+              : promo.to && (promo.to.startsWith("#") || promo.to.startsWith(`/${biz.slug}/`))
+                ? promo.to
+                : "#servicios")
+          }
         />
       )}
     </div>

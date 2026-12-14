@@ -5,7 +5,7 @@ import { useSyncExternalStore, useState } from "react";
 const noop = () => () => {};
 
 /** Promo emergente de la tienda: aparece una vez por visita y se cierra con la X o tocando afuera. */
-export function PromoPopup({ id, title, text, img, cta }: { id: string; title: string; text: string; img?: string; cta?: string }) {
+export function PromoPopup({ id, title, text, img, cta, href = "#servicios" }: { id: string; title: string; text: string; img?: string; cta?: string; href?: string }) {
   const seen = useSyncExternalStore(
     noop,
     () => sessionStorage.getItem(`promo:${id}`) === "1",
@@ -30,7 +30,12 @@ export function PromoPopup({ id, title, text, img, cta }: { id: string; title: s
         <div className="space-y-2 p-5 text-center">
           {title && <b className="font-display block text-[26px] leading-tight text-[var(--pk)]">{title}</b>}
           {text && <p className="text-[15px] leading-relaxed text-[var(--soft)]">{text}</p>}
-          <a href="#servicios" onClick={close} className="btn btn-primary mt-2">
+          <a
+            href={href}
+            onClick={close}
+            {...(/^https?:/.test(href) ? { target: "_blank", rel: "noopener" } : {})}
+            className="btn btn-primary mt-2"
+          >
             {cta || "Ver servicios"}
           </a>
         </div>

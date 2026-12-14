@@ -32,7 +32,11 @@ async function save(slug: string, form: FormData) {
   const brand = { ...biz.brand };
   if (hasFeature(biz, "trabajos")) {
     // Solo fotos y videos guardados en la carpeta de ESTA tienda (aislamiento total).
-    const own = (u: unknown) => typeof u === "string" && /^https:\/\/[^\s]+\/storage\/v1\/object\/public\/media\//.test(u) && u.includes(`/media/${biz.id}/`);
+    // (o las fotos de muestra de las tiendas demo, servidas por Multi Mats en /demo/<tienda>/)
+    const own = (u: unknown) =>
+      typeof u === "string" &&
+      ((/^https:\/\/[^\s]+\/storage\/v1\/object\/public\/media\//.test(u) && u.includes(`/media/${biz.id}/`)) ||
+        new RegExp(`^(https://mats-multi\\.multimats\\.workers\\.dev)?/demo/${slug}/[\\w.-]+$`).test(u));
     let raw: unknown[] = [];
     try {
       raw = JSON.parse(String(form.get("works_json") ?? "[]"));
@@ -47,6 +51,7 @@ async function save(slug: string, form: FormData) {
         ...(typeof w.svc === "string" && /^[0-9a-f-]{36}$/.test(w.svc) ? { svc: w.svc } : {}),
       }));
     brand.wkpro = txt(form, "wkpro", 90);
+    brand.wkoff = form.get("wk_on") !== "on";
   }
   // Recomendados del checkout: hasta 8, en el orden tildado.
   const recs = form.getAll("recs").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 8);
@@ -67,6 +72,8 @@ async function save(slug: string, form: FormData) {
       img: url(form, "p_img"),
       cta: txt(form, "p_cta", 24),
       until: /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : "",
+      to: txt(form, "p_to", 200),
+      link: /^(https:\/\/|\/)[^\s<>"']+$/.test(txt(form, "p_link", 400)) ? txt(form, "p_link", 400) : "",
     };
   }
   const { error } = await supabase.from("businesses").update({ brand }).eq("id", biz.id);
@@ -88,6 +95,13 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
 
   const items = await listItems(biz.id);
   const services = items.filter((i) => i.kind === "service").map((i) => ({ id: i.id, name: i.name }));
+  const dests: [string, string][] = [
+    ["#servicios", "La lista de servicios de la tienda"],
+    ...(hasFeature(biz, "giftcards") ? ([[`/${slug}/regalo`, "Comprar una gift card"]] as [string, string][]) : []),
+    ...(hasFeature(biz, "academia") ? ([[`/${slug}/academia`, "La academia (cursos)"]] as [string, string][]) : []),
+    ["wa", "Escribir por WhatsApp a la tienda"],
+    ...items.filter((i) => i.active !== false).map((i) => [`/${slug}/s/${i.id}`, `${i.kind === "service" ? "Servicio" : "Producto"}: ${i.name}`] as [string, string]),
+  ];
   const picks = b.recs ?? [];
 
   return (
@@ -102,7 +116,7 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
         <p>
           La <b>vidriera</b> es lo que hace que tu tienda venda sola: muestra tus resultados, responde dudas antes de que te escriban y ofrece algo más en el momento justo. Completá lo que quieras: lo que dejes vacío no aparece en tu tienda.
         </p>
-        <SeeStore slug={slug} />
+        <SeeStore slug={slug} className="w-full" />
       </div>
 
       {tr && (
@@ -113,6 +127,13 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
             fill={["Subí tus mejores resultados (hasta 16). Cambiá el orden con las flechas: la primera es la que se ve primero.", "Texto (opcional): una frase corta que va sobre la foto, por ejemplo «Lifting + tinte».", "Servicio: elegí qué servicio se hizo en esa foto. Así el cliente ve el precio y lo reserva con un toque.", "Frase de confianza: va al lado del título, por ejemplo tus años de experiencia."]}
             size="Fotos verticales 4:5, ideal 1080 × 1350 px (JPG o PNG). Videos verticales 9:16, ideal 1080 × 1920, de 10 segundos como máximo. Buena luz, fondo prolijo y el resultado al centro."
           />
+          <label className="card flex items-center justify-between gap-3 p-3.5 text-sm">
+            <span>
+              <b className="block">Mostrar el carrusel en la tienda</b>
+              <span className="muted text-[12.5px]">Apagado: no aparece en la tienda, pero tus fotos quedan guardadas.</span>
+            </span>
+            <input type="checkbox" name="wk_on" defaultChecked={!b.wkoff} className="h-5 w-5 shrink-0 accent-[var(--pk)]" />
+          </label>
           <WorksAdmin businessId={biz.id} initial={b.works ?? []} pro={b.wkpro ?? ""} services={services} />
         </fieldset>
       )}
@@ -164,7 +185,7 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
           <legend className="eyebrow mb-2">🎉 Promo emergente</legend>
           <Guide
             what="Un cartel que aparece una sola vez cuando alguien entra a tu tienda. Sirve para lanzar una oferta, un servicio nuevo o una fecha especial."
-            fill={["Prendé «Mostrar la promo» para que aparezca.", "Título: corto y directo, por ejemplo «20% OFF en lifting» (40 letras).", "Texto: qué incluye y hasta cuándo (160 letras).", "Texto del botón: por ejemplo «Quiero mi turno» (24 letras).", "Fecha: el último día que se muestra; después se apaga sola."]}
+            fill={["Prendé «Mostrar la promo» para que aparezca.", "Título: corto y directo, por ejemplo «20% OFF en lifting» (40 letras).", "Texto: qué incluye y hasta cuándo (160 letras).", "Texto del botón: por ejemplo «Quiero mi turno» (24 letras).", "Destino: elegí de la lista a dónde lleva el botón (servicios, un servicio puntual, gift cards, academia o WhatsApp) o pegá cualquier link.", "Fecha: el último día que se muestra; después se apaga sola."]}
             size="Imagen horizontal 1200 × 800 px (3:2), liviana, con el producto o el resultado al centro y sin textos chiquitos."
           />
           <label className="flex items-center gap-2 text-sm">
@@ -173,6 +194,20 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
           <LimitedField label="Título" name="p_title" max={40} defaultValue={b.promo?.title ?? ""} />
           <LimitedField label="Texto" name="p_text" max={160} defaultValue={b.promo?.text ?? ""} multiline />
           <LimitedField label="Texto del botón" name="p_cta" max={24} defaultValue={b.promo?.cta ?? ""} />
+          <label className="block space-y-1 text-sm">
+            <span className="muted">¿A dónde lleva el botón?</span>
+            <select name="p_to" defaultValue={b.promo?.to || "#servicios"} className={f}>
+              {dests.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="muted">O pegá un link (opcional · si lo completás, tiene prioridad)</span>
+            <input name="p_link" type="url" inputMode="url" defaultValue={b.promo?.link ?? ""} placeholder="https://… (Instagram, un formulario, otra página)" className={f} />
+          </label>
           <ImageUpload label="Imagen (opcional) · 1200 × 800 px" name="p_img" businessId={biz.id} folder="marca" defaultValue={b.promo?.img} max={1200} wide />
           <label className="block space-y-1 text-sm">
             <span className="muted">Se deja de mostrar el (opcional)</span>

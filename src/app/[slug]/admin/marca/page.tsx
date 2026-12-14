@@ -116,7 +116,10 @@ async function Marca({
 
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
-      <h1 className="title-grad text-3xl">Marca</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="title-grad text-3xl">Marca</h1>
+        <SeeStore slug={slug} compact />
+      </div>
       {["trabajos", "studio", "promo"].some((k) =>
         hasFeature(biz, k as "promo"),
       ) && (
@@ -136,10 +139,9 @@ async function Marca({
       <div className="card flex items-center gap-3 p-3 text-[13px] leading-snug">
         <span className="text-2xl">💡</span>
         <span>
-          Cada casillero tiene un <b>celular chiquito</b>: la parte <b className="brand">dorada</b> es donde se ve eso en tu tienda. Cambiá, tocá <b>Guardar</b> y después <b>Ver cómo queda mi tienda</b>.
+          Cada casillero tiene un <b>celular chiquito</b>: la parte <b className="brand">dorada</b> es donde se ve eso en tu tienda. Cambiá, tocá <b>Guardar</b> y después <b>Ver mi tienda</b> para verla como la ven tus clientes.
         </span>
       </div>
-      <SeeStore slug={slug} className="w-full" />
       <FormTabs labels={["🖼️ Fotos", "🎨 Diseño", "✍️ Textos", "📞 Contacto"]}>
         <div className="space-y-3">
           <Spot zone="title" title="Nombre de tu negocio" where="Es el título grande de tu tienda (si no ponés otro en Textos) y el nombre en los mensajes.">
@@ -254,12 +256,14 @@ async function Marca({
           </Spot>
         </div>
       </FormTabs>
-      <div className="sticky bottom-24 z-[5] grid grid-cols-2 gap-2">
-        <Save>💾 Guardar</Save>
-        <SeeStore slug={slug} className="!px-2 text-[13px]" />
+      <div className="sticky bottom-24 z-[5] flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Save>💾 Guardar cambios</Save>
+        </div>
+        <SeeStore slug={slug} compact className="!h-12 bg-[var(--s1)]" />
       </div>
       <p className="muted text-center text-xs">
-        «Guardar» guarda las 4 pestañas juntas. Después tocá «Ver cómo queda mi tienda».
+        «Guardar cambios» guarda las 4 pestañas juntas. «Ver mi tienda» la abre en otra pestaña.
       </p>
     </form>
   );

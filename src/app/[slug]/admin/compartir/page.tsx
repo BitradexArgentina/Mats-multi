@@ -47,7 +47,8 @@ async function Compartir({ params }: Pick<PageProps<"/[slug]/admin/compartir">, 
         <b className="block text-[17px]">{biz.name}</b>
         <span className="block break-all text-[12.5px] text-[var(--soft)]">{url}</span>
       </div>
-      <PrintButton slug={slug} />
+      <PrintButton slug={slug} url={url} name={biz.name} />
+      <p className="muted -mt-2 text-center text-[12.5px]">La descarga es una imagen tamaño hoja A4: la podés imprimir en cualquier lado o mandar por WhatsApp.</p>
 
       <ShareTools slug={slug} url={url} texts={texts} />
     </section>

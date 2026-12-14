@@ -33,6 +33,7 @@ export type Brand = {
   works?: { url: string; caption?: string; t?: "v"; po?: string; svc?: string }[];
   /** Frase de confianza al lado de «Nuestros trabajos». */
   wkpro?: string;
+  wkoff?: boolean;
   /** Servicios y productos recomendados en el checkout (orden que eligió el dueño). */
   recs?: string[];
   /** Banner principal de la academia (si no, el de la tienda). */
@@ -44,7 +45,7 @@ export type Brand = {
   /** Ícono de la pestaña del navegador. */
   icon?: string;
   /** Promo emergente al entrar a la tienda. */
-  promo?: { on?: boolean; title?: string; text?: string; img?: string; cta?: string; until?: string };
+  promo?: { on?: boolean; title?: string; text?: string; img?: string; cta?: string; until?: string; to?: string; link?: string };
 };
 
 export type Contact = {

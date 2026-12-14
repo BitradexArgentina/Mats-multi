@@ -8,6 +8,8 @@ import { num, requireMember, txt } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
 import { formatPrice } from "@/lib/format";
 import type { Coupon } from "@/types/db";
+import { CouponCard } from "@/components/coupon-card";
+import { SITE } from "@/lib/trial-steps";
 import Link from "next/link";
 
 export const metadata = { title: "Promos" };
@@ -118,6 +120,16 @@ async function Promos({ params, searchParams }: Pick<PageProps<"/[slug]/admin/pr
       {cup && (
         <section className="space-y-2">
           <h2 className="eyebrow">🏷️ Cupones de descuento</h2>
+          <details className="card p-3.5 text-[13px] leading-relaxed">
+            <summary className="cursor-pointer font-semibold">¿Cómo funcionan los cupones?</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Creás el cupón con un código fácil (ej: VERANO10), el descuento en % o en $, y si querés un límite de usos o una fecha.</li>
+              <li>Tocá <b>🎟️ Tarjeta</b>: se arma una mini tarjeta con tu logo y tus colores. La descargás con un toque o la mandás por WhatsApp escribiendo el número del cliente.</li>
+              <li>El cliente entra a tu tienda, elige lo que quiere y al pagar escribe el código en <b>«¿Tenés un cupón?»</b>. El descuento se aplica solo.</li>
+              <li>Acá ves cuántas veces se usó. «Pausar» lo apaga sin borrarlo.</li>
+            </ol>
+            <p className="muted mt-2 text-[12px]">📍 Dónde se ve: el cupón se usa en el checkout de tu tienda. La tarjeta es una imagen para mandar a tus clientes.</p>
+          </details>
           <form action={addCoupon.bind(null, slug)} className="card space-y-2 p-4 text-sm">
             <div className="grid grid-cols-2 gap-2">
               <input name="code" required maxLength={20} placeholder="CÓDIGO (ej: VERANO10)" className={`${f} uppercase`} />
@@ -146,7 +158,14 @@ async function Promos({ params, searchParams }: Pick<PageProps<"/[slug]/admin/pr
                   {c.max_uses ? `/${c.max_uses}` : ""} {c.until ? `· vence ${c.until.split("-").reverse().join("/")}` : ""}
                 </span>
               </span>
-              <span className="flex shrink-0 gap-1.5">
+              <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                <CouponCard
+                  coupon={{ code: c.code, label: c.kind === "pct" ? `${c.value}%` : $(c.value), until: c.until, max: c.max_uses }}
+                  biz={biz.name}
+                  logo={biz.brand.logo}
+                  color={/^#[0-9a-f]{6}$/i.test(biz.brand.primary ?? "") ? biz.brand.primary! : "#d4aa55"}
+                  storeUrl={`${SITE}/${slug}`}
+                />
                 <form action={couponSet.bind(null, slug, c.id, "toggle")}>
                   <button className={`${chip} border-[var(--gold-line)]`}>{c.active ? "Pausar" : "Activar"}</button>
                 </form>

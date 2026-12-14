@@ -1944,5 +1944,7 @@ HELP.examenes=["Elegís cómo se evalúa cada curso: sin examen, examen online c
 HELP.leads=HELP.leads||["Personas que pidieron información o reservaron sin pagar. Escribiles, movelas o borralas con ✕.","No, es solo para vos"];
 hint=function(t){var h=HELP[t],w=WH[t];if(!h&&!w)return"";return'<div class="hint9"><b>Para qué sirve</b><span>'+(h?h[0]:"")+'</span><em>📍 Dónde se ve: '+(w||h[1])+'</em></div>'};
 var panel_r15=panel;panel=function(){var r=panel_r15.apply(this,arguments);try{var pb=document.getElementById("pb9");if(pb&&!pb.querySelector(".mmw,.hint9")&&WH[tab])pb.insertAdjacentHTML("afterbegin",mmW(WH[tab]))}catch(e){}return r};
+/* Números de confianza: «8.000» o «+1.200» se animan completos (antes el punto cortaba el número en 8). */
+countUp=function(){A("[data-cu]",function(el){var m=/^(\D*)(\d[\d.]*)(\D*)$/.exec(el.getAttribute("data-cu"));if(!m)return;var to=parseInt(m[2].replace(/\./g,""),10),t0=Date.now();(function f(){var k=Math.min(1,(Date.now()-t0)/1200),v=Math.round(to*(1-Math.pow(1-k,3)));el.textContent=m[1]+v.toLocaleString("es-AR")+m[3];if(k<1)requestAnimationFrame(f)})()})};
 
 </script></body></html>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { GiftCardView } from "@/components/gift-card";
+import { GiftCardView, downloadGift } from "@/components/gift-card";
 import { formatPrice } from "@/lib/format";
 import { GCS, gcClean, gcFD, gcFDT, gcFmt, gcMsgSend, gcState } from "@/lib/giftcard";
 import { waLink } from "@/lib/whatsapp";
@@ -352,6 +352,9 @@ function Detail(
                 📲 Enviar
               </a>
             )}
+            <button type="button" className={C.n} onClick={() => downloadGift(L, p.logo, p.name, p.currency)}>
+              ⬇️ Descargar
+            </button>
             <button type="button" className={C.n} onClick={() => p.onPrint(L)}>
               🖨️ Imprimir
             </button>
@@ -523,9 +526,14 @@ function NewSheet(p: Props & { onClose: () => void; onPrint: (g: Look) => void; 
         <h2 className="font-display text-2xl">✅ Gift card creada</h2>
         <p className="muted text-[13.5px]">Ya está activa.</p>
         <GiftCardView g={made} logo={p.logo} name={p.name} currency={p.currency} />
-        <button type="button" className="btn btn-primary" onClick={() => p.onPrint(made)}>
-          🖨️ Imprimir
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn btn-primary" onClick={() => downloadGift(made, p.logo, p.name, p.currency)}>
+            ⬇️ Descargar
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => p.onPrint(made)}>
+            🖨️ Imprimir
+          </button>
+        </div>
         {made.tel && (
           <a className="btn btn-outline" href={p.send(made)} target="_blank" rel="noopener">
             📲 Enviar por WhatsApp

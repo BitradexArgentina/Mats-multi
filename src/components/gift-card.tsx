@@ -58,3 +58,28 @@ export function GiftCardView({ g, logo, name, currency = "ARS", className = "" }
     </div>
   );
 }
+
+/** Descarga la gift card completa (con monto y código) como imagen, en un solo clic. */
+export async function downloadGift(g: GiftCardLook, logo: string | undefined, name: string, currency = "ARS") {
+  const gift = g.kind === "servicio" && g.svc;
+  const c = await drawGiftLu(
+    {
+      biz: name,
+      logo,
+      para: g.para || "",
+      de: g.de,
+      msg: g.msg,
+      label: gift ? "SERVICIO" : "MONTO",
+      value: gift ? String(g.svc) : formatPrice(Number(g.amount) || 0, currency),
+      code: g.code ? gcFmt(g.code) : "",
+      exp: g.expires_at ? `Vence el ${gcFD(g.expires_at)}` : "",
+    },
+    false,
+  );
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/jpeg", 0.92);
+  a.download = `Gift card ${g.para || ""} ${g.code ? gcFmt(g.code) : ""}`.replace(/[\\/:*?"<>|]/g, "").trim() + ".jpg";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}

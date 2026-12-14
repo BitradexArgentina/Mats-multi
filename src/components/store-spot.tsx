@@ -91,11 +91,21 @@ export function Spot({ zone, title, where, children }: { zone: Zone | Zone[]; ti
   );
 }
 
-/** Botón para abrir la tienda en otra pestaña y ver cómo va quedando. */
-export function SeeStore({ slug, className = "" }: { slug: string; className?: string }) {
+/** Botón para abrir la tienda en otra pestaña y ver cómo va quedando. `compact` = chip chico (al lado del título o junto a Guardar). */
+export function SeeStore({ slug, className = "", compact = false }: { slug: string; className?: string; compact?: boolean }) {
   return (
-    <a href={`/${slug}`} target="_blank" rel="noopener" className={`btn btn-outline !min-h-12 whitespace-nowrap ${className}`}>
-      👀 Ver cómo queda mi tienda
+    <a
+      href={`/${slug}`}
+      target="_blank"
+      rel="noopener"
+      title="Abre tu tienda en otra pestaña, tal como la ven tus clientes"
+      className={compact ? `chip !h-10 shrink-0 gap-1.5 !px-3.5 text-[13px] font-semibold ${className}` : `btn btn-outline !min-h-12 gap-2 ${className}`}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      Ver mi tienda
     </a>
   );
 }
