@@ -457,11 +457,13 @@ export default function Home() {
 async function SalesExtras() {
   const [promo, sales, meta, o] = await Promise.all([salesPromo(), recentSales(), planMeta(), matsOffer()]);
   const labels = Object.fromEntries(Object.entries(meta).map(([k, v]) => [k, v?.label || k]));
+  // El precio fundador solo se anuncia si de verdad es más barato que el plan más económico.
+  const minPrice = Math.min(...Object.values(meta).map((v) => Number(v?.price) || Infinity));
   const href = promo?.link || (promo?.to === "wa" ? (o.wa ? waLink(o.wa, `Hola, vi la promo «${promo?.title ?? ""}» de Multi Mats y quiero más info.`) : "#planes") : promo?.to || "#planes");
   return (
     <>
       {promo && (promo.title || promo.text) && <PromoPopup id={`ventas:${promo.v ?? ""}`} title={promo.title ?? ""} text={promo.text ?? ""} img={promo.img || undefined} cta={promo.cta} href={href} />}
-      <RecentSales sales={sales} labels={labels} founder={o.founder && o.left > 0 ? { price: o.founder, left: o.left } : null} />
+      <RecentSales sales={sales} labels={labels} founder={o.founder && o.left > 0 && o.founder < minPrice ? { price: o.founder, left: o.left } : null} />
     </>
   );
 }
