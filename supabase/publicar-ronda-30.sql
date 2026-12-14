@@ -59,7 +59,7 @@ begin
       from public.bookings k
       join public.orders o on o.id = k.order_id
       join public.businesses z on z.id = k.business_id
-     where k.status in ('reservado', 'completado') and not k.noshow
+     where k.status in ('reservado', 'completado') and not coalesce(k.noshow, false)
        and k.ends_at between now() - interval '30 hours' and now() - interval '2 hours'
        and k.rev_mail_at is null
        and z.status = 'active'
