@@ -93,7 +93,7 @@ function mail(k: string, c: Ctx) {
     case "d3":
       return { subject: `Cómo consiguen sus primeras reservas los negocios que más venden`, html: shell(h1(`El secreto está en el link`) + wizBox +
         p(`Los negocios que más reservas reciben en la primera semana hacen tres cosas simples:`) +
-        list(["Ponen el link en la bio de Instagram con un texto como «Reservá tu turno acá».", "Lo mandan por WhatsApp a sus clientes de siempre: muchas prefieren reservar solas, sin esperar respuesta.", "Imprimen el QR (Más · Compartir) y lo pegan en el espejo o la recepción."]) +
+        list(["Ponen el link en la bio de Instagram con un texto como «Reservá tu turno acá».", "Lo mandan por WhatsApp a sus clientes de siempre: muchos prefieren reservar sin esperar respuesta.", "Imprimen el QR (Más · Compartir) y lo pegan en el espejo o la recepción."]) +
         (wins ? p(wins) : "") + btn("Compartir mi tienda", `${panel}/compartir`)) };
     case "d7":
       return { subject: `Mitad de tu prueba: lo que ya hace Multi Mats por ${c.name}`, html: shell(h1(`Vas por la mitad de tu prueba`) +
