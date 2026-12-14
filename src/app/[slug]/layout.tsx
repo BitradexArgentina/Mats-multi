@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { CartProvider } from "@/components/cart";
 import { StoreHeader } from "@/components/store-header";
+import { academiaOn } from "@/lib/academia";
 import { MatsFooter } from "@/components/mats-footer";
 import { StoreMain } from "@/components/store-main";
-import { brandStyle, getBusiness, storeOg, listItems, matsContact } from "@/lib/business";
+import { brandStyle, getBusiness, storeOg, listItems } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
 
 /** Ícono de la pestaña del navegador: el que eligió la tienda (o su logo). */
@@ -30,7 +31,7 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
   const { slug } = await params;
   const biz = await getBusiness(slug);
   const light = biz.brand.theme === "light";
-  const [items, phone] = await Promise.all([listItems(biz.id), matsContact()]);
+  const items = await listItems(biz.id);
   const cats = [...new Set(items.map((i) => i.category).filter(Boolean))];
 
   return (
@@ -43,9 +44,9 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
             style={{ backgroundImage: `url("${biz.brand.bgImg.replace(/"/g, "")}")`, ["--dim" as string]: String(Math.min(95, Math.max(30, biz.brand.bgDim ?? 72)) / 100) }}
           />
         )}
-        <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} cats={cats} contact={biz.contact} />
+        <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} tag={biz.brand.texts?.tc_tag} cats={cats} contact={biz.contact} aca={academiaOn(biz)} gift={hasFeature(biz, "giftcards")} />
         <StoreMain slug={biz.slug}>{children}</StoreMain>
-        <MatsFooter slug={biz.slug} name={biz.name} phone={phone} />
+        <MatsFooter slug={biz.slug} name={biz.name} />
       </div>
     </CartProvider>
   );

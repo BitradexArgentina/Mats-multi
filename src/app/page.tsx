@@ -412,10 +412,9 @@ export default function Home() {
       </div>
 
       <footer className="border-t border-[var(--gold-soft)] px-5 py-7 text-center">
-        <MatsBrand className="mx-auto w-[120px]" />
-        <p className="mt-3 text-[12px] uppercase tracking-[.2em] text-[var(--soft)]">Estrategia. Creación. Evolución.</p>
+        <MatsBrand full className="mx-auto w-[170px]" />
         <p className="mt-4 text-[12px] text-[var(--soft)]">
-          © {new Date().getFullYear()} Multi Mats ·{" "}
+          © {new Date().getFullYear()} Mats ·{" "}
           <Link href="/login" className="underline-offset-2 hover:underline">
             Ingresar a mi panel
           </Link>

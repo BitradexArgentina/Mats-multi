@@ -6,16 +6,17 @@ import { Suspense, useState } from "react";
 import { BrandLogo } from "./brand-logo";
 import { useCart } from "./cart";
 import type { Contact } from "@/types/db";
-import { IconCal, IconCart, IconPin, IconSearch, IconStore, IconWhatsApp } from "./icons";
+import { IconCal, IconCart, IconPin, IconSearch, IconWhatsApp } from "./icons";
+import { SideMenu, type MenuSection } from "./side-menu";
 
-export function StoreHeader({ slug, name, logo, cats = [], contact = {} }: { slug: string; name: string; logo?: string; cats?: string[]; contact?: Contact }) {
+export function StoreHeader({ slug, name, logo, tag, cats = [], contact = {}, aca = false, gift = false }: { slug: string; name: string; logo?: string; tag?: string; cats?: string[]; contact?: Contact; aca?: boolean; gift?: boolean }) {
   const path = usePathname();
   // El checkout tiene su propio encabezado (como en Luciana).
   if (path.endsWith("/checkout") || path.includes("/admin")) return null;
   return (
     <header className="sticky top-0 z-20 glass">
       <div className="mx-auto flex h-[64px] max-w-3xl items-center lg:max-w-6xl gap-2 px-3.5">
-        <Menu slug={slug} name={name} cats={cats} contact={contact} />
+        <Menu slug={slug} name={name} logo={logo} tag={tag} cats={cats} contact={contact} aca={aca} gift={gift} />
         <Link href={`/${slug}`} className="flex min-w-0 shrink-0 items-center gap-2">
           {logo ? (
             <BrandLogo src={logo} alt={name} className="h-12 w-auto max-w-[34vw] sm:max-w-44" />
@@ -64,71 +65,56 @@ function CartButton({ slug }: { slug: string }) {
   );
 }
 
-function Menu({ slug, name, cats, contact }: { slug: string; name: string; cats: string[]; contact: Contact }) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+const svg = (d: string) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />
+);
+const I = {
+  home: svg('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
+  grid: svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/>'),
+  phone: svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>'),
+  gift: svg('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/>'),
+  cap: svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>'),
+  doc: svg('<path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>'),
+  ig: svg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/>'),
+  fb: svg('<path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H7v3.5h2V21h3.5v-8.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/>'),
+  tt: svg('<path d="M15 3c.4 2.6 2 4.2 5 4.5V11c-2 0-3.6-.6-5-1.6V16a5 5 0 1 1-5-5v3.4a1.7 1.7 0 1 0 1.6 1.7V3z"/>'),
+};
+
+function Menu({ slug, name, logo, tag, cats, contact, aca, gift }: { slug: string; name: string; logo?: string; tag?: string; cats: string[]; contact: Contact; aca: boolean; gift: boolean }) {
   const maps = contact.maps || (contact.address ? `https://www.google.com/maps/search/${encodeURIComponent(contact.address)}` : "");
-  const row = "flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium hover:bg-[var(--s2)]";
-  return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        aria-label="Abrir menú"
-        aria-expanded={open}
-        className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl border border-[var(--gold-line)] bg-[#0c0b09] text-[var(--pk)]"
-      >
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menú">
-          <nav className="reveal flex h-full w-[82%] max-w-xs flex-col gap-1 overflow-y-auto border-r border-[var(--hair)] bg-[var(--s1)] p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <b className="font-display text-2xl">{name}</b>
-              <button onClick={close} aria-label="Cerrar menú" className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--hair)] text-base">
-                ✕
-              </button>
-            </div>
-            <Link href={`/${slug}`} onClick={close} className={row}>
-              <IconStore size={20} className="brand" /> Inicio
-            </Link>
-            <Link href={`/${slug}#servicios`} onClick={close} className={row}>
-              <IconCal size={20} className="brand" /> Reservar turno
-            </Link>
-            <Link href={`/${slug}/carrito`} onClick={close} className={row}>
-              <IconCart size={20} className="brand" /> Mi carrito
-            </Link>
-            {cats.length > 0 && (
-              <>
-                <small className="eyebrow mt-4 px-3">Categorías</small>
-                {cats.map((c) => (
-                  <Link key={c} href={`/${slug}?cat=${encodeURIComponent(c)}#servicios`} onClick={close} className={row}>
-                    <i className="h-px w-3 bg-[var(--pk)]" /> {c}
-                  </Link>
-                ))}
-              </>
-            )}
-            {(contact.whatsapp || maps || contact.instagram) && <small className="eyebrow mt-4 px-3">Contacto</small>}
-            {contact.whatsapp && (
-              <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener" className={row}>
-                <IconWhatsApp size={20} /> WhatsApp
-              </a>
-            )}
-            {contact.instagram && (
-              <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener" className={row}>
-                <span className="brand w-5 text-center font-bold">@</span> Instagram
-              </a>
-            )}
-            {maps && (
-              <a href={maps} target="_blank" rel="noopener" className={row}>
-                <IconPin size={20} className="brand" /> Cómo llegar
-              </a>
-            )}
-          </nav>
-          <button aria-label="Cerrar menú" onClick={close} className="flex-1 bg-black/60 backdrop-blur-[3px]" />
-        </div>
-      )}
-    </>
-  );
+  const at = (u: string) => u.replace(/^@/, "");
+  const sections: MenuSection[] = [
+    {
+      title: "Navegación",
+      items: [
+        { icon: I.home, label: "Inicio", href: `/${slug}` },
+        { icon: <IconCal size={21} />, label: "Reservar turno", href: `/${slug}#servicios` },
+        { icon: <IconCart size={21} />, label: "Mi carrito", href: `/${slug}/carrito` },
+        ...(gift ? [{ icon: I.gift, label: "Regalar una gift card", href: `/${slug}/regalo` }] : []),
+        ...(aca ? [{ icon: I.cap, label: "Academia y cursos", href: `/${slug}/academia` }] : []),
+      ],
+    },
+    { title: "Categorías", plain: true, group: { icon: I.grid, open: true }, items: cats.map((c) => ({ icon: <i className="mnx-dot" />, label: c, href: `/${slug}?cat=${encodeURIComponent(c)}#servicios` })) },
+    {
+      title: "Contacto",
+      group: { icon: I.phone },
+      items: [
+        ...(contact.whatsapp ? [{ icon: <IconWhatsApp size={21} />, label: "WhatsApp", href: `https://wa.me/${contact.whatsapp}`, external: true }] : []),
+        ...(contact.instagram ? [{ icon: I.ig, label: "Instagram", href: /^https?:/.test(contact.instagram) ? contact.instagram : `https://instagram.com/${at(contact.instagram)}`, external: true }] : []),
+        ...(contact.facebook ? [{ icon: I.fb, label: "Facebook", href: /^https?:/.test(contact.facebook) ? contact.facebook : `https://facebook.com/${at(contact.facebook)}`, external: true }] : []),
+        ...(contact.tiktok ? [{ icon: I.tt, label: "TikTok", href: /^https?:/.test(contact.tiktok) ? contact.tiktok : `https://tiktok.com/@${at(contact.tiktok)}`, external: true }] : []),
+        ...(maps ? [{ icon: <IconPin size={21} />, label: "Cómo llegar", href: maps, external: true }] : []),
+      ],
+    },
+    {
+      title: "Información",
+      group: { icon: I.info },
+      items: [
+        ...(gift ? [{ icon: I.gift, label: "Consultar saldo de gift card", href: `/${slug}/regalo/saldo` }] : []),
+        { icon: I.doc, label: "Términos y condiciones", href: `/${slug}/terminos` },
+      ],
+    },
+  ];
+  return <SideMenu logo={logo} name={name} tag={tag} sections={sections} />;
 }

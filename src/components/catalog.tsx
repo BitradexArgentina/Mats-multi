@@ -4,9 +4,9 @@ import Link from "next/link";
 import { PhotoWaves, ServiceArt } from "./service-art";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { formatDuration, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { useCart } from "./cart";
-import { IconCart, IconClock } from "./icons";
+import { IconCart } from "./icons";
 
 export type CatalogItem = {
   id: string;
@@ -106,11 +106,11 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
 
   return (
     <li className="reveal" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
-      <Link href={href} className="card lift relative flex h-full flex-col overflow-hidden">
+      <Link href={href} className="pcd lift">
         {off > 0 ? (
-          <span className="badge badge-gold absolute right-2.5 top-2.5 z-[1]">-{off}%</span>
+          <span className="pctag d">-{off}%</span>
         ) : item.isNew ? (
-          <span className="badge badge-new absolute left-2.5 top-2.5 z-[1]">NUEVO</span>
+          <span className="pctag">NUEVO</span>
         ) : null}
         <div className="editorial relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--gold-soft)]">
           {item.image ? (
@@ -123,29 +123,19 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
             <ServiceArt name={item.name} category={item.category} seed={item.id} className="h-full w-full" />
           )}
         </div>
-        <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
-          <h3 className="font-head line-clamp-2 min-h-[2.5em] text-[13.5px] font-semibold leading-[1.25] tracking-[-.005em] text-[var(--ink)]">{item.name}</h3>
-          <span className="mt-1 flex h-4 items-center gap-1 text-[11.5px] font-medium text-[var(--soft)]">
-            {item.duration ? (
-              <>
-                <IconClock size={13} className="brand" /> {formatDuration(item.duration)}
-              </>
-            ) : null}
-          </span>
-          <div className="mt-auto flex items-baseline justify-between gap-1.5 pt-2">
-            <b className="price text-[19px] leading-none">{formatPrice(item.price, currency)}</b>
-            {off > 0 && <s className="text-[11.5px] text-[var(--soft)]">{formatPrice(item.oldPrice, currency)}</s>}
+        <div className="pci">
+          <h3 className="pcn">{item.name}</h3>
+          <div className="pcr">
+            <b className="pcpb">{formatPrice(item.price, currency)}</b>
+            {off > 0 && (
+              <span className="pcsv">
+                <i>Ahorrás</i> <b>{formatPrice(item.oldPrice - item.price, currency)}</b>
+              </span>
+            )}
+            {off > 0 && <s className="pcold">{formatPrice(item.oldPrice, currency)}</s>}
           </div>
-          {off > 0 && (
-            <span className="mt-1 text-[11px] text-[var(--soft)]">
-              Ahorrás <b className="text-[var(--pk-l)]">{formatPrice(item.oldPrice - item.price, currency)}</b>
-            </span>
-          )}
-          <button
-            onClick={add}
-            className="btn-cart mt-2.5"
-          >
-            <IconCart size={16} /> Agregar al carrito
+          <button onClick={add} className="pcb">
+            <IconCart size={17} /> Agregar al carrito
           </button>
         </div>
       </Link>
