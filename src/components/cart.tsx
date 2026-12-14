@@ -13,6 +13,9 @@ export type CartLine = {
   image?: string;
   s?: string; // inicio del turno (ISO)
   staff?: string | null; // profesional del servicio
+  /** Servicio con varios profesionales: a quién eligió el cliente (o «any» = cualquiera libre). */
+  pick?: string;
+  staffName?: string;
   q: number;
 };
 

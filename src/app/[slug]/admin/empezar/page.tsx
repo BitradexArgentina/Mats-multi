@@ -8,15 +8,17 @@ import { NoAccess, Save } from "@/components/form";
 import { QrCode } from "@/components/qr";
 import { requireMember } from "@/lib/admin";
 import { RUBROS } from "@/lib/rubros";
-import { DAY_KEYS, DAY_LABEL, HOURS_PRESETS, setupIncluded } from "@/lib/setup";
-import type { Business, Item } from "@/types/db";
-import { finish, leave, stepCobro, stepHorarios, stepMarca, stepPrecios, stepRubro } from "./actions";
+import { DAY_KEYS, DAY_LABEL, HOURS_PRESETS, maxItemsOf, setupIncluded, staffFor } from "@/lib/setup";
+import type { Business, DaySchedule, Item, Staff } from "@/types/db";
+import { finish, leave, stepCobro, stepEquipo, stepHorarios, stepMarca, stepPrecios, stepRubro } from "./actions";
+import { NewRows, PriceRow, type WzItem } from "./rows";
 
 export const metadata = { title: "Armá tu tienda" };
 
 const STEPS = [
   { t: "Tu rubro", min: 1 },
   { t: "Tu nombre y tu logo", min: 3 },
+  { t: "Tu equipo", min: 2 },
   { t: "Tus precios", min: 10 },
   { t: "Tus horarios", min: 3 },
   { t: "Cómo te pagan", min: 5 },
@@ -50,7 +52,7 @@ async function Wizard({ params, searchParams }: Pick<PageProps<"/[slug]/admin/em
   const { data } = await supabase.from("businesses").select("*").eq("id", cached.id).single();
   const biz = { ...cached, ...(data ?? {}) } as Business;
   const wz = biz.brand?.wz ?? {};
-  const p = Math.min(6, Math.max(1, Number(sp.p) || Math.min(6, (wz.s ?? 0) + 1)));
+  const p = Math.min(STEPS.length, Math.max(1, Number(sp.p) || Math.min(STEPS.length, (wz.s ?? 0) + 1)));
   const err = typeof sp.err === "string" ? sp.err : "";
   const pct = Math.round(((p - 1) / STEPS.length) * 100);
   const nextHref = `/${slug}/admin/empezar?p=${p + 1}`;
@@ -86,11 +88,12 @@ async function Wizard({ params, searchParams }: Pick<PageProps<"/[slug]/admin/em
       {err && <p className="card border-red-400/40 p-3 text-sm text-red-300">{err}</p>}
       {p === 1 && <Rubro slug={slug} biz={biz} supabase={supabase} />}
       {p === 2 && <Marca slug={slug} biz={biz} />}
-      {p === 3 && <Precios slug={slug} biz={biz} supabase={supabase} added={sp.ok === "1"} />}
-      {p === 4 && <Horarios slug={slug} biz={biz} />}
-      {p === 5 && <Cobro slug={slug} biz={biz} payOwner={payOwner} />}
-      {p === 6 && <Listo slug={slug} biz={biz} />}
-      {p < 6 && (
+      {p === 3 && <Equipo slug={slug} biz={biz} supabase={supabase} />}
+      {p === 4 && <Precios slug={slug} biz={biz} supabase={supabase} added={sp.ok === "1"} saved={sp.ok === "2"} />}
+      {p === 5 && <Horarios slug={slug} biz={biz} supabase={supabase} />}
+      {p === 6 && <Cobro slug={slug} biz={biz} payOwner={payOwner} />}
+      {p === 7 && <Listo slug={slug} biz={biz} supabase={supabase} payOwner={payOwner} />}
+      {p < STEPS.length && (
         <p className="text-center text-[13px]">
           <Link href={nextHref} className="text-[var(--soft)] underline-offset-4 hover:underline">
             Saltar este paso por ahora
@@ -152,51 +155,102 @@ function Marca({ slug, biz }: { slug: string; biz: Business }) {
         <h1 className="title-grad text-3xl">Tu nombre y tu logo</h1>
         <p className="muted text-sm">¿No tenés logo? Elegí uno de los 6 estilos que armamos con tu nombre. El banner es la foto grande de arriba de tu tienda: elegí una foto y le ponemos tu nombre.</p>
       </div>
-      <BrandMaker businessId={biz.id} name={biz.name} color={color} logo={biz.brand?.logo} cover={biz.brand?.cover} photos={photos} action={stepMarca.bind(null, slug)} />
+      <BrandMaker businessId={biz.id} name={biz.name} color={color} logo={biz.brand?.logo} cover={biz.brand?.cover} photos={photos} rubro={rubro} action={stepMarca.bind(null, slug)} />
     </div>
   );
 }
 
-async function Precios({ slug, biz, supabase, added }: { slug: string; biz: Business; supabase: Sb; added: boolean }) {
-  const { data } = await supabase.from("items").select("id,name,kind,price,duration_min,category").eq("business_id", biz.id).eq("active", true).order("kind", { ascending: false }).order("sort").limit(60);
-  const items = (data ?? []) as Pick<Item, "id" | "name" | "kind" | "price" | "duration_min" | "category">[];
+async function Equipo({ slug, biz, supabase }: { slug: string; biz: Business; supabase: Sb }) {
+  await staffFor(supabase, biz);
+  const { data } = await supabase.from("staff").select("id,name,active").eq("business_id", biz.id).eq("active", true).order("sort").order("created_at");
+  const staff = (data ?? []) as Pick<Staff, "id" | "name" | "active">[];
+  const { data: maxRpc } = await supabase.rpc("biz_max_staff", { p_biz: biz.id });
+  const max = Number(maxRpc ?? biz.max_staff ?? 1);
+  const room = Math.max(0, Math.min(6, max - staff.length));
+  return (
+    <form action={stepEquipo.bind(null, slug)} className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="title-grad text-3xl">¿Quiénes atienden?</h1>
+        <p className="muted text-sm">Cada persona tiene su propia agenda: dos clientes pueden reservar a la misma hora con personas distintas, pero nunca dos turnos con la misma. Si trabajás solo, poné tu nombre.</p>
+      </div>
+      <div className="card space-y-2 p-3">
+        {staff.map((x, i) => (
+          <label key={x.id} className="block space-y-1 text-sm">
+            <span className="muted">Persona {i + 1}</span>
+            <input type="hidden" name="sid" value={x.id} />
+            <input name={`sname_${x.id}`} defaultValue={x.name} maxLength={60} required className={field} />
+          </label>
+        ))}
+        {Array.from({ length: room }, (_, i) => (
+          <label key={i} className="block space-y-1 text-sm">
+            <span className="muted">Persona {staff.length + i + 1} (opcional)</span>
+            <input name={`nname_${i}`} maxLength={60} placeholder="Nombre y apellido" className={field} />
+          </label>
+        ))}
+        <p className="muted text-[12.5px]">
+          Tu plan permite {max} {max === 1 ? "profesional" : "profesionales"}. Las personas nuevas atienden con el horario del negocio; después podés darle a cada una sus días y francos en Turnos → Configuración.
+        </p>
+      </div>
+      <p className="rounded-xl border border-[var(--gold-line)] bg-[color-mix(in_srgb,var(--pk)_8%,transparent)] p-2.5 text-[12.5px] leading-snug">
+        <b className="block text-[var(--pk)]">Importante: un nombre por persona</b>
+        Usá nombre y apellido y no cargues a la misma persona dos veces: el sistema la tomaría como dos agendas y se podrían superponer turnos.
+      </p>
+      <Save>Guardar y seguir →</Save>
+    </form>
+  );
+}
+
+async function Precios({ slug, biz, supabase, added, saved }: { slug: string; biz: Business; supabase: Sb; added: boolean; saved: boolean }) {
+  const [{ data }, { data: st }, lim] = await Promise.all([
+    supabase.from("items").select("*").eq("business_id", biz.id).eq("active", true).order("kind", { ascending: false }).order("sort").limit(80),
+    supabase.from("staff").select("id,name").eq("business_id", biz.id).eq("active", true).order("sort").order("created_at"),
+    maxItemsOf(supabase, biz),
+  ]);
+  const staff = (st ?? []) as { id: string; name: string }[];
+  const items: WzItem[] = ((data ?? []) as Item[]).map((i) => ({
+    id: i.id,
+    name: i.name,
+    kind: i.kind,
+    price: Number(i.price) || 0,
+    old_price: Number(i.old_price) || 0,
+    duration_min: i.duration_min,
+    staff: [i.staff_id, ...(i.staff_more ?? [])].filter((x): x is string => !!x),
+  }));
+  const room = lim == null ? 20 : Math.max(0, lim - items.length);
   return (
     <form action={stepPrecios.bind(null, slug)} className="space-y-4">
       <div className="space-y-1">
-        <h1 className="title-grad text-3xl">Tus precios</h1>
-        <p className="muted text-sm">Todos tus servicios en una pantalla. Cambiá el nombre, el precio y cuánto dura. Tildá «Ocultar» en lo que no hacés.</p>
+        <h1 className="title-grad text-3xl">Tus servicios y precios</h1>
+        <p className="muted text-sm">Todo en una pantalla. Elegí si es un servicio (con turno) o un producto (se compra), poné el precio y cuánto dura. Tildá «Ocultar» en lo que no hacés.</p>
       </div>
       {added && <p className="card border-emerald-400/40 p-3 text-sm text-emerald-200">✅ Listo, sumamos los servicios de tu lista. Revisalos y tocá «Guardar y seguir».</p>}
+      {saved && <p className="card border-emerald-400/40 p-3 text-sm text-emerald-200">✅ Guardado.</p>}
+      <p className="card p-3 text-[13px]">
+        {lim == null ? (
+          <>Tenés <b className="brand">{items.length}</b> visibles. Tu plan no tiene límite.</>
+        ) : (
+          <>
+            Tenés <b className="brand">{items.length} de {lim}</b> servicios y productos visibles que permite tu plan. Lo que ocultás no cuenta.
+          </>
+        )}
+      </p>
       {items.length > 0 ? (
-        <div className="card divide-y divide-[var(--hair)] p-1">
+        <div className="card divide-y divide-[var(--hair)] p-0">
           {items.map((i) => (
-            <div key={i.id} className="grid grid-cols-[1fr_6.5rem] gap-2 p-2.5 sm:grid-cols-[1fr_7rem_5.5rem_auto] sm:items-center">
-              <input type="hidden" name="id" value={i.id} />
-              <input name={`name_${i.id}`} defaultValue={i.name} maxLength={80} aria-label="Nombre" className={`${field} col-span-2 sm:col-span-1`} />
-              <label className="relative">
-                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--soft)]">$</span>
-                <input name={`price_${i.id}`} defaultValue={Number(i.price) || ""} inputMode="numeric" aria-label="Precio" className={`${field} pl-6`} />
-              </label>
-              {i.kind === "service" ? (
-                <label className="relative">
-                  <input name={`dur_${i.id}`} type="number" min={5} max={600} step={5} defaultValue={i.duration_min ?? 60} aria-label="Minutos" className={`${field} pr-9`} />
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-[var(--soft)]">min</span>
-                </label>
-              ) : (
-                <span className="muted self-center text-[12px]">Producto</span>
-              )}
-              <label className="col-span-2 flex items-center gap-2 text-[12.5px] text-[var(--soft)] sm:col-span-1">
-                <input type="checkbox" name={`hide_${i.id}`} className="h-4 w-4 accent-[var(--pk)]" /> Ocultar
-              </label>
-            </div>
+            <PriceRow key={i.id} p={i.id} item={i} staff={staff} />
           ))}
         </div>
       ) : (
-        <p className="card p-3 text-sm">Todavía no tenés servicios. Pegá tu lista abajo y se crean solos.</p>
+        <p className="card p-3 text-sm">Todavía no tenés servicios. Sumalos abajo o pegá tu lista.</p>
       )}
+      <NewRows staff={staff} room={room} />
       <details className="card space-y-2 p-3" open={items.length === 0}>
         <summary className="cursor-pointer text-[14px] font-semibold">📋 Pegar mi lista de precios (como la tengo en WhatsApp)</summary>
-        <p className="muted text-[12.5px]">Un servicio por renglón, con el precio. Si ponés la duración («45 min», «1 h 30») también la tomamos. Un renglón sin precio, como «Uñas:», es una categoría.</p>
+        <p className="muted text-[12.5px]">Uno por renglón, con el precio. Si ponés la duración («45 min», «1 h 30») también la tomamos. Un renglón sin precio, como «Uñas:», es una categoría.</p>
+        <select name="list_kind" defaultValue="service" className={`${field} !w-auto text-sm`}>
+          <option value="service">Son servicios (con turno)</option>
+          <option value="product">Son productos (se compran)</option>
+        </select>
         <textarea name="list" rows={6} placeholder={"Uñas:\nEsmaltado semipermanente 12500 60 min\nKapping 15000\nCejas:\nPerfilado 8000 30 min"} className={field} />
       </details>
       <Save>Guardar y seguir →</Save>
@@ -204,9 +258,16 @@ async function Precios({ slug, biz, supabase, added }: { slug: string; biz: Busi
   );
 }
 
-function Horarios({ slug, biz }: { slug: string; biz: Business }) {
+async function Horarios({ slug, biz, supabase }: { slug: string; biz: Business; supabase: Sb }) {
   const days = biz.booking?.days ?? {};
   const has = Object.values(days).some((d) => d?.on);
+  const { data: st } = await supabase.from("staff").select("id,name,hours").eq("business_id", biz.id).eq("active", true).order("sort").order("created_at");
+  const staff = (st ?? []) as Pick<Staff, "id" | "name" | "hours">[];
+  // Usa el horario del negocio quien no tiene uno propio distinto.
+  const same = (h: Staff["hours"]) => {
+    const d = (h as { days?: Record<string, DaySchedule> } | null)?.days;
+    return !d || !Object.values(d).some((x) => x?.on) || JSON.stringify(d) === JSON.stringify(days);
+  };
   return (
     <form action={stepHorarios.bind(null, slug)} className="space-y-4">
       <div className="space-y-1">
@@ -241,6 +302,20 @@ function Horarios({ slug, biz }: { slug: string; biz: Business }) {
           </div>
         </details>
       </div>
+      {staff.length > 1 && (
+        <div className="card space-y-2 p-3 text-sm">
+          <b className="block">¿Quiénes atienden en este horario?</b>
+          <span className="muted block text-[12.5px]">A quien desmarques le queda su horario propio (se cambia en Turnos → Configuración).</span>
+          <div className="flex flex-wrap gap-1.5">
+            {staff.map((x) => (
+              <label key={x.id} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hair)] px-2.5 py-1.5 text-[12.5px] has-[:checked]:border-[var(--pk)] has-[:checked]:text-[var(--pk)]">
+                <input type="checkbox" name={`use_${x.id}`} defaultChecked={same(x.hours)} className="h-4 w-4 accent-[var(--pk)]" />
+                {x.name}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       <label className="card block space-y-1 p-3 text-sm">
         <b className="block">Seña para reservar (%)</b>
         <span className="muted block text-[12.5px]">Lo que el cliente paga para guardar el turno. 30% es lo más usado. 0 = paga el total.</span>
@@ -299,7 +374,44 @@ function Cobro({ slug, biz, payOwner }: { slug: string; biz: Business; payOwner:
   );
 }
 
-async function Listo({ slug, biz }: { slug: string; biz: Business }) {
+/** Revisión final: lo que le haría perder reservas o clientes, con el link para arreglarlo. */
+async function checks(slug: string, biz: Business, supabase: Sb, payOwner: boolean) {
+  const [{ data: its }, { data: st }] = await Promise.all([
+    supabase.from("items").select("id,name,kind,price,staff_id,staff_more").eq("business_id", biz.id).eq("active", true),
+    supabase.from("staff").select("id,name,hours").eq("business_id", biz.id).eq("active", true),
+  ]);
+  const items = (its ?? []) as Pick<Item, "id" | "name" | "kind" | "price" | "staff_id" | "staff_more">[];
+  const staff = (st ?? []) as Pick<Staff, "id" | "name" | "hours">[];
+  const out: { t: string; href: string; fix: string }[] = [];
+  const w = (n: number) => `/${slug}/admin/empezar?p=${n}`;
+  const services = items.filter((i) => i.kind === "service");
+  if (!items.length) out.push({ t: "No tenés servicios ni productos visibles: tus clientes no van a tener qué reservar.", href: w(4), fix: "Cargar servicios" });
+  const free = items.filter((i) => !(Number(i.price) > 0));
+  if (free.length) out.push({ t: `${free.length === 1 ? `«${free[0].name}» está` : `${free.length} servicios están`} sin precio ($0).`, href: w(4), fix: "Poner precios" });
+  const p = biz.payments ?? {};
+  const canPay = (p.transfer && Boolean(p.alias || p.cbu || p.cvu)) || p.mp;
+  if (!canPay)
+    out.push({
+      t: payOwner ? "Todavía no cargaste cómo te pagan: sin eso tus clientes no pueden confirmar la reserva." : "La tienda todavía no tiene cómo cobrar (lo carga solo el dueño).",
+      href: payOwner ? w(6) : `/${slug}/admin/cobros`,
+      fix: payOwner ? "Cargar cobro" : "Ver estado",
+    });
+  const ids = new Set(staff.map((x) => x.id));
+  const noDays = staff.filter((x) => {
+    const d = (x.hours as { days?: Record<string, DaySchedule> } | null)?.days;
+    return d && typeof d === "object" && !Object.values(d).some((y) => y?.on);
+  });
+  if (noDays.length) out.push({ t: `${noDays.map((x) => x.name).join(", ")} no tiene días de atención: sus servicios no muestran horarios.`, href: `/${slug}/admin/agenda?s=config`, fix: "Poner horarios" });
+  if (!Object.values(biz.booking?.days ?? {}).some((d) => d?.on)) out.push({ t: "No elegiste días de atención.", href: w(5), fix: "Elegir horarios" });
+  const orphan = services.filter((i) => ![i.staff_id, ...(i.staff_more ?? [])].some((x) => x && ids.has(x)));
+  if (orphan.length && staff.length > 1)
+    out.push({ t: `${orphan.length === 1 ? `«${orphan[0].name}» no tiene` : `${orphan.length} servicios no tienen`} quién lo haga: se reserva con la agenda general.`, href: w(4), fix: "Asignar" });
+  if (biz.booking?.paused) out.push({ t: "Tu turnero está pausado: nadie puede reservar online.", href: `/${slug}/admin/agenda`, fix: "Encenderlo" });
+  return out;
+}
+
+async function Listo({ slug, biz, supabase, payOwner }: { slug: string; biz: Business; supabase: Sb; payOwner: boolean }) {
+  const issues = await checks(slug, biz, supabase, payOwner);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.multimats.workers.dev";
   const url = `${host.startsWith("localhost") ? "http" : "https"}://${host}/${slug}`;
@@ -307,9 +419,22 @@ async function Listo({ slug, biz }: { slug: string; biz: Business }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1 text-center">
-        <h1 className="title-grad text-3xl">¡Tu tienda está lista! 🎉</h1>
-        <p className="muted text-sm">Así la ven tus clientes. Compartila y recibí tu primera reserva.</p>
+        <h1 className="title-grad text-3xl">{issues.length ? "¡Ya casi! Revisá esto antes de compartir" : "¡Tu tienda está lista! 🎉"}</h1>
+        <p className="muted text-sm">{issues.length ? "Así evitás perder reservas o que un cliente reserve algo que no podés atender." : "Revisamos todo: tus clientes ya pueden reservar. Compartila y recibí tu primera reserva."}</p>
       </div>
+      {issues.length > 0 && (
+        <ul className="card divide-y divide-[var(--hair)] border-amber-400/40 p-0">
+          {issues.map((x) => (
+            <li key={x.t} className="flex items-center gap-3 p-3 text-[13px]">
+              <span className="text-lg">⚠️</span>
+              <span className="min-w-0 flex-1">{x.t}</span>
+              <Link href={x.href} className="chip !h-9 shrink-0 !px-3 text-[12px] text-[var(--pk)]">
+                {x.fix}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mx-auto w-[260px] overflow-hidden rounded-[2.2rem] border-[6px] border-[#2a2620] bg-black shadow-2xl">
         <div className="relative h-[520px] w-full overflow-hidden">
           <iframe src={`/${slug}`} title={biz.name} className="absolute left-0 top-0 h-[780px] w-[390px] origin-top-left scale-[.6667] border-0" loading="lazy" />

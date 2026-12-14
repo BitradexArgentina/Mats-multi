@@ -4,6 +4,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { shrink } from "@/components/image-upload";
 import { createClient } from "@/lib/supabase/client";
+import { BANNER_STYLES, FONT_VARS, LOGO_STYLES, drawBanner, drawLogo, type BannerStyle, type LogoStyle } from "@/lib/brand-art";
+
+function fam(v: string, fb: string) {
+  const f = getComputedStyle(document.body).getPropertyValue(v).trim();
+  return f ? `${f}, ${fb}` : fb;
+}
 
 /**
  * Nombre, logo y banner en un paso. Si el negocio no tiene logo, se generan 6 estilos con su nombre;
@@ -17,195 +23,11 @@ type Props = {
   logo?: string;
   cover?: string;
   photos: { url: string; label: string }[];
+  /** Rubro elegido en el paso 1 (elige el emblema y la frase). */
+  rubro?: string;
   /** Acción del paso (guarda y pasa al siguiente). */
   action: (f: FormData) => Promise<void>;
 };
-
-const STYLES = [
-  { key: "elegante", label: "Elegante" },
-  { key: "firma", label: "Firma" },
-  { key: "moderna", label: "Moderna" },
-  { key: "monograma", label: "Monograma" },
-  { key: "revista", label: "Revista" },
-  { key: "sello", label: "Sello" },
-] as const;
-type StyleKey = (typeof STYLES)[number]["key"];
-
-/** Familia real de una fuente de la web (next/font la publica en una variable CSS). */
-function fam(v: string, fb: string) {
-  if (typeof document === "undefined") return fb;
-  const f = getComputedStyle(document.body).getPropertyValue(v).trim();
-  return f ? `${f}, ${fb}` : fb;
-}
-const initials = (n: string) =>
-  n
-    .split(/\s+/)
-    .filter((w) => /^[\p{L}\d]/u.test(w) && !/^(de|del|la|el|y|&)$/i.test(w))
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("") || "M";
-
-/** Texto con separación de letras (canvas no siempre la soporta). */
-function spaced(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, sp: number) {
-  const w = [...t].reduce((a, ch) => a + ctx.measureText(ch).width + sp, -sp);
-  let cx = x - w / 2;
-  ctx.textAlign = "left";
-  for (const ch of t) {
-    ctx.fillText(ch, cx, y);
-    cx += ctx.measureText(ch).width + sp;
-  }
-  ctx.textAlign = "center";
-  return w;
-}
-function spacedWidth(ctx: CanvasRenderingContext2D, t: string, sp: number) {
-  return [...t].reduce((a, ch) => a + ctx.measureText(ch).width + sp, -sp);
-}
-/** Tamaño de letra para que el texto entre en `max` px de ancho. */
-function fit(ctx: CanvasRenderingContext2D, font: (px: number) => string, t: string, max: number, start: number, sp = 0) {
-  let px = start;
-  for (; px > 18; px -= 4) {
-    ctx.font = font(px);
-    if ((sp ? spacedWidth(ctx, t, sp * px) : ctx.measureText(t).width) <= max) break;
-  }
-  return px;
-}
-
-/** Dibuja un logo (fondo transparente, 1200 × 480) y lo recorta a su contenido. */
-function drawLogo(style: StyleKey, name: string, color: string) {
-  const c = document.createElement("canvas");
-  c.width = 1200;
-  c.height = 480;
-  const ctx = c.getContext("2d")!;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  const W = 1100;
-  const cx = 600;
-  const t = name.trim() || "Tu negocio";
-  const disp = fam("--font-display", "Georgia, serif");
-  const script = fam("--font-script", "cursive");
-  const mont = fam("--font-montserrat", "sans-serif");
-  const bod = fam("--font-bodoni", "serif");
-  const pop = fam("--font-head", "sans-serif");
-  if (style === "elegante") {
-    const up = t.toUpperCase();
-    const px = fit(ctx, (p) => `700 ${p}px ${disp}`, up, W, 150, 0.12);
-    ctx.font = `700 ${px}px ${disp}`;
-    spaced(ctx, up, cx, 240, px * 0.12);
-  } else if (style === "firma") {
-    const px = fit(ctx, (p) => `400 ${p}px ${script}`, t, W, 210);
-    ctx.font = `400 ${px}px ${script}`;
-    ctx.fillText(t, cx, 250);
-  } else if (style === "moderna") {
-    const up = t.toUpperCase();
-    const px = fit(ctx, (p) => `700 ${p}px ${mont}`, up, W, 130, 0.06);
-    ctx.font = `700 ${px}px ${mont}`;
-    spaced(ctx, up, cx, 240, px * 0.06);
-  } else if (style === "monograma") {
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.arc(cx, 160, 125, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.font = `700 120px ${bod}`;
-    ctx.fillText(initials(t), cx, 168);
-    const up = t.toUpperCase();
-    const px = fit(ctx, (p) => `600 ${p}px ${mont}`, up, W, 64, 0.2);
-    ctx.font = `600 ${px}px ${mont}`;
-    spaced(ctx, up, cx, 370, px * 0.2);
-  } else if (style === "revista") {
-    const px = fit(ctx, (p) => `700 ${p}px ${bod}`, t, W - 80, 150);
-    ctx.font = `700 ${px}px ${bod}`;
-    const w = ctx.measureText(t).width;
-    ctx.fillText(t, cx, 240);
-    ctx.fillRect(cx - w / 2, 240 - px * 0.72, w, 5);
-    ctx.fillRect(cx - w / 2, 240 + px * 0.66, w, 5);
-  } else {
-    const up = t.toUpperCase();
-    const px = fit(ctx, (p) => `700 ${p}px ${pop}`, up, W - 160, 110, 0.04);
-    ctx.font = `700 ${px}px ${pop}`;
-    const w = spacedWidth(ctx, up, px * 0.04);
-    const h = px * 1.9;
-    const r = h / 2;
-    const x = cx - w / 2 - 70;
-    const y = 240 - h / 2;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w + 140, h, r);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    spaced(ctx, up, cx, 244, px * 0.04);
-  }
-  return trim(c);
-}
-
-/** Recorta los bordes transparentes (así el logo se ve grande en la tienda). */
-function trim(c: HTMLCanvasElement) {
-  const ctx = c.getContext("2d")!;
-  const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
-  let x0 = width,
-    y0 = height,
-    x1 = 0,
-    y1 = 0;
-  for (let y = 0; y < height; y += 2)
-    for (let x = 0; x < width; x += 2)
-      if (data[(y * width + x) * 4 + 3] > 8) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-  if (x1 <= x0 || y1 <= y0) return c;
-  const pad = 16;
-  const out = document.createElement("canvas");
-  out.width = Math.min(width, x1 - x0 + pad * 2);
-  out.height = Math.min(height, y1 - y0 + pad * 2);
-  out.getContext("2d")!.drawImage(c, x0 - pad, y0 - pad, out.width, out.height, 0, 0, out.width, out.height);
-  return out;
-}
-
-const loadImg = (src: string) =>
-  new Promise<HTMLImageElement>((ok, ko) => {
-    const i = new Image();
-    i.crossOrigin = "anonymous";
-    i.onload = () => ok(i);
-    i.onerror = ko;
-    i.src = src;
-  });
-
-/** Banner 1600 × 900: foto del rubro (o la suya), oscurecida, con el nombre en el centro. */
-async function drawBanner(src: string, name: string, withName: boolean) {
-  const c = document.createElement("canvas");
-  c.width = 1600;
-  c.height = 900;
-  const ctx = c.getContext("2d")!;
-  const img = await loadImg(src);
-  const k = Math.max(c.width / img.width, c.height / img.height);
-  const w = img.width * k;
-  const h = img.height * k;
-  ctx.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
-  if (withName) {
-    const g = ctx.createLinearGradient(0, 0, 0, c.height);
-    g.addColorStop(0, "rgba(0,0,0,.25)");
-    g.addColorStop(0.5, "rgba(0,0,0,.45)");
-    g.addColorStop(1, "rgba(0,0,0,.6)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, c.width, c.height);
-    const disp = fam("--font-display", "Georgia, serif");
-    const t = name.trim() || "Tu negocio";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffffff";
-    ctx.shadowColor = "rgba(0,0,0,.45)";
-    ctx.shadowBlur = 24;
-    const px = fit(ctx, (p) => `700 ${p}px ${disp}`, t, 1200, 170);
-    ctx.font = `700 ${px}px ${disp}`;
-    ctx.fillText(t, 800, 430);
-    ctx.shadowBlur = 0;
-    ctx.font = `600 34px ${fam("--font-montserrat", "sans-serif")}`;
-    spaced(ctx, "RESERVÁ TU TURNO ONLINE", 800, 430 + px * 0.62 + 30, 6);
-  }
-  return c;
-}
 
 const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("img"))), "image/webp", 0.88));
 
@@ -217,18 +39,19 @@ async function upload(businessId: string, blob: Blob) {
   return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
 }
 
-export function BrandMaker({ businessId, name: name0, color: color0, logo, cover, photos, action }: Props) {
+export function BrandMaker({ businessId, name: name0, color: color0, logo, cover, photos, rubro, action }: Props) {
   const ownLogo = !!logo && !logo.startsWith("/brand/");
   const ownCover = !!cover && !cover.startsWith("/brand/");
   const [name, setName] = useState(name0);
   const [color, setColor] = useState(color0);
   const [logoMode, setLogoMode] = useState<"keep" | "gen" | "up">(ownLogo ? "keep" : "gen");
-  const [style, setStyle] = useState<StyleKey>("elegante");
+  const [style, setStyle] = useState<LogoStyle>("lujo");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [coverMode, setCoverMode] = useState<"keep" | "gen" | "up">(ownCover ? "keep" : "gen");
   const [photo, setPhoto] = useState(photos[0]?.url ?? "");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [withName, setWithName] = useState(true);
+  const [bStyle, setBStyle] = useState<BannerStyle>("centro");
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [bannerPrev, setBannerPrev] = useState("");
   const [fontsOk, setFontsOk] = useState(false);
@@ -241,7 +64,7 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
 
   // Las fuentes de los estilos se cargan una vez (si no, el primer dibujo sale con la letra común).
   useEffect(() => {
-    const fams = ["--font-display", "--font-script", "--font-montserrat", "--font-bodoni", "--font-head"].map((v) => fam(v, "serif"));
+    const fams = FONT_VARS.map((v) => fam(v, "serif"));
     Promise.all(fams.flatMap((f) => [document.fonts.load(`700 60px ${f}`), document.fonts.load(`400 60px ${f}`), document.fonts.load(`600 60px ${f}`)]))
       .catch(() => null)
       .finally(() => setFontsOk(true));
@@ -249,15 +72,15 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
 
   useEffect(() => {
     if (!fontsOk || logoMode !== "gen") return;
-    const t = setTimeout(() => setPreviews(Object.fromEntries(STYLES.map((s) => [s.key, drawLogo(s.key, name, color).toDataURL("image/png")]))), 150);
+    const t = setTimeout(() => setPreviews(Object.fromEntries(LOGO_STYLES.map((s) => [s.key, drawLogo(s.key, name, color, rubro).toDataURL("image/png")]))), 150);
     return () => clearTimeout(t);
-  }, [fontsOk, logoMode, name, color]);
+  }, [fontsOk, logoMode, name, color, rubro]);
 
   useEffect(() => {
     if (!fontsOk || coverMode !== "gen" || !photoUrl) return;
     let live = true;
     const t = setTimeout(() => {
-      drawBanner(photoUrl, name, withName)
+      drawBanner(photoUrl, name, withName, { style: bStyle, color, rubro })
         .then((c) => live && setBannerPrev(c.toDataURL("image/jpeg", 0.7)))
         .catch(() => live && setBannerPrev(""));
     }, 200);
@@ -265,7 +88,7 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
       live = false;
       clearTimeout(t);
     };
-  }, [fontsOk, coverMode, photoUrl, name, withName]);
+  }, [fontsOk, coverMode, photoUrl, name, withName, bStyle, color, rubro]);
 
   async function save() {
     const f = form.current;
@@ -274,10 +97,10 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
     setErr("");
     try {
       let logoUrl = ownLogo ? logo! : "";
-      if (logoMode === "gen") logoUrl = await upload(businessId, await toBlob(drawLogo(style, name, color)));
+      if (logoMode === "gen") logoUrl = await upload(businessId, await toBlob(drawLogo(style, name, color, rubro)));
       if (logoMode === "up" && logoFile) logoUrl = await upload(businessId, await shrink(logoFile, 900));
       let coverUrl = ownCover ? cover! : "";
-      if (coverMode === "gen" && photoUrl) coverUrl = await upload(businessId, await toBlob(await drawBanner(photoUrl, name, withName)));
+      if (coverMode === "gen" && photoUrl) coverUrl = await upload(businessId, await toBlob(await drawBanner(photoUrl, name, withName, { style: bStyle, color, rubro })));
       if (coverMode === "up" && photoFile) coverUrl = await upload(businessId, await shrink(photoFile, 2200));
       (f.elements.namedItem("logo") as HTMLInputElement).value = logoUrl;
       (f.elements.namedItem("cover") as HTMLInputElement).value = coverUrl;
@@ -325,15 +148,15 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
         {logoMode === "keep" && ownLogo && <img src={logo} alt="" className="h-20 max-w-full rounded-xl bg-black/40 object-contain p-2" />}
         {logoMode === "up" && (logoFile ? <img src={URL.createObjectURL(logoFile)} alt="" className="h-20 max-w-full rounded-xl bg-black/40 object-contain p-2" /> : <p className="muted text-[13px]">Elegí la imagen de tu logo (mejor PNG con fondo transparente).</p>)}
         {logoMode === "gen" && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {STYLES.map((s) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {LOGO_STYLES.map((s) => (
               <button
                 key={s.key}
                 type="button"
                 onClick={() => setStyle(s.key)}
                 className={`grid gap-1 rounded-xl border p-2 text-left ${style === s.key ? "border-[var(--pk)] bg-[color-mix(in_srgb,var(--pk)_10%,transparent)]" : "border-[var(--hair)]"}`}
               >
-                <span className="grid h-20 place-items-center rounded-lg bg-[#0d0c0a] p-2">{previews[s.key] ? <img src={previews[s.key]} alt="" className="max-h-full max-w-full object-contain" /> : <span className="muted text-xs">…</span>}</span>
+                <span className="grid h-28 place-items-center rounded-lg bg-[radial-gradient(circle_at_50%_40%,#1c1915,#0a0908)] p-2.5">{previews[s.key] ? <img src={previews[s.key]} alt="" className="h-full w-full object-contain" /> : <span className="muted text-xs">…</span>}</span>
                 <small className={style === s.key ? "text-[var(--pk)]" : "muted"}>{style === s.key ? "✓ " : ""}{s.label}</small>
               </button>
             ))}
@@ -379,6 +202,14 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
               <button type="button" onClick={() => coverIn.current?.click()} className={`chip !h-14 shrink-0 !px-3 text-[12px] ${photoFile ? "border-[var(--pk)] text-[var(--pk)]" : ""}`}>
                 📷 Usar una foto mía
               </button>
+            </div>
+            <div className="flex flex-wrap gap-2 text-sm">
+              {BANNER_STYLES.map((b) => (
+                <button key={b.key} type="button" onClick={() => setBStyle(b.key)} className={tab(bStyle === b.key)}>
+                  {bStyle === b.key ? "✓ " : ""}
+                  {b.label}
+                </button>
+              ))}
             </div>
             {bannerPrev ? <img src={bannerPrev} alt="" className="aspect-video w-full rounded-xl object-cover" /> : <div className="grid aspect-video w-full place-items-center rounded-xl bg-[var(--s1)] text-sm text-[var(--soft)]">Armando tu banner…</div>}
             <label className="flex items-center gap-2 text-sm">

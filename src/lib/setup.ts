@@ -52,6 +52,18 @@ export async function countActive(supabase: Sb, id: string) {
   return count ?? 0;
 }
 
+/** Límite de servicios/productos visibles (plan + adicionales, o el fijo de Mats). null = sin límite. */
+export async function maxItemsOf(supabase: Sb, biz: Pick<Business, "id" | "max_items">) {
+  const { data, error } = await supabase.rpc("biz_max_items", { p_biz: biz.id });
+  return error ? (biz.max_items ?? null) : (data ?? null);
+}
+
+/** Cuántos servicios más entran (999 = sin límite). */
+export async function roomFor(supabase: Sb, biz: Pick<Business, "id" | "max_items">, replace = false) {
+  const lim = await maxItemsOf(supabase, biz);
+  return lim == null ? 999 : Math.max(0, lim - (replace ? 0 : await countActive(supabase, biz.id)));
+}
+
 /** Oculta (no borra) los servicios activos. Con `onlySeed`, solo los de muestra de Mats. */
 export async function hideItems(supabase: Sb, id: string, onlySeed = false) {
   let q = supabase.from("items").update({ active: false }).eq("business_id", id).eq("active", true);
@@ -72,7 +84,7 @@ export async function copyItems(supabase: Sb, biz: Business, fromId: string, rep
   // «Reemplazar»: los de antes quedan ocultos (se pueden volver a mostrar desde Servicios).
   if (replace) await hideItems(supabase, biz.id);
   const staff = await staffFor(supabase, biz);
-  const room = biz.max_items ? Math.max(0, biz.max_items - (replace ? 0 : await countActive(supabase, biz.id))) : 999;
+  const room = await roomFor(supabase, biz, replace);
   const rows = its.slice(0, room).map((x) => ({ ...x, business_id: biz.id, active: true, staff_id: x.kind === "service" ? staff : null }));
   if (!rows.length) return 0;
   const { error } = await supabase.from("items").insert(rows);
@@ -92,7 +104,7 @@ export async function pasteItems(supabase: Sb, biz: Business, text: string, opts
   if (!list.length) return [0, 0] as const;
   if (opts.replace) await hideItems(supabase, biz.id);
   const staff = await staffFor(supabase, biz);
-  const room = biz.max_items ? Math.max(0, biz.max_items - (await countActive(supabase, biz.id))) : 999;
+  const room = await roomFor(supabase, biz);
   const kind: Item["kind"] = opts.kind === "product" ? "product" : "service";
   const rows = list.slice(0, room).map((x, i) => ({
     business_id: biz.id,

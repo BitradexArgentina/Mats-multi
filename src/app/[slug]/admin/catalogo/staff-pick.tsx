@@ -19,7 +19,7 @@ const DAYS = [
  * ¿Quién da este servicio? (como Luciana: cada servicio tiene su profesional fijo).
  * Obligatorio: elegís una persona del equipo o cargás una nueva con sus días y horario.
  */
-export function StaffPick({ staff, current, canAdd, store, configHref }: { staff: PickStaff[]; current?: string | null; canAdd: boolean; store: Record<string, DaySchedule>; configHref: string }) {
+export function StaffPick({ staff, current, more = [], canAdd, store, configHref }: { staff: PickStaff[]; current?: string | null; more?: string[]; canAdd: boolean; store: Record<string, DaySchedule>; configHref: string }) {
   const first = current && staff.some((s) => s.id === current) ? current : staff.length ? "" : "new";
   const [sel, setSel] = useState<string>(first);
   const input = "rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
@@ -63,6 +63,26 @@ export function StaffPick({ staff, current, canAdd, store, configHref }: { staff
           </a>
         </p>
       )}
+      {(() => {
+        const others = staff.filter((x) => x.active && x.id !== sel);
+        if (!others.length || !sel) return null;
+        return (
+          <div className="space-y-1.5 rounded-xl border border-[var(--hair)] p-2.5">
+            <b className="block text-[13px]">¿Alguien más del equipo también lo hace?</b>
+            <small className="block text-[12px] leading-snug text-[var(--soft)]">
+              Si marcás a más de una persona, tu cliente elige con quién reservar (o «Cualquiera»). Nunca se le ofrece alguien que no lo hace, y cada uno respeta su propio horario y su agenda.
+            </small>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {others.map((x) => (
+                <label key={x.id} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hair)] px-2.5 py-1.5 text-[12.5px] has-[:checked]:border-[var(--pk)] has-[:checked]:text-[var(--pk)]">
+                  <input type="checkbox" name="staff_more" value={x.id} defaultChecked={more.includes(x.id)} className="h-4 w-4 accent-[var(--pk)]" />
+                  {x.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
       {sel === "new" && (
         <div className="space-y-3">
           {staff.length === 0 && <input type="hidden" name="staff_id" value="new" />}

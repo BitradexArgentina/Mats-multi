@@ -91,6 +91,8 @@ async function save(slug: string, id: string | null, form: FormData) {
     active: form.get("active") === "on",
     sort: num(form, "sort", -1e6, 1e6, 0),
     staff_id: staffId,
+    // Otros profesionales que también lo hacen (el cliente elige con quién).
+    staff_more: kind === "service" ? [...new Set(form.getAll("staff_more").map(String))].filter((x) => /^[0-9a-f-]{36}$/.test(x) && x !== staffId).slice(0, 30) : [],
     ...(hasFeature(biz, "retoque")
       ? { retouch_days: kind === "service" && txt(form, "retouch_days", 4) !== "" ? num(form, "retouch_days", 1, 365, 21) : null }
       : {}),
@@ -179,8 +181,11 @@ async function Catalogo({
   const { data: maxRpc } = await supabase.rpc("biz_max_staff", { p_biz: biz.id });
   const maxStaff = Number(maxRpc ?? biz.max_staff ?? 1);
   const activeStaff = staff.filter((x) => x.active).length;
-  const atLimit =
-    biz.max_items != null && (items ?? []).length >= biz.max_items;
+  // Límite según el plan + adicionales (o el fijo que puso Mats). Cuentan solo los visibles.
+  const { data: limRpc } = await supabase.rpc("biz_max_items", { p_biz: biz.id });
+  const maxItems = limRpc ?? biz.max_items ?? null;
+  const shown = (items ?? []).filter((i) => i.active).length;
+  const atLimit = maxItems != null && shown >= maxItems;
   const editing =
     editId === "nuevo" ? null : (items ?? []).find((i) => i.id === editId);
   const showForm = editId === "nuevo" || Boolean(editing);
@@ -328,6 +333,7 @@ async function Catalogo({
             <StaffPick
               staff={staff.map((x) => ({ id: x.id, name: x.name, active: x.active, days: daysText(x) }))}
               current={it?.staff_id}
+              more={it?.staff_more ?? []}
               canAdd={activeStaff < maxStaff}
               store={cfg(biz.booking).days}
               configHref={`/${slug}/admin/agenda?s=config`}
@@ -375,13 +381,13 @@ async function Catalogo({
           </Link>
         )}
       </div>
-      {biz.max_items != null && (
+      {maxItems != null && (
         <p className="card p-3 text-sm">
-          Cargaste{" "}
+          Tenés{" "}
           <b className="brand">
-            {(items ?? []).length} de {biz.max_items}
+            {shown} de {maxItems}
           </b>{" "}
-          servicios y productos que permite tu plan.
+          servicios y productos visibles que permite tu plan. Lo que ocultás no cuenta.
         </p>
       )}
       {sp.error === "fotos" && <p className="card p-3 text-sm text-red-300">Cargaste más fotos de las que permite tu plan. Sacá alguna y guardá de nuevo.</p>}

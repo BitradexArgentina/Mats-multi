@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireMember, num, txt } from "@/lib/admin";
 import { refreshStore } from "@/lib/business";
 import { RUBROS } from "@/lib/rubros";
-import { copyItems, designOf, DAY_KEYS, hideItems, pasteItems, presetDays } from "@/lib/setup";
+import { copyItems, designOf, DAY_KEYS, hideItems, pasteItems, presetDays, staffFor } from "@/lib/setup";
 import type { Brand, Business, DaySchedule, Item } from "@/types/db";
 
 /**
@@ -79,39 +79,118 @@ export async function stepMarca(slug: string, form: FormData) {
   );
 }
 
-/** Paso 3: precios en una sola pantalla (y sumar desde una lista pegada). */
+/** Paso 3: tu equipo. Quiénes atienden (cada uno con su agenda). Nuevos arrancan con el horario del negocio. */
+export async function stepEquipo(slug: string, form: FormData) {
+  const { supabase, fresh } = await ctx(slug);
+  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=3&err=${encodeURIComponent(e)}`);
+  const ids = form.getAll("sid").map(String);
+  const names: string[] = [];
+  for (const id of ids) {
+    const name = txt(form, `sname_${id}`, 60);
+    if (name) names.push(name.toLowerCase());
+  }
+  const fresh_ = [0, 1, 2, 3, 4, 5].map((i) => txt(form, `nname_${i}`, 60)).filter(Boolean);
+  const all = [...names, ...fresh_.map((n) => n.toLowerCase())];
+  if (new Set(all).size !== all.length) back("Hay dos personas con el mismo nombre. Usá nombre y apellido para que cada una tenga su propia agenda.");
+  for (const id of ids) {
+    const name = txt(form, `sname_${id}`, 60);
+    if (name) await supabase.from("staff").update({ name }).eq("id", id).eq("business_id", fresh.id);
+  }
+  let bad = "";
+  for (const name of fresh_) {
+    const { error } = await supabase.from("staff").insert({ business_id: fresh.id, name, active: true, hours: { days: fresh.booking?.days ?? {}, off: [] } });
+    if (error) {
+      bad = error.message.includes("LIMITE_PROFESIONALES") ? "Tu plan no permite más profesionales. Pedí sumar más a Mats desde Mi cuenta." : "No pudimos guardar a una persona. Probá de nuevo.";
+      break;
+    }
+  }
+  if (bad) back(bad);
+  return next(slug, fresh, 3);
+}
+
+/** Paso 4: precios en una sola pantalla (servicio o producto, precio anterior, quién lo hace) y sumar nuevos. */
 export async function stepPrecios(slug: string, form: FormData) {
   const { supabase, fresh } = await ctx(slug);
+  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=4&err=${encodeURIComponent(e)}`);
+  const { data: team } = await supabase.from("staff").select("id").eq("business_id", fresh.id).eq("active", true).order("sort").order("created_at");
+  const valid = new Set((team ?? []).map((x) => x.id as string));
+  const money = (k: string) => Math.max(0, Math.round(Number(String(form.get(k) ?? "").replace(/\D/g, "")) || 0));
+  /** Quién lo hace: el primero marcado es el principal; el resto, extra. Sin marcar = el que ya tenía (o el primero del equipo). */
+  const whoOf = async (p: string, cur?: string | null) => {
+    const picked = [...new Set(form.getAll(`who_${p}`).map(String))].filter((x) => valid.has(x));
+    if (picked.length) return { staff_id: picked[0], staff_more: picked.slice(1) };
+    if (cur && valid.has(cur)) return { staff_id: cur };
+    return { staff_id: (team?.[0]?.id as string | undefined) ?? (await staffFor(supabase, fresh)) };
+  };
+  const rowOf = async (p: string, cur?: string | null): Promise<Partial<Item>> => {
+    const kind: Item["kind"] = form.get(`kind_${p}`) === "product" ? "product" : "service";
+    const price = money(`price_${p}`);
+    const old = money(`old_${p}`);
+    const name = txt(form, `name_${p}`, 80);
+    return {
+      kind,
+      ...(name ? { name } : {}),
+      price,
+      // El precio anterior solo se muestra si es mayor que el actual.
+      old_price: old > price ? old : 0,
+      duration_min: kind === "service" ? Math.round(num(form, `dur_${p}`, 5, 600, 60)) : null,
+      ...(kind === "service" ? await whoOf(p, cur) : { staff_id: null, staff_more: [] }),
+    };
+  };
   const ids = form.getAll("id").map(String);
+  const { data: curRows } = ids.length ? await supabase.from("items").select("id,staff_id").eq("business_id", fresh.id).in("id", ids) : { data: [] };
+  const curStaff = new Map((curRows ?? []).map((r) => [r.id as string, r.staff_id as string | null]));
+  // Primero se ocultan (liberan lugar) y después se guardan los cambios.
+  for (const id of ids) if (form.get(`hide_${id}`) === "on") await supabase.from("items").update({ active: false }).eq("id", id).eq("business_id", fresh.id);
   for (const id of ids) {
-    const hide = form.get(`hide_${id}`) === "on";
-    const name = txt(form, `name_${id}`, 80);
-    const price = Math.max(0, Math.round(Number(String(form.get(`price_${id}`) ?? "").replace(/\D/g, "")) || 0));
-    const dur = num(form, `dur_${id}`, 5, 600, 60);
-    const row: Partial<Item> = hide ? { active: false } : { ...(name ? { name } : {}), price };
-    if (!hide && form.has(`dur_${id}`)) row.duration_min = Math.round(dur);
-    await supabase.from("items").update(row).eq("id", id).eq("business_id", fresh.id);
+    if (form.get(`hide_${id}`) === "on") continue;
+    const { error } = await supabase.from("items").update(await rowOf(id, curStaff.get(id))).eq("id", id).eq("business_id", fresh.id);
+    if (error) back("No pudimos guardar un servicio. Revisá los datos y probá de nuevo.");
+  }
+  // Nuevos renglones.
+  const n = Math.min(20, Math.max(0, Number(form.get("new_n")) || 0));
+  for (let i = 0; i < n; i++) {
+    const p = `n${i}`;
+    const name = txt(form, `name_${p}`, 80);
+    if (!name) continue;
+    const row = await rowOf(p);
+    const { error } = await supabase.from("items").insert({
+      ...row,
+      price: row.price ?? 0,
+      business_id: fresh.id,
+      name,
+      category: row.kind === "product" ? "Productos" : "Servicios",
+      short: "",
+      descr: "",
+      media: [],
+      active: true,
+      sort: 100 + i,
+    });
+    if (error) back(error.message.includes("LIMITE_SERVICIOS") ? "Llegaste al máximo de servicios y productos de tu plan. Ocultá alguno o pedí más a Mats." : "No pudimos sumar un servicio nuevo. Probá de nuevo.");
   }
   const list = txt(form, "list", 8000);
   if (list) {
     let res: readonly [number, number] = [0, 0];
     let bad = "";
     try {
-      res = await pasteItems(supabase, fresh, list, { category: "Servicios" });
+      res = await pasteItems(supabase, fresh, list, { category: "Servicios", kind: form.get("list_kind") === "product" ? "product" : "service" });
     } catch (e) {
-      bad = (e as Error).message.slice(0, 140);
+      bad = (e as Error).message.includes("LIMITE_SERVICIOS") ? "Llegaste al máximo de servicios de tu plan." : (e as Error).message.slice(0, 140);
     }
     if (!bad && !res[1]) bad = "No encontré precios en la lista. Poné un servicio por renglón, por ejemplo: Corte de pelo 9000 45 min";
     if (!bad && !res[0]) bad = "Llegaste al máximo de servicios de tu plan.";
-    if (bad) redirect(`/${slug}/admin/empezar?p=3&err=${encodeURIComponent(bad)}`);
+    if (bad) back(bad);
     // Con lista nueva, se queda en el mismo paso para revisar los precios.
     refreshStore(slug, fresh.id);
-    redirect(`/${slug}/admin/empezar?p=3&ok=1`);
+    redirect(`/${slug}/admin/empezar?p=4&ok=1`);
   }
-  return next(slug, fresh, 3);
+  refreshStore(slug, fresh.id);
+  revalidatePath(`/${slug}`, "layout");
+  if (form.get("stay") === "1") redirect(`/${slug}/admin/empezar?p=4&ok=2`);
+  return next(slug, fresh, 4);
 }
 
-/** Paso 4: horarios con un toque y seña. También se aplican al profesional. */
+/** Paso 5: horarios con un toque y seña. También se aplican al profesional. */
 export async function stepHorarios(slug: string, form: FormData) {
   const { supabase, fresh } = await ctx(slug);
   const preset = txt(form, "preset", 20);
@@ -125,20 +204,23 @@ export async function stepHorarios(slug: string, form: FormData) {
       days[k] = { on: form.get(`on${k}`) === "on" && to > from, from, to };
     }
   }
-  if (!Object.values(days).some((d) => d.on)) redirect(`/${slug}/admin/empezar?p=4&err=${encodeURIComponent("Elegí al menos un día de atención.")}`);
+  if (!Object.values(days).some((d) => d.on)) redirect(`/${slug}/admin/empezar?p=5&err=${encodeURIComponent("Elegí al menos un día de atención.")}`);
   const dep = Math.round(num(form, "dep", 0, 100, 30));
+  // Solo a quienes usan el horario del negocio: los que tienen horario propio lo conservan.
   const { data: staff } = await supabase.from("staff").select("id,hours").eq("business_id", fresh.id).eq("active", true);
+  const only = (staff ?? []).length === 1;
   for (const s of staff ?? []) {
+    if (!only && form.get(`use_${s.id}`) !== "on") continue;
     const h = (s.hours ?? {}) as { off?: string[] };
     await supabase.from("staff").update({ hours: { days, off: h.off ?? [] } }).eq("id", s.id);
   }
-  return next(slug, fresh, 4, { booking: { ...fresh.booking, days, dep } });
+  return next(slug, fresh, 5, { booking: { ...fresh.booking, days, dep } });
 }
 
-/** Paso 5: cómo te pagan. Solo el dueño real (Mats no ve ni toca estos datos). */
+/** Paso 6: cómo te pagan. Solo el dueño real (Mats no ve ni toca estos datos). */
 export async function stepCobro(slug: string, form: FormData) {
   const { supabase, fresh, payOwner } = await ctx(slug);
-  if (!payOwner) return next(slug, fresh, 5);
+  if (!payOwner) return next(slug, fresh, 6);
   const alias = txt(form, "alias", 40);
   const cbu = txt(form, "cbu", 22).replace(/\D/g, "");
   if (alias || cbu) {
@@ -147,17 +229,17 @@ export async function stepCobro(slug: string, form: FormData) {
       .from("businesses")
       .update({ payments: { ...p, transfer: true, alias, cbu: cbu.length === 22 ? cbu : p.cbu, titular: txt(form, "titular", 80) || p.titular, banco: txt(form, "banco", 80) || p.banco } })
       .eq("id", fresh.id);
-    if (error) redirect(`/${slug}/admin/empezar?p=5&err=${encodeURIComponent(error.message.includes("SOLO_DUENO") ? "Solo el dueño puede cargar los datos de cobro." : error.message.slice(0, 140))}`);
+    if (error) redirect(`/${slug}/admin/empezar?p=6&err=${encodeURIComponent(error.message.includes("SOLO_DUENO") ? "Solo el dueño puede cargar los datos de cobro." : error.message.slice(0, 140))}`);
   }
-  return next(slug, fresh, 5);
+  return next(slug, fresh, 6);
 }
 
-/** Paso 6: listo. Marca el asistente como terminado y vuelve al panel. */
+/** Paso 7: listo. Marca el asistente como terminado y vuelve al panel. */
 export async function finish(slug: string) {
   const { supabase, fresh } = await ctx(slug);
   await supabase
     .from("businesses")
-    .update({ brand: { ...fresh.brand, wz: { ...wzOf(fresh), s: 6, done: true } } })
+    .update({ brand: { ...fresh.brand, wz: { ...wzOf(fresh), s: 7, done: true } } })
     .eq("id", fresh.id);
   refreshStore(slug, fresh.id);
   redirect(`/${slug}/admin?bienvenida=1`);

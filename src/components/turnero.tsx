@@ -14,10 +14,13 @@ type Props = {
   waitlistForm?: boolean;
   tz: string;
   config: BookingConfig;
-  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null; hours?: StaffHours | null };
+  item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null; hours?: StaffHours | null; pros?: Pro[] };
   /** Dentro del checkout: se agrega y se queda en la compra (sin cambiar de página). */
   onAdded?: () => void;
 };
+
+/** Profesional que hace el servicio (cuando son varios, el cliente elige con quién). */
+export type Pro = { id: string; name: string; hours: StaffHours | null };
 
 /** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
 export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdded }: Props) {
@@ -27,6 +30,22 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
   const [day, setDay] = useState<string | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // Varios profesionales: «any» = cualquiera que esté libre (se asigna el primero libre).
+  const multi = (item.pros?.length ?? 0) > 1 ? item.pros! : null;
+  const [who, setWho] = useState<string>("any");
+  const team = useMemo<{ id: string | null; hours: StaffHours | null }[]>(
+    () => (multi ? multi.filter((p) => who === "any" || p.id === who).map((p) => ({ id: p.id, hours: p.hours })) : [{ id: item.staff ?? null, hours: item.hours ?? null }]),
+    [multi, who, item.staff, item.hours],
+  );
+  /** Horarios libres del día para el equipo elegido (unión) y, por horario, quién queda libre. */
+  const slotsOf = useCallback(
+    (key: string, b: Busy[]) => {
+      const by = new Map<number, string | null>();
+      for (const p of team) for (const m of freeSlots({ config, tz, key, duration: item.duration, busy: b, staff: p.id, hours: p.hours })) if (!by.has(m)) by.set(m, p.id);
+      return by;
+    },
+    [team, config, tz, item.duration],
+  );
 
   const fetchBusy = useCallback(async (): Promise<Busy[]> => {
     const from = new Date().toISOString();
@@ -53,23 +72,25 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
     if (!busy) return [];
     return visibleDays(config, tz).map((k) => ({
       k,
-      n: freeSlots({ config, tz, key: k, duration: item.duration, busy, staff: item.staff, hours: item.hours }).length,
+      n: slotsOf(k, busy).size,
     }));
-  }, [busy, config, tz, item.duration, item.staff, item.hours]);
+  }, [busy, config, tz, slotsOf]);
 
   const current = day && days.some((d) => d.k === day && d.n) ? day : (days.find((d) => d.n)?.k ?? null);
-  const slots = current && busy ? freeSlots({ config, tz, key: current, duration: item.duration, busy, staff: item.staff, hours: item.hours }) : [];
+  const slots = current && busy ? [...slotsOf(current, busy).keys()].sort((a, b) => a - b) : [];
   const chosen = slot != null && slots.includes(slot) ? slot : null;
 
   async function add(goCheckout: boolean) {
     if (!current || chosen == null) return;
     const fresh = await fetchBusy();
     setBusy(fresh);
-    if (!freeSlots({ config, tz, key: current, duration: item.duration, busy: fresh, staff: item.staff, hours: item.hours }).includes(chosen)) {
+    const free = slotsOf(current, fresh);
+    if (!free.has(chosen)) {
       setMsg("Ese horario se acaba de ocupar. Elegí otro.");
       setSlot(null);
       return;
     }
+    const staff = free.get(chosen) ?? null;
     cart.add({
       id: item.id,
       name: item.name,
@@ -79,7 +100,8 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
       depositPct: item.depositPct,
       image: item.image,
       s: new Date(zonedMs(current, chosen, tz)).toISOString(),
-      staff: item.staff ?? null,
+      staff,
+      ...(multi ? { pick: who, staffName: multi.find((p) => p.id === staff)?.name } : {}),
     });
     if (onAdded) return onAdded();
     router.push(`/${slug}/${goCheckout ? "checkout" : "carrito"}`);
@@ -124,6 +146,28 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
 
   return (
     <section id="turnero" className="card scroll-mt-20 space-y-2.5 px-2.5 pb-3 pt-2.5">
+      {multi && (
+        <div className="space-y-1.5">
+          <h2 className="font-head text-[15px] font-semibold">¿Con quién?</h2>
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+            {[{ id: "any", name: "Cualquiera" }, ...multi].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setWho(p.id);
+                  setSlot(null);
+                  setDay(null);
+                }}
+                className={`slot !w-auto shrink-0 whitespace-nowrap !px-3.5 ${who === p.id ? "on" : ""}`}
+              >
+                {p.id === "any" ? "✨ " : ""}
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <h2 className="font-head flex items-center gap-2 text-[15px] font-semibold">
         <IconCal size={20} /> Elegí día y horario
       </h2>
@@ -171,6 +215,12 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
             <b>{longDay(current)}</b>
             <br />
             {hm(chosen)} a {hm(chosen + item.duration)} h
+            {multi && busy && (
+              <>
+                <br />
+                Con <b>{multi.find((p) => p.id === slotsOf(current, busy).get(chosen))?.name ?? "el equipo"}</b>
+              </>
+            )}
           </span>
         </p>
       )}

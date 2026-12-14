@@ -86,6 +86,7 @@ type Pay = "transfer" | "mp";
 const ERRORS: Record<string, string> = {
   TURNO_OCUPADO: "Uno de los horarios se acaba de ocupar. Volvé al carrito y elegí otro.",
   LIMITE_TURNOS: "Por este mes no quedan turnos online. Escribinos por WhatsApp y te ayudamos.",
+  PROFESIONAL_NO_DISPONIBLE: "La persona que elegiste ya no hace ese servicio. Volvé al carrito y elegí otra.",
   TURNO_NO_DISPONIBLE: "Uno de los horarios ya no está disponible. Volvé al carrito y elegí otro.",
   PRODUCTO_NO_DISPONIBLE: "Un servicio del carrito ya no está disponible.",
   SIN_STOCK: "No queda stock de un producto del carrito.",
@@ -259,7 +260,7 @@ export function Checkout(props: Props) {
         te: data.te.trim(),
         nota: data.nota.trim(),
       },
-      p_items: lines.map((l) => (l.kind === "service" ? { id: l.id, s: l.s } : { id: l.id, q: l.q })),
+      p_items: lines.map((l) => (l.kind === "service" ? { id: l.id, s: l.s, ...(l.pick ? { st: l.staff ?? null, any: l.pick === "any" } : {}) } : { id: l.id, q: l.q })),
     });
     setSending(false);
     if (err) {

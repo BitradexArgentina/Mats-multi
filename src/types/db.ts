@@ -94,7 +94,7 @@ export type BookingConfig = {
 };
 
 /** Plan pago tal como lo edita Mats en Panel maestro → Planes. */
-export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean };
+export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean; max_items?: number };
 export type MatsBank = { alias?: string; cbu?: string; titular?: string; banco?: string; cuit?: string };
 
 export type Business = {
@@ -121,6 +121,8 @@ export type Business = {
   active_until?: string | null;
   /** Máximo de servicios/productos (null = sin límite). */
   max_items?: number | null;
+  /** Servicios/productos adicionales al límite del plan (los habilita Mats). */
+  extra_items?: number;
   /** Máximo de profesionales activos en el turnero. */
   max_staff?: number;
   extra_pros?: number;
@@ -168,6 +170,8 @@ export type Item = {
   stock: number | null;
   /** Profesional fijo del servicio (como el "pro" de Luciana). */
   staff_id?: string | null;
+  /** Otros profesionales que también hacen este servicio (el cliente elige con quién). */
+  staff_more?: string[];
   retouch_days?: number | null;
   active: boolean;
   sort: number;
@@ -371,6 +375,7 @@ export type Database = {
       platform_delete_signup: { Args: { p_id: string }; Returns: boolean };
       abono_set_extra: { Args: { p_business: string; p_n: number }; Returns: undefined };
       biz_max_staff: { Args: { p_biz: string }; Returns: number };
+      biz_max_items: { Args: { p_biz: string }; Returns: number | null };
       mats_bank: { Args: Record<string, never>; Returns: MatsBank };
       platform_set_bank: { Args: { p: MatsBank }; Returns: undefined };
       plan_buy: { Args: { p_business: string; p_slug: string; p_owner: string; p_email: string; p_phone: string; p_tier: string; p_extra?: number; p_device?: string | null }; Returns: { ok: boolean; slug: string; id: string; email: string; pass: string; amount: number | null } };

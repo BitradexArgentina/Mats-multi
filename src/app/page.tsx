@@ -537,7 +537,7 @@ function Demos() {
       <div className="space-y-3">
         <Kicker>Tiendas reales, funcionando</Kicker>
         <H2>Así se va a ver tu negocio</H2>
-        <Lead>Seis negocios demo hechos con Multi Mats, cada uno con su tienda, su turnero y su academia. Entrá, mirá y probá cómo reserva tu cliente.</Lead>
+        <Lead>Cada negocio con su tienda, su turnero y su academia, hechos con Multi Mats. Entrá, mirá y probá cómo reserva tu cliente.</Lead>
       </div>
       <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
         {DEMOS.map((d) => (
@@ -567,7 +567,6 @@ function Demos() {
           </div>
         ))}
       </div>
-      <p className="text-center text-[13px] text-[var(--soft)]">Son negocios de demostración: recorré todo y mirá el turnero, la tienda y la academia como los ve tu cliente.</p>
     </section>
   );
 }

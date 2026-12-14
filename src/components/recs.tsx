@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart";
-import { AddProduct, Turnero } from "@/components/turnero";
+import { AddProduct, Turnero, type Pro } from "@/components/turnero";
 import { IconCheck, IconPlus } from "@/components/icons";
 import { ServiceArt } from "@/components/service-art";
 import { formatDuration, formatPrice } from "@/lib/format";
@@ -18,6 +18,7 @@ export type Rec = {
   depositPct: number | null;
   image?: string;
   staff?: string | null;
+  pros?: Pro[];
   hours?: StaffHours | null;
   stock?: number | null;
 };
@@ -102,7 +103,7 @@ export function Recs({ slug, tz, config, currency, recs, whatsapp, booking, afte
                 tz={tz}
                 config={config}
                 whatsapp={whatsapp}
-                item={{ id: open.id, name: open.name, price: open.price, duration: open.duration ?? 30, depositPct: open.depositPct, image: open.image, staff: open.staff ?? null, hours: open.hours ?? null }}
+                item={{ id: open.id, name: open.name, price: open.price, duration: open.duration ?? 30, depositPct: open.depositPct, image: open.image, staff: open.staff ?? null, hours: open.hours ?? null, pros: open.pros }}
                 onAdded={() => {
                   setDone(open.name);
                   setOpen(null);

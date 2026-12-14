@@ -47,9 +47,12 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
   if (!item) notFound();
 
   // Profesional fijo del servicio (solo si está activo; si no, agenda general como en la base).
-  const pro = item.staff_id
-    ? (await (await createClient()).from("staff").select("id, name, hours").eq("id", item.staff_id).eq("active", true).maybeSingle()).data
-    : null;
+  // Con varios profesionales, el cliente elige con quién (solo los activos que hacen este servicio).
+  const ids = [...new Set([item.staff_id, ...(item.staff_more ?? [])].filter(Boolean) as string[])];
+  const team = ids.length
+    ? (((await (await createClient()).from("staff").select("id, name, hours").in("id", ids).eq("active", true)).data ?? []) as { id: string; name: string; hours: StaffHours | null }[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+    : [];
+  const pro = team.find((x) => x.id === item.staff_id) ?? team[0] ?? null;
   const turnero = hasFeature(biz, "turnero") && !biz.booking.paused;
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
   const photos = item.media.filter((m) => m.type === "image").map((m) => m.url).slice(0, Math.min(8, Math.max(1, biz.max_photos ?? 2)));
@@ -133,7 +136,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
         </details>
       ))}
 
-      {isService && pro && (
+      {isService && pro && team.length < 2 && (
         <p className="muted text-sm">
           Te atiende: <b className="brand">{pro.name}</b>
         </p>
@@ -149,7 +152,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
           config={biz.booking}
           whatsapp={biz.contact.whatsapp}
           waitlistForm={hasFeature(biz, "espera")}
-          item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image, staff: pro?.id ?? null, hours: (pro?.hours as StaffHours | null) ?? null }}
+          item={{ id: item.id, name: item.name, price, duration: item.duration_min!, depositPct: item.deposit_pct, image, staff: pro?.id ?? null, hours: (pro?.hours as StaffHours | null) ?? null, pros: team.length > 1 ? team : undefined }}
         />
       ) : (
         <AddProduct slug={biz.slug} item={{ id: item.id, name: item.name, price, image }} />

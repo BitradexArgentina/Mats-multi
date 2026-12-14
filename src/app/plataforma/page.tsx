@@ -113,7 +113,7 @@ async function create(form: FormData) {
   if (newId && RUBROS.some((r) => r.slug === rubro)) {
     const { data: demo } = await supabase.from("businesses").select("id,brand").eq("slug", rubro).maybeSingle();
     if (demo) {
-      const lim = intOrNull(form, "max_items");
+      const { data: lim } = await supabase.rpc("biz_max_items", { p_biz: newId });
       const { data: its } = await supabase
         .from("items")
         .select("kind,name,category,short,descr,media,price,old_price,duration_min,deposit_pct,stock,retouch_days,sort")
@@ -159,6 +159,7 @@ async function update(id: string, form: FormData) {
     status: form.get("status") === "suspended" ? "suspended" : "active",
     features,
     max_items: intOrNull(form, "max_items"),
+    extra_items: Math.max(0, intOrNull(form, "extra_items", 1000) ?? 0),
     max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
     max_courses: intOrNull(form, "max_courses"),
     max_photos: Math.min(8, Math.max(1, intOrNull(form, "max_photos", 8) ?? 2)),
@@ -249,6 +250,8 @@ async function savePlans(form: FormData) {
       setup_inc: form.get(`setup_inc_${k}`) === "on",
       // Turnos por mes (0 = sin límite): cuida la base gratis en los planes baratos.
       max_turnos: Math.max(0, Math.min(100000, Math.round(Number(String(form.get(`max_turnos_${k}`) ?? "").replace(/\D/g, "")) || 0))),
+      // Servicios y productos que puede cargar cada tienda del plan (0 = sin límite).
+      max_items: Math.max(0, Math.min(5000, Math.round(Number(String(form.get(`max_items_${k}`) ?? "").replace(/\D/g, "")) || 0))),
       bullets: String(form.get(`bullets_${k}`) ?? "")
         .split("\n")
         .map((l) => l.trim().slice(0, 70))
@@ -506,6 +509,10 @@ async function Master({
                         <input name={`max_turnos_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.max_turnos || ""} className={field} />
                       </label>
                       <label className="space-y-1 text-sm sm:col-span-2">
+                        <span className="muted">Servicios y productos que puede cargar (vacío o 0 = sin límite). Lo de cada tienda se suma en «Servicios adicionales».</span>
+                        <input name={`max_items_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.max_items || ""} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm sm:col-span-2">
                         <span className="muted">Qué incluye (un renglón por punto, hasta 6). Se ve así en la página de ventas.</span>
                         <textarea name={`bullets_${p.key}`} rows={5} defaultValue={(meta[p.key]?.bullets ?? []).join("\n")} className={field} />
                       </label>
@@ -674,12 +681,12 @@ async function Master({
               hint="0 = sin vencimiento"
             />
             <Field
-              label="Máx. servicios"
+              label="Límite fijo de servicios"
               name="max_items"
               type="number"
               min={0}
-              defaultValue="10"
-              hint="vacío = sin límite"
+              defaultValue=""
+              hint="vacío = el de su plan"
             />
             <Field
               label="Profesionales"
@@ -822,12 +829,20 @@ async function Master({
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <Field
-                      label="Máx. servicios"
+                      label="Servicios adicionales"
+                      name="extra_items"
+                      type="number"
+                      min={0}
+                      defaultValue={b.extra_items ?? 0}
+                      hint="se suman al límite de su plan"
+                    />
+                    <Field
+                      label="Límite fijo de servicios"
                       name="max_items"
                       type="number"
                       min={0}
                       defaultValue={b.max_items ?? ""}
-                      hint="vacío = sin límite"
+                      hint="vacío = plan + adicionales"
                     />
                     <Field
                       label="Profesionales del turnero"
