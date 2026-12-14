@@ -55,6 +55,70 @@ Deno.serve(async (req: Request) => {
     return Response.json({ ok: true, nowa: n });
   }
 
+  const brevo = async (kind: string, to: { email: string; name?: string }, from: string, subject: string, html: string) => {
+    // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+    await sb.rpc("mail_take", { p_kind: kind, p_prio: true });
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ sender: { email: sender, name: from.slice(0, 60) }, to: [{ email: to.email, name: String(to.name ?? "").slice(0, 60) }], subject: subject.slice(0, 150), htmlContent: html }),
+    }).catch(() => null);
+    if (!res?.ok) console.log("brevo_fail", kind, res?.status);
+    return !!res?.ok;
+  };
+  const absUrl = (u?: string) => (!u ? "" : u.startsWith("http") ? u : `${SITE}${u}`);
+
+  // Turno confirmado: mail al cliente con día, hora, dirección y su link (uno por pedido).
+  if (body?.conf) {
+    const { data: list, error: ce } = await sb.rpc("conf_mail_take", { p_limit: 50 });
+    if (ce) return Response.json({ ok: false, error: ce.message }, { status: 500 });
+    let n = 0;
+    for (const r of list ?? []) {
+      const { data: bz } = await sb.from("businesses").select("brand").eq("slug", r.slug).maybeSingle();
+      const logo = absUrl(bz?.brand?.logo);
+      const first = String(r.name ?? "").trim().split(" ")[0];
+      const fmt = (d: string) => new Intl.DateTimeFormat("es-AR", { timeZone: r.tz, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
+      const its = (r.items ?? []) as { service: string; starts_at: string }[];
+      const link = r.token ? `${SITE}/pedido/${r.token}/turno/${r.booking}` : `${SITE}/${r.slug}`;
+      const rows = its.map((it) => `<tr><td style="padding:8px 0;font-size:15px;line-height:1.5;color:#f3ede2;border-bottom:1px solid #2b2418"><b>${esc(it.service)}</b><br><span style="color:#cfc6b6">📅 ${esc(fmt(it.starts_at))} h</span></td></tr>`).join("");
+      const html = `<div style="background:#070605;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:480px;margin:auto;background:#0f0d0a;border:1px solid #3a2f1c;border-radius:18px;overflow:hidden;color:#f3ede2">
+<div style="padding:24px 24px 8px;text-align:center">
+${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:auto;margin:0 auto 12px;display:block">` : ""}
+<p style="color:#d4aa55;letter-spacing:3px;font-size:11px;text-transform:uppercase;margin:0 0 8px">Turno confirmado</p>
+<h1 style="font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:bold">${first ? `¡Listo ${esc(first)}!` : "¡Listo!"} Tu turno está confirmado ✓</h1>
+<p style="font-size:15px;line-height:1.5;margin:0;color:#cfc6b6">Gracias por elegir <b style="color:#f3ede2">${esc(r.biz_name)}</b>. Te esperamos.</p>
+</div>
+<div style="padding:8px 24px"><table role="presentation" style="width:100%">${rows}${r.address ? `<tr><td style="padding:8px 0;font-size:15px;color:#f3ede2">📍 ${esc(r.address)}</td></tr>` : ""}</table></div>
+<div style="padding:16px 24px 6px;text-align:center"><a href="${esc(link)}" style="display:block;background:#d4aa55;color:#17130b;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Ver mi turno</a></div>
+<p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Desde ese link podés cambiar el día o cancelar. Un día antes te mandamos un recordatorio. 💛</p>
+</div></div>`;
+      const when = its[0] ? fmt(its[0].starts_at) : "";
+      if (await brevo("confirmacion", { email: r.email, name: r.name }, String(r.biz_name), `Turno confirmado en ${r.biz_name}${when ? ` · ${when} h` : ""}`, html)) n++;
+    }
+    return Response.json({ ok: true, conf: n });
+  }
+
+  // Aviso al dueño: su plan vence en 3 días o menos (una vez por vencimiento).
+  const { data: exps } = await sb.rpc("exp_mail_take");
+  for (const e of exps ?? []) {
+    const until = new Intl.DateTimeFormat("es-AR", { timeZone: e.tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(e.active_until));
+    const pay = `${SITE}/${e.slug}/admin/cuenta#plan`;
+    const amount = Number(e.amount ?? 0) > 0 ? `$${Math.round(Number(e.amount)).toLocaleString("es-AR")}` : "";
+    const html = `<div style="background:#f3efe7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:520px;margin:auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e6dfd2">
+<div style="background:#14110d;padding:22px;text-align:center"><img src="${SITE}/brand/mats-logo-white.png" alt="Multi Mats" height="54" style="height:54px;width:auto;display:block;margin:0 auto"></div>
+<div style="padding:26px 26px 8px;color:#2b2720;font-size:15px;line-height:1.65">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#1d1a15">Tu plan vence el ${esc(until)}</h1>
+<p style="margin:0 0 12px">Para que <b>${esc(e.name)}</b> siga recibiendo reservas sin cortes, renová <b>${esc(e.plan)}</b>${amount ? ` (${esc(amount)} por mes)` : ""}. Se paga con Mercado Pago en un minuto y no cambia nada de lo que tenés cargado.</p>
+<div style="text-align:center;margin:20px 0 14px"><a href="${esc(pay)}" style="display:inline-block;background:#b8913f;color:#ffffff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Renovar mi plan</a></div>
+<p style="margin:0 0 12px;font-size:13px;color:#7a7365">Si ya lo pagaste, ignorá este mail.</p>
+</div>
+<div style="padding:14px 26px 24px;font-size:12px;color:#8a8273;line-height:1.6;border-top:1px solid #f0ebe1">¿Dudas? Respondé este mail.<br>Multi Mats</div>
+</div></div>`;
+    await brevo("vencimiento", { email: e.email }, "Multi Mats", `Tu plan de ${e.name} vence el ${until}`, html);
+  }
+
   const { data: rows, error } = await sb.rpc("reminders_take", { p_limit: 200 });
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
   let sent = 0;
