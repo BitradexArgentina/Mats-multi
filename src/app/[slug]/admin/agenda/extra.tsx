@@ -8,6 +8,7 @@ import { clientMsg } from "@/lib/client-msg";
 import { SITE } from "@/lib/trial-steps";
 import type { Booking, Business, Item, Order, Staff, Waitlist } from "@/types/db";
 import { waitlistSet } from "../actions";
+import { Commissions } from "./commissions";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 
@@ -191,7 +192,7 @@ export async function Caja({ slug, biz, supabase, d, now }: { slug: string; biz:
 }
 
 /** Estadísticas completas por período. */
-export async function Stats({ slug, biz, supabase, p, now }: { slug: string; biz: Business; supabase: Sb; p: number; now: number }) {
+export async function Stats({ slug, biz, supabase, p, now, owner = false }: { slug: string; biz: Business; supabase: Sb; p: number; now: number; owner?: boolean }) {
   const period = [7, 30, 90, 365].includes(p) ? p : 30;
   const since = new Date(now - period * 864e5).toISOString();
   const [{ data }, { data: staffRows }, { data: before }] = await Promise.all([
@@ -258,6 +259,21 @@ export async function Stats({ slug, biz, supabase, p, now }: { slug: string; biz
       <Bars title="Días con más turnos" rows={byDow} />
       <Bars title="Horarios más pedidos" rows={byHour} />
       {staffOf.size > 0 && <Bars title="Por profesional" rows={count((b) => (b.staff_id ? (staffOf.get(b.staff_id) ?? "—") : "Agenda general"), true)} fmt={$} />}
+      {staffOf.size > 0 && (
+        <Commissions
+          slug={slug}
+          owner={owner}
+          fmt={$}
+          rows={((staffRows ?? []) as Staff[])
+            .filter((x) => x.active || done.some((b) => b.staff_id === x.id))
+            .map((x) => ({
+              id: x.id,
+              name: x.name,
+              pct: Number(x.commission ?? 0),
+              total: done.filter((b) => b.staff_id === x.id).reduce((a, b) => a + Number(b.price), 0),
+            }))}
+        />
+      )}
     </div>
   );
 }

@@ -188,6 +188,8 @@ export type Staff = {
   sort: number;
   /** Horario propio; null = usa el de la tienda. */
   hours?: StaffHours | null;
+  /** % de comisión sobre lo que factura (0 = sin comisión). */
+  commission?: number;
   created_at: string;
 };
 export type StaffHours = { days?: BookingConfig["days"]; off?: string[] };

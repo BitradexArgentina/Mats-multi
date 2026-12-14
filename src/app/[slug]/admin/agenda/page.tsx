@@ -193,7 +193,7 @@ async function Turnos({
         <Caja slug={slug} biz={biz} supabase={supabase} d={typeof sp.d === "string" ? sp.d : ""} now={now} />
       ) : s === "resumen" ? (
         hasFeature(biz, "stats") ? (
-          <Stats slug={slug} biz={biz} supabase={supabase} p={Number(sp.p) || 30} now={now} />
+          <Stats slug={slug} biz={biz} supabase={supabase} p={Number(sp.p) || 30} now={now} owner={owner} />
         ) : (
           <Resumen biz={biz} all={all} />
         )

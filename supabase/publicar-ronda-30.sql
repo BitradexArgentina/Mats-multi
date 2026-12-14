@@ -80,3 +80,11 @@ end $$;
 
 -- Los turnos viejos no reciben el mail (solo desde hoy).
 update public.bookings set rev_mail_at = now() where rev_mail_at is null and ends_at < now() - interval '2 hours';
+
+-- Comisión de cada profesional (% sobre lo que factura). Se ve y se edita en Turnos → Resumen.
+alter table public.staff add column if not exists commission numeric not null default 0;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'staff_commission_range') then
+    alter table public.staff add constraint staff_commission_range check (commission between 0 and 100);
+  end if;
+end $$;
