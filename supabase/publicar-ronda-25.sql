@@ -66,14 +66,14 @@ create or replace function public.mail_take(p_kind text, p_prio boolean default 
 as $function$
 declare v_day date := (now() at time zone 'America/Argentina/Buenos_Aires')::date; v_total int;
 begin
+  -- Solo las funciones de mails (clave de servidor) pueden contar envíos.
+  if coalesce(auth.role(), '') <> 'service_role' then return true; end if;
   select coalesce(sum(n), 0) into v_total from public.mail_day where day = v_day;
   if not coalesce(p_prio, true) and v_total >= 200 then return false; end if;
   insert into public.mail_day (day, kind, n) values (v_day, left(coalesce(p_kind, 'otro'), 30), 1)
   on conflict (day, kind) do update set n = public.mail_day.n + 1;
-  delete from public.mail_day where day < v_day - 60;
   return true;
 end $function$;
-revoke all on function public.mail_take(text, boolean) from public, anon, authenticated;
 grant execute on function public.mail_take(text, boolean) to service_role;
 
 -- Para el panel maestro: mails enviados hoy y en los últimos 7 días.
