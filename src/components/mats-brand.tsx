@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/link";
 
 /**
  * Marca de Mats (logo extraído del banner, con fondo transparente y bordes fundidos).

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PasswordForm } from "@/app/[slug]/admin/cuenta/password-form";

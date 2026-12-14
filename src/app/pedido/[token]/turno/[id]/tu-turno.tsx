@@ -2,7 +2,7 @@
 
 // «Tu turno»: misma pantalla y mismos pasos que Luciana Moyano Studio
 // (ver, cambiar día u horario, cancelar con aviso, y pantallas de «Turno cancelado» / «¡Turno cambiado!»).
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useMemo, useState } from "react";
 import { IconArrow, IconCal, IconCheck, IconHourglass, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";

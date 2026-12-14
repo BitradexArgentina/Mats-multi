@@ -1,7 +1,7 @@
 "use client";
 
 import { BrandLogo } from "@/components/brand-logo";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart";

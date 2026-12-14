@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { GiftCardView } from "@/components/gift-card";
 import { getBusiness, storeOg } from "@/lib/business";

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/link";
 
 /**
  * Pie de todas las tiendas: mismo diseño que el de las academias (nombre · link, logo de Mats

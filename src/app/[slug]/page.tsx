@@ -17,7 +17,7 @@ import { PromoPopup } from "@/components/promo-popup";
 import { getBusiness, listItems } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
 import { dayKey, nowMs } from "@/lib/slots";
-import Link from "next/link";
+import Link from "@/components/link";
 import { GiftCardView } from "@/components/gift-card";
 import { gcCfg, gcPayOk } from "@/lib/giftcard";
 import { academiaCourses, academiaOn } from "@/lib/academia";

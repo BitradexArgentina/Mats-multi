@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/link";
 import { IconArrow, IconAward, IconCard, IconCheck, IconLock, IconMail, IconSpark, IconStore } from "@/components/icons";
 
 /** Sección principal de la página de ventas: la academia online con campus propio. */

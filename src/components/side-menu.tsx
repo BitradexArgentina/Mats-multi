@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FRASES_CLIENTES } from "@/lib/frases";

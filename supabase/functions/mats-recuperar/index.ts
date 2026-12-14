@@ -1,7 +1,7 @@
 // Recuperar contraseña con mail propio (Brevo, con la marca de la tienda).
 // Manda un link que abre /restablecer en cualquier navegador (no depende de la configuración
 // de URLs de Supabase) y además el código de 6 dígitos, para el ingreso de la academia.
-// Nunca dice si el correo existe o no. Máximo 3 mails por correo por hora.
+// Nunca dice si el correo existe o no. Máximo 3 mails por correo por hora y 40 en total por hora.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // Dirección pública de Multi Mats (un SITE_URL viejo de workers.dev se ignora).
@@ -25,6 +25,9 @@ Deno.serve(async (req: Request) => {
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count } = await sb.from("pw_resets").select("id", { count: "exact", head: true }).eq("email", email).gte("created_at", since);
   if ((count ?? 0) >= 3) return ok();
+  // Tope general: protege el cupo diario de mails aunque alguien pruebe con muchos correos distintos.
+  const { count: all } = await sb.from("pw_resets").select("id", { count: "exact", head: true }).gte("created_at", since);
+  if ((all ?? 0) >= 40) return ok();
   await sb.from("pw_resets").insert({ email, slug: slug || null });
 
   const { data: biz } = slug ? await sb.from("businesses").select("id, name, slug, brand").eq("slug", slug).maybeSingle() : { data: null };

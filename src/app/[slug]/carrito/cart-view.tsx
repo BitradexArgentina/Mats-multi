@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useParams } from "next/navigation";
 import { useCart } from "@/components/cart";
 import { IconArrow, IconCal, IconStore } from "@/components/icons";

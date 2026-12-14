@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { GiftCardView, type GiftCardLook } from "@/components/gift-card";

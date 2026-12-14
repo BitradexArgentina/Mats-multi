@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { BdayAsk } from "@/components/bday-ask";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";

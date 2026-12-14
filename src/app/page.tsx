@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from "next/link";
+import Link from "@/components/link";
 import { PlanBuy } from "@/components/plan-buy";
 import { Suspense, type ReactNode } from "react";
 import { formatPrice } from "@/lib/format";
