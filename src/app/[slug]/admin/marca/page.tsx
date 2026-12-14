@@ -1,3 +1,4 @@
+import { BgAdvice } from "@/components/bg-advice";
 import { oops } from "@/lib/oops";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
@@ -159,6 +160,7 @@ async function Marca({
                         ))}
                       </select>
                     </label>
+                    <BgAdvice light={b.theme === "light"} />
                   </Spot>
                   <Spot zone="tab" title="Iconito de la pestaña (opcional)" where="El dibujito chiquito que aparece en la pestaña del navegador y al guardar la tienda en el celular. Si no ponés nada, va tu logo.">
                     <Tip>📐 Cuadrado, <b>512 × 512 px</b>, PNG. Un dibujo simple o tu inicial: las letras chicas no se leen.</Tip>

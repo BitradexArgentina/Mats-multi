@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PhotoWaves, ServiceArt } from "./service-art";
+import { ServiceArt } from "./service-art";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { formatPrice } from "@/lib/format";
@@ -58,7 +58,7 @@ export function Catalog({
   return (
     <section id="servicios" className="scroll-mt-16 space-y-3">
       {cats.length > 2 && (
-        <nav className="no-scrollbar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto glass border-b border-[var(--hair)] px-4 py-2.5">
+        <nav className="no-scrollbar cats-bar sticky top-[64px] z-10 -mx-4 flex gap-2 overflow-x-auto glass border-b border-[var(--hair)] px-4 py-2.5">
           {cats.map((c) => (
             <button key={c} onClick={() => setCat(c)} className={`chip ${c === cat ? "on" : ""}`}>
               {c === "Todo" ? "Todas" : c}
@@ -115,10 +115,7 @@ function ItemCard({ slug, currency, item, delay }: { slug: string; currency: str
         <div className="editorial relative aspect-[4/3] w-full overflow-hidden border-b border-[var(--gold-soft)]">
           {item.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <>
-              <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
-              <PhotoWaves seed={item.id} className="absolute inset-x-0 bottom-0 h-1/2 w-full" />
-            </>
+            <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
             <ServiceArt name={item.name} category={item.category} seed={item.id} className="h-full w-full" />
           )}

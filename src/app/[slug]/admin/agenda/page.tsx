@@ -1,3 +1,4 @@
+import { OffCalendar } from "@/components/off-calendar";
 import { oops } from "@/lib/oops";
 import Loading from "@/app/[slug]/admin/loading";
 import { refreshStore } from "@/lib/business";
@@ -317,7 +318,7 @@ async function save(slug: string, form: FormData) {
     const to = time(txt(form, `to${k}`, 5), "18:00");
     days[k] = { on: form.get(`on${k}`) === "on" && to > from, from, to };
   }
-  const off = txt(form, "off", 2000)
+  const off = txt(form, "off", 12000)
     .split(/[\s,]+/)
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
   const booking: BookingConfig = {
@@ -433,13 +434,7 @@ function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
           max={120}
         />
       </div>
-      <Field
-        label="Días cerrados (feriados, vacaciones)"
-        name="off"
-        defaultValue={c.off.join(", ")}
-        placeholder="2026-12-25, 2027-01-01"
-        hint="Fechas AAAA-MM-DD separadas por coma."
-      />
+      <OffCalendar name="off" initial={c.off} today={new Intl.DateTimeFormat("en-CA", { timeZone: biz.tz }).format(nowMs())} />
       <SelfConfig biz={biz} />
       <label className="block space-y-1 text-sm">
         <span className="muted">Política de turnos (una regla por línea)</span>

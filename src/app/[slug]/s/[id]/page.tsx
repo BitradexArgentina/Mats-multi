@@ -1,6 +1,6 @@
 import type { StaffHours } from "@/types/db";
 import { notFound } from "next/navigation";
-import { PhotoWaves, ServiceArt } from "@/components/service-art";
+import { ServiceArt } from "@/components/service-art";
 import { Suspense } from "react";
 import {
   IconAward,
@@ -70,17 +70,13 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
                 <img key={u} src={u} alt={i ? "" : item.name} className="h-full w-full shrink-0 snap-center object-cover" />
               ))}
             </div>
-            <PhotoWaves seed={item.id} className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 w-full" />
             <span className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-[var(--gold-line)] bg-black/60 px-2.5 py-1 text-[11.5px] font-semibold tracking-wide">
               {photos.length} fotos · deslizá
             </span>
           </>
         ) : image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <>
-            <img src={image} alt="" className="h-full w-full object-cover" />
-            <PhotoWaves seed={item.id} className="absolute inset-x-0 bottom-0 h-1/3 w-full" />
-          </>
+          <img src={image} alt="" className="h-full w-full object-cover" />
         ) : (
           <ServiceArt name={item.name} category={item.category} seed={item.id} className="h-full w-full" />
         )}

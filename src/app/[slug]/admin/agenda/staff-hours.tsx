@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember, txt } from "@/lib/admin";
 import { refreshStore } from "@/lib/business";
-import { cfg } from "@/lib/slots";
+import { cfg, nowMs } from "@/lib/slots";
+import { OffCalendar } from "@/components/off-calendar";
 import type { Business, DaySchedule, Staff, StaffHours } from "@/types/db";
 
 const DAYS = [
@@ -21,7 +22,7 @@ async function saveHours(slug: string, id: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
   if (!owner) await oops("NO_AUTORIZADO");
-  const off = [...new Set(txt(form, "off", 2000).split(/[\s,]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  const off = [...new Set(txt(form, "off", 12000).split(/[\s,]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   let hours: StaffHours | null = null;
   if (form.get("mode") === "own") {
     const days: Record<string, DaySchedule> = {};
@@ -47,6 +48,7 @@ export function StaffHoursEditor({ slug, biz, staff, saved }: { slug: string; bi
   if (!list.length) return null;
   const store = cfg(biz.booking).days;
   const input = "rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2 text-[var(--ink)]";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: biz.tz }).format(nowMs());
   return (
     <div className="max-w-xl space-y-3 pt-4">
       <h2 className="title-grad text-3xl">Horario de cada profesional</h2>
@@ -90,11 +92,7 @@ export function StaffHoursEditor({ slug, biz, staff, saved }: { slug: string; bi
                 })}
                 <p className="muted text-xs">Los días y horas solo se usan si elegís «Horario propio».</p>
               </div>
-              <label className="block space-y-1">
-                <span className="muted">Francos y vacaciones (no toma turnos esos días)</span>
-                <input name="off" defaultValue={(x.hours?.off ?? []).join(", ")} placeholder="2026-12-24, 2027-01-10" className={`w-full ${input}`} />
-                <span className="muted block text-xs">Fechas AAAA-MM-DD separadas por coma.</span>
-              </label>
+              <OffCalendar name="off" initial={x.hours?.off ?? []} today={today} label="Francos y vacaciones (no toma turnos esos días)" />
               <button className="btn btn-primary !min-h-11">Guardar horario de {x.name}</button>
             </form>
           </details>

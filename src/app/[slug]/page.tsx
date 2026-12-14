@@ -6,7 +6,6 @@ import { sectionPlan, type SectionKey } from "@/lib/store-layout";
 import { Suspense } from "react";
 import { Catalog } from "@/components/catalog";
 import { BrandLogo } from "@/components/brand-logo";
-import { PhotoWaves } from "@/components/service-art";
 import {
   IconArrow,
   IconCal,
@@ -223,10 +222,6 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
       <>
         {services > 0 && (
           <div className="card relative overflow-hidden px-4 pb-6 pt-5">
-            <PhotoWaves
-              seed={`${biz.slug}cta`}
-              className="absolute inset-x-0 bottom-0 h-20 w-full opacity-80"
-            />
             <div className="relative flex items-center gap-3">
               <span className="min-w-0 flex-1">
                 <small className="eyebrow block">{t("cta_eyebrow")}</small>
@@ -314,7 +309,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         </div>
       )}
       <section
-        className={`relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "z-[1] !-mt-12 lg:!mt-0 lg:border-b-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}
+        className={`hero-sec relative -mx-4 overflow-hidden border-b border-[var(--gold-soft)] sm:mx-0 ${biz.brand.cover ? "z-[1] !-mt-12 lg:!mt-0 lg:border-b-0" : "sm:mt-4 sm:rounded-2xl sm:border"}`}
       >
         <div
           className={`relative space-y-4 px-5 pb-7 ${biz.brand.cover ? "pt-0" : "mesh pt-10"}`}
@@ -352,10 +347,6 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
             </a>
           </div>
         </div>
-        <PhotoWaves
-          seed={biz.slug}
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-60"
-        />
       </section>
       </div>
 
