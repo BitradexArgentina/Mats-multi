@@ -24,6 +24,8 @@ import { Musica } from "./music-player";
 import { musicList } from "@/lib/music";
 import { academiaCourses, academiaOn } from "@/lib/academia";
 import { Soc } from "@/components/icons";
+import { requireMember } from "@/lib/admin";
+import { wizardPending } from "@/lib/setup";
 
 export const metadata = { title: "Panel" };
 
@@ -88,6 +90,10 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       </section>
     );
   }
+
+  // Tienda nueva: la primera vez, el dueño arranca con el asistente de 30 minutos (puede salir cuando quiera).
+  const wizard = wizardPending(biz);
+  if (wizard && !biz.brand?.wz && (await requireMember(slug)).payOwner) redirect(`/${slug}/admin/empezar`);
 
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
   const seen = new Set((seenRows ?? []).map((r) => r.ref));
@@ -270,6 +276,18 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
       {aca && acaRows.length > 0 && <AcademiaPend slug={slug} rows={acaRows as unknown as AcaRow[]} courses={acaCourses} money={$} tz={biz.tz} />}
 
+      {wizard && (
+        <Link href={`/${slug}/admin/empezar`} className="card flex items-center gap-3 border-[var(--pk)] p-4">
+          <span className="text-3xl">🚀</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px]">Armá tu tienda en 30 minutos</b>
+            <span className="block text-[12.5px] text-[var(--soft)]">
+              Paso {Math.min(6, (biz.brand?.wz?.s ?? 0) + 1)} de 6: rubro, logo, precios, horarios, cobro y listo.
+            </span>
+          </span>
+          <span className="text-[var(--pk)]">→</span>
+        </Link>
+      )}
       <SetupProgress slug={slug} steps={setup} />
 
       {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}

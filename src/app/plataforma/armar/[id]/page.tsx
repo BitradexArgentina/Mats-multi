@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -6,8 +7,8 @@ import { MatsBrand } from "@/components/mats-brand";
 import { refreshStore } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
 import { formatPrice } from "@/lib/format";
-import { parsePriceList } from "@/lib/price-list";
 import { RUBROS } from "@/lib/rubros";
+import { copyItems, designOf, pasteItems, presetDays, REQ_STATUS, SEED, HOURS_PRESETS, type SetupRequest } from "@/lib/setup";
 import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
 import type { Business, Item } from "@/types/db";
@@ -17,9 +18,6 @@ export const metadata = { title: "Armar tienda · Panel maestro" };
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 const MAX_PHOTOS = 8;
-// Servicios de muestra que trae toda tienda nueva: no cuentan como «cargados».
-const SEED = ["Lifting de pestañas", "Perfilado de cejas", "Esmaltado semipermanente", "Limpieza facial profunda"];
-
 async function platform() {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -35,18 +33,6 @@ async function loadBiz(supabase: Sb, id: string) {
   return data as Business;
 }
 
-/** Profesional para los servicios nuevos (regla del turnero: todo servicio tiene quién lo da, con horario). */
-async function staffFor(supabase: Sb, biz: Business) {
-  const { data } = await supabase.from("staff").select("id").eq("business_id", biz.id).eq("active", true).order("sort").limit(1).maybeSingle();
-  if (data) return data.id as string;
-  const { data: nw } = await supabase
-    .from("staff")
-    .insert({ business_id: biz.id, name: "Profesional", active: true, sort: 0, hours: { days: biz.booking?.days ?? {}, off: [] } })
-    .select("id")
-    .single();
-  return (nw?.id as string) ?? null;
-}
-
 function done(id: string, msg: string): never {
   redirect(`/plataforma/armar/${id}?ok=${encodeURIComponent(msg)}`);
 }
@@ -57,31 +43,6 @@ function fail(id: string, msg: string): never {
 async function after(biz: Business) {
   refreshStore(biz.slug, biz.id);
   revalidatePath(`/${biz.slug}`, "layout");
-}
-
-/** Copia los servicios y productos activos de otra tienda (o de una demo). Nunca copia clientes, turnos ni cobros. */
-async function copyItems(supabase: Sb, biz: Business, fromId: string, replace: boolean) {
-  const { data: its } = await supabase
-    .from("items")
-    .select("kind,name,category,short,descr,media,price,old_price,duration_min,deposit_pct,stock,retouch_days,sort")
-    .eq("business_id", fromId)
-    .eq("active", true)
-    .order("kind", { ascending: false })
-    .order("sort");
-  if (!its?.length) return 0;
-  // «Reemplazar»: los de antes quedan ocultos (no se borran: se pueden volver a mostrar desde Servicios).
-  if (replace) await supabase.from("items").update({ active: false }).eq("business_id", biz.id).eq("active", true);
-  const staff = await staffFor(supabase, biz);
-  const room = biz.max_items ? Math.max(0, biz.max_items - (replace ? 0 : await countActive(supabase, biz.id))) : 999;
-  const rows = its.slice(0, room).map((x) => ({ ...x, business_id: biz.id, active: true, staff_id: x.kind === "service" ? staff : null }));
-  if (!rows.length) return 0;
-  const { error } = await supabase.from("items").insert(rows);
-  if (error) throw error;
-  return rows.length;
-}
-async function countActive(supabase: Sb, id: string) {
-  const { count } = await supabase.from("items").select("id", { count: "exact", head: true }).eq("business_id", id).eq("active", true);
-  return count ?? 0;
 }
 
 async function applyTemplate(id: string, form: FormData) {
@@ -98,8 +59,7 @@ async function applyTemplate(id: string, form: FormData) {
     fail(id, (e as Error).message);
   }
   // Color y estilo de la demo, sin tocar logo, banner ni textos de la tienda.
-  const db = (demo.brand ?? {}) as Record<string, unknown>;
-  const keep = Object.fromEntries(["primary", "accent", "theme", "palette", "font", "bg"].filter((k) => db[k] != null).map((k) => [k, db[k]]));
+  const keep = designOf(demo.brand);
   await supabase.from("businesses").update({ brand: { ...(biz.brand as object), ...keep } }).eq("id", id);
   await after(biz);
   done(id, `Listo: se cargaron ${n} servicios y productos de la plantilla. Ahora cambiá nombres, precios y fotos.`);
@@ -119,8 +79,7 @@ async function copyFrom(id: string, form: FormData) {
   }
   if (form.get("design") === "on") {
     const { data: src } = await supabase.from("businesses").select("brand").eq("id", from).maybeSingle();
-    const sb = (src?.brand ?? {}) as Record<string, unknown>;
-    const keep = Object.fromEntries(["primary", "accent", "theme", "palette", "panelPalette", "font", "bg", "bgDim", "layout"].filter((k) => sb[k] != null).map((k) => [k, sb[k]]));
+    const keep = designOf(src?.brand, ["primary", "accent", "theme", "palette", "panelPalette", "font", "bg", "bgDim", "layout"]);
     await supabase.from("businesses").update({ brand: { ...(biz.brand as object), ...keep } }).eq("id", id);
   }
   await after(biz);
@@ -131,32 +90,18 @@ async function pasteList(id: string, form: FormData) {
   "use server";
   const supabase = await platform();
   const biz = await loadBiz(supabase, id);
-  const list = parsePriceList(String(form.get("list") ?? ""), String(form.get("category") ?? "").trim() || "General");
-  if (!list.length) fail(id, "No encontré servicios con precio. Poné un servicio por renglón, por ejemplo: Lifting de pestañas $18.000 60 min");
-  if (form.get("replace") === "on") await supabase.from("items").update({ active: false }).eq("business_id", id).eq("active", true);
-  const staff = await staffFor(supabase, biz);
-  const room = biz.max_items ? Math.max(0, biz.max_items - (await countActive(supabase, id))) : 999;
   const kind: Item["kind"] = form.get("kind") === "product" ? "product" : "service";
-  const rows = list.slice(0, room).map((x, i) => ({
-    business_id: id,
-    kind,
-    name: x.name,
-    category: x.category,
-    short: "",
-    descr: "",
-    media: [] as Item["media"],
-    price: x.price,
-    old_price: 0,
-    duration_min: kind === "service" ? x.duration : null,
-    active: true,
-    sort: i,
-    staff_id: kind === "service" ? staff : null,
-  }));
-  if (!rows.length) fail(id, "La tienda ya llegó a su máximo de servicios. Subilo en el panel maestro.");
-  const { error } = await supabase.from("items").insert(rows);
-  if (error) fail(id, error.message);
+  let made = 0;
+  let found = 0;
+  try {
+    [made, found] = await pasteItems(supabase, biz, String(form.get("list") ?? ""), { category: String(form.get("category") ?? ""), kind, replace: form.get("replace") === "on" });
+  } catch (e) {
+    fail(id, (e as Error).message);
+  }
+  if (!found) fail(id, "No encontré servicios con precio. Poné un servicio por renglón, por ejemplo: Lifting de pestañas $18.000 60 min");
+  if (!made) fail(id, "La tienda ya llegó a su máximo de servicios. Subilo en el panel maestro.");
   await after(biz);
-  done(id, `Listo: se crearon ${rows.length} ${kind === "service" ? "servicios" : "productos"}${list.length > rows.length ? ` (${list.length - rows.length} no entraron por el máximo de la tienda)` : ""}.`);
+  done(id, `Listo: se crearon ${made} ${kind === "service" ? "servicios" : "productos"}${found > made ? ` (${found - made} no entraron por el máximo de la tienda)` : ""}.`);
 }
 
 /** Fotos en lote: cada foto subida va al servicio elegido (se suma a las que ya tiene, hasta el máximo). */
@@ -184,6 +129,87 @@ async function assignPhotos(id: string, form: FormData) {
   done(id, n ? `Listo: ${n} fotos puestas en sus servicios.` : "No se asignó ninguna foto: elegí a qué servicio va cada una.");
 }
 
+/** Estado del pedido de armado del cliente. */
+async function setReqStatus(id: string, reqId: string, status: SetupRequest["status"]) {
+  "use server";
+  const supabase = await platform();
+  if (!(status in REQ_STATUS)) fail(id, "Estado inválido.");
+  await supabase.from("setup_requests").update({ status, updated_at: new Date().toISOString() }).eq("id", reqId).eq("business_id", id);
+  done(id, `Pedido pasado a «${REQ_STATUS[status].label}».`);
+}
+
+/** Usa el logo, el banner y el color que mandó el cliente en su pedido. */
+async function applyReqBrand(id: string, form: FormData) {
+  "use server";
+  const supabase = await platform();
+  const biz = await loadBiz(supabase, id);
+  const ok = (u: string) => /^https:\/\//.test(u) && u.includes(`/media/${id}/`);
+  const logo = String(form.get("logo") ?? "");
+  const cover = String(form.get("cover") ?? "");
+  const color = String(form.get("color") ?? "");
+  const brand = { ...(biz.brand as object) } as Record<string, unknown>;
+  if (ok(logo)) brand.logo = logo;
+  if (ok(cover)) brand.cover = cover;
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) Object.assign(brand, { primary: color, accent: color, palette: color });
+  await supabase.from("businesses").update({ brand }).eq("id", id);
+  await after(biz);
+  done(id, "Listo: logo, banner y color del pedido aplicados.");
+}
+
+/** Aplica el horario que eligió el cliente (también a sus profesionales). */
+async function applyReqHours(id: string, form: FormData) {
+  "use server";
+  const supabase = await platform();
+  const biz = await loadBiz(supabase, id);
+  const days = presetDays(String(form.get("hours") ?? ""));
+  if (!days) fail(id, "Ese horario es personalizado: cargalo a mano en Turnos.");
+  await supabase.from("businesses").update({ booking: { ...biz.booking, days } }).eq("id", id);
+  const { data: staff } = await supabase.from("staff").select("id,hours").eq("business_id", id).eq("active", true);
+  for (const s of staff ?? []) await supabase.from("staff").update({ hours: { days, off: ((s.hours ?? {}) as { off?: string[] }).off ?? [] } }).eq("id", s.id);
+  await after(biz);
+  done(id, "Listo: horarios aplicados a la tienda y a sus profesionales.");
+}
+
+/** Cursos en lote: cada renglón con un link (YouTube, Vimeo, Drive, Loom, Bunny) es una clase, en orden. */
+async function bulkLessons(id: string, form: FormData) {
+  "use server";
+  const supabase = await platform();
+  const biz = await loadBiz(supabase, id);
+  const cid = String(form.get("course") ?? "");
+  const mod = String(form.get("mod") ?? "").trim().slice(0, 60) || "Módulo 1";
+  const [{ data: cfg }, { data: priv }] = await Promise.all([
+    supabase.from("academia_cfg").select("val").eq("business_id", id).eq("key", "state").maybeSingle(),
+    supabase.from("academia_lessons").select("val,comu").eq("business_id", id).maybeSingle(),
+  ]);
+  const state = (cfg?.val ?? {}) as { courses?: { id: string; t?: string }[]; lessons?: Lesson[] };
+  if (!state.courses?.some((c) => c.id === cid)) fail(id, "Elegí un curso de la academia (creálo primero en el panel de la academia).");
+  const full = (Array.isArray(priv?.val) ? priv.val : (state.lessons ?? [])) as Lesson[];
+  const lines = String(form.get("links") ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 120);
+  const start = full.filter((l) => l.cid === cid).length;
+  const now = Date.now();
+  const added: Lesson[] = [];
+  lines.forEach((line) => {
+    const m = line.match(/https?:\/\/\S+/);
+    if (!m) return;
+    const t = line.replace(m[0], "").replace(/^[\s\-–|:·.\d)]+|[\s\-–|:·]+$/g, "").trim();
+    added.push({ id: `l${now + added.length}`, cid, mod, t: (t || `Clase ${start + added.length + 1}`).slice(0, 140), type: "yt", v: m[0] });
+  });
+  if (!added.length) fail(id, "No encontré links. Poné una clase por renglón: «Título de la clase | https://youtu.be/…».");
+  const all = [...full, ...added];
+  const pub = all.map(({ id: lid, cid: c, mod: md, t, type }) => ({ id: lid, cid: c, mod: md, t, type }));
+  const e1 = await supabase.from("academia_lessons").upsert({ business_id: id, val: all, comu: priv?.comu ?? {}, updated_at: new Date().toISOString() });
+  if (e1.error) fail(id, e1.error.message);
+  const e2 = await supabase.from("academia_cfg").update({ val: { ...state, lessons: pub }, updated_at: new Date().toISOString() }).eq("business_id", id).eq("key", "state");
+  if (e2.error) fail(id, e2.error.message);
+  await after(biz);
+  done(id, `Listo: ${added.length} clases sumadas a «${state.courses?.find((c) => c.id === cid)?.t ?? "el curso"}». Si el dueño tiene el panel de la academia abierto, que lo recargue.`);
+}
+type Lesson = { id: string; cid: string; mod?: string; t: string; type: string; v?: string };
+
 export default function Page({ params, searchParams }: PageProps<"/plataforma/armar/[id]">) {
   return (
     <main className="store mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-28 pt-6 lg:max-w-4xl">
@@ -205,13 +231,18 @@ async function Armar({ params, searchParams }: Pick<PageProps<"/plataforma/armar
   const sp = await searchParams;
   const supabase = await platform();
   const biz = await loadBiz(supabase, id);
-  const [{ data: itemRows }, { data: staffRows }, { data: others }, { data: owners }, { data: signup }] = await Promise.all([
+  const [{ data: itemRows }, { data: staffRows }, { data: others }, { data: owners }, { data: signup }, { data: reqRow }, { data: acaCfg }] = await Promise.all([
     supabase.from("items").select("id,name,kind,price,media,category,descr").eq("business_id", id).eq("active", true).order("sort").order("created_at", { ascending: false }),
     supabase.from("staff").select("id,name,hours").eq("business_id", id).eq("active", true),
     supabase.from("businesses").select("id,name,slug").neq("id", id).order("name"),
     supabase.rpc("platform_owners"),
     supabase.from("signups").select("phone,owner").eq("business_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("setup_requests").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    hasFeature(biz, "academia") ? supabase.from("academia_cfg").select("val").eq("business_id", id).eq("key", "state").maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const req = reqRow as SetupRequest | null;
+  const rd = req?.data ?? {};
+  const courses = (((acaCfg?.val ?? {}) as { courses?: { id: string; t?: string; tipo?: string }[] }).courses ?? []).filter((c) => c.tipo !== "presencial");
   const items = (itemRows ?? []) as Pick<Item, "id" | "name" | "kind" | "price" | "media" | "category" | "descr">[];
   const own = (u?: string) => !!u && !u.startsWith("/brand/") && !u.includes("onrender.com");
   const real = items.filter((i) => !SEED.includes(i.name));
@@ -292,6 +323,61 @@ async function Armar({ params, searchParams }: Pick<PageProps<"/plataforma/armar
         <p className="muted text-[12px]">El mensaje lleva el link de la tienda, el del panel y su usuario. Los medios de pago los carga el dueño: Mats no los ve.</p>
       </section>
 
+      {/* Pedido del cliente (configuración incluida) */}
+      {req && (
+        <section className="card space-y-3 border-[var(--pk)] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <b className="text-lg">📥 Pedido del cliente</b>
+            <b className={`text-[13px] ${REQ_STATUS[req.status].tone}`}>{REQ_STATUS[req.status].label}</b>
+          </div>
+          <div className="flex flex-wrap gap-2 text-sm">
+            {(Object.keys(REQ_STATUS) as SetupRequest["status"][])
+              .filter((k) => k !== req.status)
+              .map((k) => (
+                <form key={k} action={setReqStatus.bind(null, id, req.id, k)}>
+                  <button className="chip !h-9">→ {REQ_STATUS[k].label}</button>
+                </form>
+              ))}
+          </div>
+          <dl className="grid gap-x-4 gap-y-1 text-[13.5px] sm:grid-cols-2">
+            <div>
+              <dt className="muted inline">Rubro: </dt>
+              <dd className="inline">{RUBROS.find((r) => r.slug === rd.rubro)?.label ?? (rd.rubro || "—")}</dd>
+            </div>
+            <div>
+              <dt className="muted inline">Horarios: </dt>
+              <dd className="inline">{HOURS_PRESETS.find((h) => h.key === rd.hours)?.label ?? "—"}{rd.hours_txt ? ` · ${rd.hours_txt}` : ""}</dd>
+            </div>
+            <div>
+              <dt className="muted inline">Instagram: </dt>
+              <dd className="inline">{rd.instagram || "—"}</dd>
+            </div>
+            <div>
+              <dt className="muted inline">Color: </dt>
+              <dd className="inline-flex items-center gap-1.5">{rd.color ? <><i className="inline-block h-4 w-4 rounded" style={{ background: rd.color }} /> {rd.color}</> : "—"}</dd>
+            </div>
+          </dl>
+          {rd.notes && <p className="whitespace-pre-line rounded-xl bg-[var(--s1)] p-3 text-[13.5px]">{rd.notes}</p>}
+          {(rd.logo || rd.cover || rd.color) && (
+            <form action={applyReqBrand.bind(null, id)} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="logo" value={rd.logo ?? ""} />
+              <input type="hidden" name="cover" value={rd.cover ?? ""} />
+              <input type="hidden" name="color" value={rd.color ?? ""} />
+              {rd.logo && <img src={rd.logo} alt="Logo" className="h-14 max-w-32 rounded-lg bg-black/40 object-contain p-1" />}
+              {rd.cover && <img src={rd.cover} alt="Banner" className="h-14 w-24 rounded-lg object-cover" />}
+              <button className="btn btn-outline !min-h-10 !w-auto !px-4 !text-[13px]">Usar logo, banner y color del pedido</button>
+            </form>
+          )}
+          {rd.hours && rd.hours !== "custom" && (
+            <form action={applyReqHours.bind(null, id)}>
+              <input type="hidden" name="hours" value={rd.hours} />
+              <button className="btn btn-outline !min-h-10 !w-auto !px-4 !text-[13px]">Aplicar horario «{HOURS_PRESETS.find((h) => h.key === rd.hours)?.label}»</button>
+            </form>
+          )}
+          <p className="muted text-[12px]">Su lista ya está pegada en el paso 2 y sus fotos en el paso 3, listas para asignar. Al terminar, pasalo a «Para revisar» o «Entregado».</p>
+        </section>
+      )}
+
       {/* 1. Plantilla por rubro */}
       <form action={applyTemplate.bind(null, id)} className="card space-y-3 p-4">
         <b className="block text-lg">1. Plantilla por rubro</b>
@@ -318,7 +404,7 @@ async function Armar({ params, searchParams }: Pick<PageProps<"/plataforma/armar
         <p className="muted text-[13px]">
           Copiá la lista tal como te la mandó (WhatsApp, Instagram, una nota) y pegala. Un servicio por renglón. Un renglón sin precio, como «Pestañas:», es una categoría. La duración se toma si dice «60 min» o «1 h 30»; si no, queda en 60 minutos.
         </p>
-        <textarea name="list" rows={7} required placeholder={"Pestañas:\nLifting de pestañas $18.000 60 min\nExtensiones clásicas 25000 1 h 30\nUñas:\nEsmaltado semipermanente $12.500"} className={field} />
+        <textarea name="list" rows={7} required defaultValue={rd.list ?? ""} placeholder={"Pestañas:\nLifting de pestañas $18.000 60 min\nExtensiones clásicas 25000 1 h 30\nUñas:\nEsmaltado semipermanente $12.500"} className={field} />
         <div className="grid gap-2 sm:grid-cols-2">
           <select name="kind" defaultValue="service" className={field}>
             <option value="service">Son servicios con turno</option>
@@ -336,7 +422,7 @@ async function Armar({ params, searchParams }: Pick<PageProps<"/plataforma/armar
       <section id="fotos" className="card scroll-mt-4 space-y-3 p-4">
         <b className="block text-lg">3. Fotos en lote</b>
         <p className="muted text-[13px]">Subí todas las fotos juntas y elegí a qué servicio va cada una. Se achican solas a WebP para cuidar el espacio gratis. Cada servicio admite hasta {Math.min(MAX_PHOTOS, Math.max(1, biz.max_photos ?? 2))} fotos.</p>
-        <BatchPhotos businessId={id} items={items.map((i) => ({ id: i.id, name: i.name, n: i.media?.length ?? 0 }))} action={assignPhotos.bind(null, id)} />
+        <BatchPhotos businessId={id} items={items.map((i) => ({ id: i.id, name: i.name, n: i.media?.length ?? 0 }))} action={assignPhotos.bind(null, id)} preset={rd.photos ?? []} />
       </section>
 
       {/* 4. Copiar de otra tienda */}
@@ -366,6 +452,41 @@ async function Armar({ params, searchParams }: Pick<PageProps<"/plataforma/armar
         </div>
         <button className="btn btn-primary !min-h-11">Copiar</button>
       </form>
+
+      {/* Cursos en lote (academia) */}
+      {hasFeature(biz, "academia") && (
+        <form action={bulkLessons.bind(null, id)} className="card space-y-3 p-4">
+          <b className="block text-lg">🎓 Cursos en lote</b>
+          <p className="muted text-[13px]">Pegá las clases de un curso, una por renglón: «Título de la clase | link». Sirven links de YouTube (no listado), Vimeo, Drive, Loom o Bunny. Se suman en orden al final del curso.</p>
+          {courses.length ? (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <select name="course" required defaultValue="" className={field}>
+                  <option value="" disabled>
+                    Elegí el curso…
+                  </option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.t ?? c.id}
+                    </option>
+                  ))}
+                </select>
+                <input name="mod" maxLength={60} placeholder="Módulo (ej: Módulo 1: Bases)" className={field} />
+              </div>
+              <textarea name="links" rows={6} required placeholder={"Bienvenida al curso | https://youtu.be/xxxx\nMateriales | https://youtu.be/yyyy\nTécnica paso a paso | https://vimeo.com/123"} className={field} />
+              <button className="btn btn-primary !min-h-11">Sumar clases</button>
+            </>
+          ) : (
+            <p className="text-[13px]">
+              Primero creá el curso en el{" "}
+              <a href={`/${biz.slug}/academia#/panel`} className="brand underline">
+                panel de la academia
+              </a>{" "}
+              (Cursos → Crear curso) y después volvé para cargar todas las clases juntas.
+            </p>
+          )}
+        </form>
+      )}
 
       {/* 5. Lo que queda: a mano en su panel */}
       <section className="card space-y-2 p-4">

@@ -22,6 +22,8 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
   const base = `/${slug}/admin`;
   const tiles: { href: string; icon: string; title: string; text: string; show: boolean }[] = [
     { href: `${base}/compartir`, icon: "📲", title: "Compartir mi tienda", text: "QR para el local, link y textos para Instagram", show: true },
+    { href: `${base}/empezar`, icon: "🚀", title: "Armar mi tienda paso a paso", text: "Rubro, logo, precios, horarios y cobro en 30 minutos", show: owner },
+    { href: `${base}/armado`, icon: "🎁", title: "Que me armen la tienda", text: "Mandá tu lista y tus fotos: te la entregamos lista", show: owner },
     {
       href: `${base}/promos`,
       icon: "🎁",

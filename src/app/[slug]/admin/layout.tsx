@@ -24,7 +24,7 @@ const TABS: [string, string, NavIcon][] = [
   ["/clientas", "Clientes", "people"],
   ["/mas", "Más", "more"],
 ];
-const MORE = ["/promos", "/cobros", "/marca", "/vidriera", "/cuenta", "/compartir", "/backup"];
+const MORE = ["/promos", "/cobros", "/marca", "/vidriera", "/cuenta", "/compartir", "/backup", "/empezar", "/armado"];
 
 export default async function AdminLayout({
   children,

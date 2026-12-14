@@ -9,8 +9,9 @@ type It = { id: string; name: string; n: number };
 type Up = { url: string; name: string; to: string };
 
 /** Sube muchas fotos de una vez (achicadas a WebP en el navegador) y deja elegir a qué servicio va cada una. */
-export function BatchPhotos({ businessId, items, action }: { businessId: string; items: It[]; action: (f: FormData) => Promise<void> }) {
-  const [ups, setUps] = useState<Up[]>([]);
+export function BatchPhotos({ businessId, items, action, preset = [] }: { businessId: string; items: It[]; action: (f: FormData) => Promise<void>; preset?: string[] }) {
+  // Fotos que ya mandó el cliente en su pedido de armado: aparecen listas para asignar.
+  const [ups, setUps] = useState<Up[]>(() => preset.map((url) => ({ url, name: url.split("/").pop() ?? "", to: "" })));
   const [busy, setBusy] = useState(0);
   const [err, setErr] = useState("");
   const input = useRef<HTMLInputElement>(null);

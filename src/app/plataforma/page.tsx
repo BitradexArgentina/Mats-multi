@@ -245,6 +245,8 @@ async function savePlans(form: FormData) {
       pro_price: Math.max(0, Math.round(Number(String(form.get(`pro_price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
       // Interruptor: si está apagado, el plan no deja sumar profesionales extra (ni en ventas ni en el panel).
       extra_off: form.get(`extra_on_${k}`) !== "on",
+      // «Configuración incluida»: el dueño puede pedir que Mats le arme la tienda.
+      setup_inc: form.get(`setup_inc_${k}`) === "on",
       // Turnos por mes (0 = sin límite): cuida la base gratis en los planes baratos.
       max_turnos: Math.max(0, Math.min(100000, Math.round(Number(String(form.get(`max_turnos_${k}`) ?? "").replace(/\D/g, "")) || 0))),
       bullets: String(form.get(`bullets_${k}`) ?? "")
@@ -367,6 +369,8 @@ async function Master({
       .map((o) => o.email)
       .join(", ");
   const { data: cfg } = await supabase.from("platform_cfg").select("support_wa,sales_promo").eq("id", 1).maybeSingle();
+  // Pedidos de armado sin entregar (bandeja «Armados»).
+  const { count: armados } = await supabase.from("setup_requests").select("id", { count: "exact", head: true }).neq("status", "entregado");
   const promo = (cfg?.sales_promo ?? {}) as { on?: boolean; title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string };
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
@@ -405,6 +409,16 @@ async function Master({
         </p>
       )}
 
+      {sec === "tiendas" && (
+        <Link href="/plataforma/armados" className={`card flex items-center gap-3 p-3 ${armados ? "border-[var(--pk)]" : ""}`}>
+          <span className="text-2xl">📥</span>
+          <span className="min-w-0 flex-1 text-sm">
+            <b className="block">Armados</b>
+            <span className="muted">{armados ? `${armados} ${armados === 1 ? "pedido de armado sin entregar" : "pedidos de armado sin entregar"}` : "Pedidos de armado de los clientes con configuración incluida"}</span>
+          </span>
+          {armados ? <b className="grid h-7 min-w-7 place-items-center rounded-full bg-[var(--pk)] px-2 text-[13px] text-black">{armados}</b> : <span className="text-[var(--pk)]">→</span>}
+        </Link>
+      )}
       {sec === "tiendas" && (
         <div className="flex flex-wrap gap-2">
           <FirstSteps
@@ -478,6 +492,13 @@ async function Master({
                         <span>
                           <b className="block font-semibold">Permitir sumar profesionales extra</b>
                           <small className="muted">Apagado: este plan queda con los profesionales incluidos. No aparece el «+» en la página de ventas, al contratar ni en el panel del dueño.</small>
+                        </span>
+                      </label>
+                      <label className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm sm:col-span-2">
+                        <input type="checkbox" name={`setup_inc_${p.key}`} defaultChecked={!!meta[p.key]?.setup_inc} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
+                        <span>
+                          <b className="block font-semibold">Configuración incluida</b>
+                          <small className="muted">Prendido: el dueño ve «Que me armen la tienda», manda su lista, fotos y logo, y te llega a la bandeja Armados.</small>
                         </span>
                       </label>
                       <label className="space-y-1 text-sm sm:col-span-2">

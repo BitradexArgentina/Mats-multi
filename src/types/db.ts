@@ -44,6 +44,8 @@ export type Brand = {
   layout?: { order?: string[]; hide?: string[] };
   /** Ícono de la pestaña del navegador. */
   icon?: string;
+  /** Asistente de arranque del dueño: último paso hecho, si lo terminó y el rubro elegido. */
+  wz?: { s?: number; done?: boolean; rubro?: string };
   /** Promo emergente al entrar a la tienda. */
   promo?: { on?: boolean; title?: string; text?: string; img?: string; cta?: string; until?: string; to?: string; link?: string };
 };
@@ -92,7 +94,7 @@ export type BookingConfig = {
 };
 
 /** Plan pago tal como lo edita Mats en Panel maestro → Planes. */
-export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean };
+export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean };
 export type MatsBank = { alias?: string; cbu?: string; titular?: string; banco?: string; cuit?: string };
 
 export type Business = {
@@ -339,6 +341,8 @@ export type Database = {
         "business" | "slug" | "owner" | "email" | "phone"
       >;
       academia_cfg: Table<{ business_id: string; key: string; val: Json; updated_at: string }, "business_id" | "key">;
+      academia_lessons: Table<{ business_id: string; val: Json; comu: Json; updated_at: string }, "business_id">;
+      setup_requests: Table<{ id: string; business_id: string; status: "pedido" | "armado" | "revisar" | "entregado"; data: Json; created_at: string; updated_at: string }, "business_id">;
       academia_students: Table<
         { id: number; business_id: string; name: string | null; email: string | null; wa: string | null; course_id: string; status: string; plan: string | null; user_id: string | null; data: Json; created_at: string },
         "business_id" | "course_id" | "status"
