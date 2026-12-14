@@ -10,7 +10,9 @@ const TABLES = ["items", "staff", "bookings", "orders", "clients", "coupons", "g
  *  ?f=json: archivo técnico completo para restaurar. */
 export async function GET(req: Request, ctx: RouteContext<"/[slug]/admin/backup/archivo">) {
   const { slug } = await ctx.params;
-  const { biz, supabase, owner } = await requireMember(slug);
+  const { biz: full, supabase, owner, payOwner } = await requireMember(slug);
+  // Los medios de pago solo van en la copia del dueño real (Mats no los ve).
+  const biz = payOwner ? full : { ...full, payments: {} as typeof full.payments };
   if (!owner || !hasFeature(biz, "backups")) return new Response("No autorizado", { status: 403 });
   const all = async (table: (typeof TABLES)[number]) => {
     const out: Row[] = [];

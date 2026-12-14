@@ -20,6 +20,7 @@ import { Solicitudes, Transferencias, VentasConfig } from "./ventas";
 import { Seguimiento } from "./seguimiento";
 import { DeletedNote } from "./deleted-note";
 import { MailUsage } from "./mail-usage";
+import { RUBROS } from "@/lib/rubros";
 
 export const metadata = { title: "Panel maestro" };
 
@@ -66,14 +67,6 @@ function planChoice(form: FormData) {
   return v === "free" ? { plan: "free" as const, tier: null } : { plan: "pro" as const, tier: (PAID as readonly string[]).includes(v) ? v : "pro" };
 }
 
-/** Demos que sirven de plantilla al crear una tienda nueva. */
-const RUBROS = [
-  { slug: "aura-estetica", label: "Estética y belleza" },
-  { slug: "fox-barber", label: "Barbería" },
-  { slug: "clinica-vitalis", label: "Clínica u odontología" },
-  { slug: "lingua-idiomas", label: "Idiomas y clases" },
-  { slug: "bloom-yoga", label: "Yoga, pilates y bienestar" },
-];
 
 async function create(form: FormData) {
   "use server";
@@ -745,7 +738,11 @@ async function Master({
                     Dueño:{" "}
                     <b className="brand">{ownerOf(b.id) || "sin dueño"}</b>
                   </span>
+                  <PayChips p={b.payments} />
                   <div className="flex flex-wrap gap-2 text-sm">
+                    <Link href={`/plataforma/armar/${b.id}`} className="chip !h-9 border-[var(--pk)] text-[var(--pk)]">
+                      🛠️ Armar tienda
+                    </Link>
                     <Link href={`/${b.slug}`} className="chip !h-9">
                       Ver tienda
                     </Link>
@@ -908,5 +905,25 @@ async function Master({
       </section>
       )}
     </>
+  );
+}
+
+/** Medios de pago de una tienda: Mats solo ve si están listos, nunca los datos (son del dueño). */
+function PayChips({ p }: { p: Business["payments"] }) {
+  const pay = p ?? {};
+  const rows: [string, boolean][] = [
+    ["Transferencia", pay.transfer !== false && Boolean(pay.alias || pay.cbu || pay.cvu)],
+    ["MP automático", Boolean(pay.mpauto)],
+    ["Link MP", Boolean(pay.mplink)],
+  ];
+  return (
+    <span className="flex flex-wrap items-center gap-1.5 text-[12px]">
+      <span className="muted">🔒 Cobros:</span>
+      {rows.map(([t, on]) => (
+        <span key={t} className={`rounded-full border px-2 py-0.5 ${on ? "border-emerald-400/40 text-emerald-300" : "border-[var(--hair2)] text-[var(--soft)]"}`}>
+          {on ? "●" : "○"} {t}
+        </span>
+      ))}
+    </span>
   );
 }

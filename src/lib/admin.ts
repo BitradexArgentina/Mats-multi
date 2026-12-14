@@ -13,12 +13,14 @@ export const requireMember = cache(async function requireMember(slug: string) {
   const [{ data: member }, { data: owner }, { data: me }] = await Promise.all([
     supabase.rpc("is_member", { p_business: biz.id }),
     supabase.rpc("is_owner", { p_business: biz.id }),
-    supabase.from("business_members").select("perms").eq("business_id", biz.id).eq("user_id", String(claims.claims.sub)).maybeSingle(),
+    supabase.from("business_members").select("perms, role").eq("business_id", biz.id).eq("user_id", String(claims.claims.sub)).maybeSingle(),
   ]);
   const perms = (me?.perms ?? {}) as Record<string, boolean>;
   /** Permiso del equipo: el dueño (y Mats) ve todo; un invitado solo lo que le habilitaron. */
   const can = (k: Perm) => Boolean(owner) || perms[k] !== false;
-  return { biz, supabase, member: Boolean(member), owner: Boolean(owner), can };
+  /** Dueño real (no Mats): el único que ve y cambia los medios de pago. */
+  const payOwner = me?.role === "owner";
+  return { biz, supabase, member: Boolean(member), owner: Boolean(owner), payOwner, can };
 });
 
 export { PERMS, type Perm } from "@/lib/perms";

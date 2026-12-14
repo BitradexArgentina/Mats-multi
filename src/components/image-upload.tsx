@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /** Achica la imagen en el navegador (máx. `max` px de lado) y la pasa a WebP. Mantiene transparencias. */
-async function shrink(file: File, max: number): Promise<Blob> {
+export async function shrink(file: File, max: number): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");

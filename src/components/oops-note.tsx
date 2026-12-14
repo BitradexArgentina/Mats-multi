@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 /** Qué pasó y qué hacer, en palabras simples (los códigos vienen de la base). */
 const MSG: Record<string, string> = {
   NO_AUTORIZADO: "Tu usuario no tiene permiso para esto. Pedile al dueño que te lo habilite en Cuenta y equipo.",
+  SOLO_DUENO_COBROS: "Los medios de pago solo los ve y los cambia el dueño de la tienda.",
   LIMITE_SERVICIOS: "Llegaste al máximo de servicios de tu plan. Apagá alguno o pedí más a Mats.",
   LIMITE_FOTOS: "Cargaste más fotos de las que permite tu plan. Sacá alguna y guardá de nuevo.",
   LIMITE_PROFESIONALES: "Llegaste al máximo de profesionales de tu plan. Pedí más a Mats.",

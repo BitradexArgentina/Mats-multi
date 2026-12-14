@@ -6,6 +6,7 @@ import { hasFeature } from "@/lib/features";
 import { Suspense } from "react";
 import { Check, Field, NoAccess, Save } from "@/components/form";
 import { requireMember, txt, url } from "@/lib/admin";
+import type { Business } from "@/types/db";
 
 export const metadata = { title: "Cómo te pagan" };
 
@@ -19,8 +20,9 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 
 async function save(slug: string, form: FormData) {
   "use server";
-  const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) await oops("NO_AUTORIZADO");
+  const { biz, supabase, payOwner } = await requireMember(slug);
+  // Solo el dueño de la tienda (Mats tampoco) cambia sus datos de cobro.
+  if (!payOwner) await oops("SOLO_DUENO_COBROS");
   const mplink = url(form, "mplink");
   const { error } = await supabase
     .from("businesses")
@@ -46,8 +48,8 @@ async function save(slug: string, form: FormData) {
 
 async function saveMp(slug: string, form: FormData) {
   "use server";
-  const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) await oops("NO_AUTORIZADO");
+  const { biz, supabase, payOwner } = await requireMember(slug);
+  if (!payOwner) await oops("SOLO_DUENO_COBROS");
   const token = form.get("off") === "1" ? "" : String(form.get("token") ?? "").trim();
   const { error } = await supabase.rpc("mp_set_token", { p_business: biz.id, p_token: token });
   if (error) redirect(`/${slug}/admin/cobros?mp=${error.message.includes("CLAVE_MP_INVALIDA") ? "mala" : "error"}`);
@@ -61,9 +63,11 @@ async function Cobros({
   searchParams,
 }: Pick<PageProps<"/[slug]/admin/cobros">, "params" | "searchParams">) {
   const { slug } = await params;
-  const { biz, owner } = await requireMember(slug);
+  const { biz, owner, payOwner } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
   const p = biz.payments;
+  // Mats entra con todos los permisos, pero los medios de pago son privados del dueño: solo ve si están listos.
+  if (!payOwner) return <PayStatus p={p} />;
   const mpMsg = { ok: "✅ Listo: Mercado Pago automático conectado.", off: "Mercado Pago automático desconectado.", mala: "Esa clave no es válida. Tiene que empezar con APP_USR-", error: "No se pudo guardar. Probá de nuevo." }[String((await searchParams).mp ?? "")];
 
   return (
@@ -143,6 +147,29 @@ async function Cobros({
       />
       <Save />
     </form>
+    </div>
+  );
+}
+
+/** Lo único que ve Mats de los cobros de una tienda: si cada medio está configurado. Nunca los datos. */
+function PayStatus({ p }: { p: Business["payments"] }) {
+  const rows: [string, boolean][] = [
+    ["Transferencia (alias o CBU cargado)", p.transfer !== false && Boolean(p.alias || p.cbu || p.cvu)],
+    ["Mercado Pago automático", Boolean(p.mpauto)],
+    ["Link de pago de Mercado Pago", Boolean(p.mplink)],
+  ];
+  return (
+    <div className="max-w-xl space-y-4">
+      <h1 className="title-grad text-3xl">Cómo te pagan</h1>
+      <p className="card p-4 text-sm">🔒 Solo el dueño de la tienda puede ver y cambiar sus medios de pago. Desde Mats ves si están configurados.</p>
+      <ul className="card divide-y divide-[var(--hair)] p-0">
+        {rows.map(([t, on]) => (
+          <li key={t} className="flex items-center justify-between gap-3 p-3.5 text-sm">
+            <span>{t}</span>
+            <b className={on ? "text-emerald-300" : "text-red-300"}>{on ? "● Listo" : "● Falta"}</b>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
