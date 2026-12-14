@@ -12,8 +12,9 @@ export function PlanBuy({ k, price, pros, proPrice, top, trial }: { k: string; p
     <>
       <div>
         <b className="price block text-[40px] leading-none">{formatPrice(total, "ARS")}</b>
-        <span className="mt-1 block text-[13px] text-[var(--soft)]">
-          por mes · <b className="text-[var(--ink)]">{formatPrice(Math.ceil(total / 30 / 10) * 10, "ARS")} por día</b>
+        <span className="mt-1 block text-[13px] text-[var(--soft)]">por mes</span>
+        <span className="mt-1.5 inline-block rounded-full border border-[var(--gold-soft)] px-2.5 py-0.5 text-[11.5px] text-[var(--soft)]">
+          Equivale a <b className="text-[var(--ink)]">{formatPrice(Math.ceil(total / 30 / 10) * 10, "ARS")} por día</b> · se paga por mes
         </span>
       </div>
       <div className="rounded-2xl border border-[var(--hair)] bg-black/30 p-3 text-[14px]">

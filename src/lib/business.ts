@@ -177,6 +177,36 @@ export function matsBank(): Promise<MatsBank> {
   );
 }
 
+export type SalesPromo = { title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string; v?: string };
+/** Promo emergente de la página de ventas (Panel maestro → Configuración). null = apagada. */
+export function salesPromo(): Promise<SalesPromo | null> {
+  return memo("sales-promo", 30_000, () =>
+    unstable_cache(
+      async () => {
+        const { data } = await createPublicClient().rpc("sales_promo");
+        return (data ?? null) as SalesPromo | null;
+      },
+      ["sales-promo"],
+      { tags: ["sales-promo"], revalidate: 300 },
+    )(),
+  );
+}
+
+export type RecentSale = { k: string; n: string | null; tier: string; amount: number; at: string };
+/** Compras reales de planes de los últimos 30 días, anonimizadas (recent_sales). */
+export function recentSales(): Promise<RecentSale[]> {
+  return memo("recent-sales", 60_000, () =>
+    unstable_cache(
+      async () => {
+        const { data } = await createPublicClient().rpc("recent_sales");
+        return Array.isArray(data) ? (data as RecentSale[]) : [];
+      },
+      ["recent-sales"],
+      { tags: ["recent-sales"], revalidate: 300 },
+    )(),
+  );
+}
+
 export function matsOffer(): Promise<MatsOffer> {
   return memo("mats-offer", 300_000, () => unstable_cache(
     async () => {

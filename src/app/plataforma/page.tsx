@@ -279,6 +279,38 @@ async function saveSupport(form: FormData) {
   redirect("/plataforma");
 }
 
+/** Promo emergente de la página de ventas: se prende, se apaga y se edita desde Configuración. */
+async function saveSalesPromo(form: FormData) {
+  "use server";
+  const { supabase, ok } = await requirePlatform();
+  if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
+  const to = String(form.get("p_to") ?? "#planes");
+  const link = String(form.get("p_link") ?? "").trim();
+  const img = String(form.get("p_img") ?? "");
+  const promo = {
+    on: form.get("p_on") === "on",
+    title: txt(form, "p_title", 50),
+    text: txt(form, "p_text", 180),
+    cta: txt(form, "p_cta", 28) || "Quiero aprovecharlo",
+    to: ["#planes", "/empezar", "#demos", "#academia", "wa"].includes(to) ? to : "#planes",
+    link: /^https:\/\/[^\s"'<>]{4,300}$/.test(link) ? link : "",
+    img: SALES_IMGS.some(([v]) => v === img) ? img : "",
+    v: String(Date.now()),
+  };
+  await supabase.from("platform_cfg").update({ sales_promo: promo, updated_at: new Date().toISOString() }).eq("id", 1);
+  revalidateTag("sales-promo", { expire: 0 });
+  forget("sales-promo");
+  redirect("/plataforma?s=config&ok_promo=1#promo-ventas");
+}
+
+const SALES_IMGS: [string, string][] = [
+  ["", "Sin imagen"],
+  ["/brand/mats-banner.webp", "Banner de Mats"],
+  ["/landing/demo/aura-estetica.jpg", "Tienda demo (Aura Estética)"],
+  ["/landing/demo/academia.jpg", "Academia demo (Lingua)"],
+  ["/landing/tarjeta-turno.jpg", "Tarjeta de turno"],
+];
+
 export default function Page({ searchParams }: PageProps<"/plataforma">) {
   return (
     <main className="store mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-28 pt-6 lg:max-w-5xl">
@@ -335,7 +367,8 @@ async function Master({
       .filter((o) => o.business_id === id)
       .map((o) => o.email)
       .join(", ");
-  const { data: cfg } = await supabase.from("platform_cfg").select("support_wa").eq("id", 1).maybeSingle();
+  const { data: cfg } = await supabase.from("platform_cfg").select("support_wa,sales_promo").eq("id", 1).maybeSingle();
+  const promo = (cfg?.sales_promo ?? {}) as { on?: boolean; title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string };
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
   const pwChanged = sp.pw === "1";
@@ -489,6 +522,57 @@ async function Master({
           <input name="support_wa" defaultValue={cfg?.support_wa ?? ""} placeholder="5491122334455" className={field} />
         </label>
         <button className="btn btn-primary !w-auto px-4">Guardar</button>
+      </form>
+      <form id="promo-ventas" action={saveSalesPromo} className="card scroll-mt-4 space-y-3 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <span>
+            <b className="block">📣 Promo emergente en la página de ventas</b>
+            <small className="muted">Aparece una vez al entrar a la web de ventas. Prendela o apagala cuando quieras.</small>
+          </span>
+          <label className="flex shrink-0 items-center gap-2 text-sm">
+            <input type="checkbox" name="p_on" defaultChecked={!!promo.on} className="h-5 w-5 accent-[var(--pk)]" /> Prendida
+          </label>
+        </div>
+        {sp.ok_promo === "1" && <p className="text-sm text-emerald-300">Guardado. {promo.on ? "Ya se ve en la página de ventas." : "Está apagada: no se muestra."}</p>}
+        <label className="block space-y-1 text-sm">
+          <span className="muted">Título (máx. 50)</span>
+          <input name="p_title" maxLength={50} defaultValue={String(promo.title ?? "")} placeholder="Primer mes al 50%" className={field} />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span className="muted">Texto (máx. 180)</span>
+          <textarea name="p_text" maxLength={180} rows={2} defaultValue={String(promo.text ?? "")} placeholder="Solo esta semana: activá tu tienda y pagá la mitad el primer mes." className={field} />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block space-y-1 text-sm">
+            <span className="muted">Texto del botón (máx. 28)</span>
+            <input name="p_cta" maxLength={28} defaultValue={String(promo.cta ?? "")} placeholder="Quiero aprovecharlo" className={field} />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="muted">El botón lleva a…</span>
+            <select name="p_to" defaultValue={String(promo.to ?? "#planes")} className={field}>
+              <option value="#planes">Los planes</option>
+              <option value="/empezar">Prueba gratis (crear cuenta)</option>
+              <option value="#demos">Las tiendas demo</option>
+              <option value="#academia">La academia</option>
+              <option value="wa">Tu WhatsApp</option>
+            </select>
+          </label>
+        </div>
+        <label className="block space-y-1 text-sm">
+          <span className="muted">O pegá un link (opcional, reemplaza lo de arriba)</span>
+          <input name="p_link" defaultValue={String(promo.link ?? "")} placeholder="https://…" className={field} />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span className="muted">Imagen</span>
+          <select name="p_img" defaultValue={String(promo.img ?? "")} className={field}>
+            {SALES_IMGS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="btn btn-primary !w-auto px-4">Guardar promo</button>
       </form>
       <VentasConfig supabase={supabase} mp={typeof sp.mp === "string" ? sp.mp : undefined} saved={sp.ok_ventas === "1"} bankSaved={sp.ok_bank === "1"} />
       <p className="card p-4 text-sm text-[var(--soft)]">

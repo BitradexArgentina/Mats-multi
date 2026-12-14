@@ -6,7 +6,9 @@ import { formatPrice } from "@/lib/format";
 import { MatsBrand } from "@/components/mats-brand";
 import { LandingAcademia } from "@/components/landing-academia";
 import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
-import { matsOffer, planDefaults, planMeta } from "@/lib/business";
+import { matsOffer, planDefaults, planMeta, recentSales, salesPromo } from "@/lib/business";
+import { RecentSales } from "@/components/recent-sales";
+import { PromoPopup } from "@/components/promo-popup";
 import { planList } from "@/lib/features";
 import { waLink } from "@/lib/whatsapp";
 
@@ -19,13 +21,18 @@ type Offer = Awaited<ReturnType<typeof matsOffer>>;
 
 /* ---------- piezas de diseño ---------- */
 
-function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+function Phone({ src, alt, className = "", made = false }: { src: string; alt: string; className?: string; made?: boolean }) {
   return (
-    <div className={`relative rounded-[42px] border border-[var(--gold-line)] bg-[#050505] p-[9px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.95),0_0_0_1px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,226,160,.18)] ${className}`}>
-      <img src={src} alt={alt} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
-      <span className="absolute -bottom-3.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--gold-line)] bg-[#0a0908] px-3 py-1 text-[9.5px] uppercase tracking-[.16em] text-[var(--soft)] shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)]">
-        Hecho con <img src="/brand/mats-mark-sm.png" alt="Mats" className="h-[18px] w-auto" />
-      </span>
+    <div className={`relative ${className}`}>
+      <div className="relative rounded-[42px] border border-[var(--gold-line)] bg-[#050505] p-[9px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.95),0_0_0_1px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,226,160,.18)]">
+        <img src={src} alt={alt} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
+      </div>
+      {made && (
+        <div className="mt-3 flex items-center justify-center gap-2">
+          <span className="text-[10px] uppercase tracking-[.2em] text-[var(--soft)]">Hecho con</span>
+          <img src="/brand/mats-logo-foot.webp" alt="Mats" className="h-auto w-[78px]" />
+        </div>
+      )}
     </div>
   );
 }
@@ -429,6 +436,10 @@ export default function Home() {
         <p className="mt-2 text-[12px] uppercase tracking-[.22em] text-[var(--soft)]">El mejor momento para empezar es hoy</p>
       </section>
 
+      <Suspense fallback={null}>
+        <SalesExtras />
+      </Suspense>
+
       <footer className="border-t border-[var(--gold-soft)] px-5 py-7 text-center">
         <MatsBrand full className="mx-auto w-[170px]" />
         <p className="mt-4 text-[12px] text-[var(--soft)]">
@@ -439,6 +450,19 @@ export default function Home() {
         </p>
       </footer>
     </main>
+  );
+}
+
+/** Promo emergente (si Maty la prendió) y avisos de compras reales recientes. */
+async function SalesExtras() {
+  const [promo, sales, meta, o] = await Promise.all([salesPromo(), recentSales(), planMeta(), matsOffer()]);
+  const labels = Object.fromEntries(Object.entries(meta).map(([k, v]) => [k, v?.label || k]));
+  const href = promo?.link || (promo?.to === "wa" ? (o.wa ? waLink(o.wa, `Hola, vi la promo «${promo?.title ?? ""}» de Multi Mats y quiero más info.`) : "#planes") : promo?.to || "#planes");
+  return (
+    <>
+      {promo && (promo.title || promo.text) && <PromoPopup id={`ventas:${promo.v ?? ""}`} title={promo.title ?? ""} text={promo.text ?? ""} img={promo.img || undefined} cta={promo.cta} href={href} />}
+      <RecentSales sales={sales} labels={labels} />
+    </>
   );
 }
 
@@ -516,7 +540,7 @@ function Demos() {
         {DEMOS.map((d) => (
           <div key={d.slug} className="w-[230px] shrink-0 snap-center space-y-5 lg:w-auto">
             <Link href={`/${d.slug}`} className="block transition hover:-translate-y-1">
-              <Phone src={`/landing/demo/${d.slug}.jpg`} alt={`Tienda demo ${d.name}`} />
+              <Phone src={`/landing/demo/${d.slug}.jpg`} alt={`Tienda demo ${d.name}`} made />
             </Link>
             <div className="space-y-2 pt-1 text-center">
               <p className="eyebrow !text-[10px]">{d.rubro}</p>
@@ -587,16 +611,17 @@ async function Price() {
         <Kicker>Planes</Kicker>
         <H2>Todo un equipo digital, desde menos de lo que cuesta un café al día</H2>
         <p className="mx-auto max-w-2xl text-[16px] text-[var(--soft)]">
-          Tienda, turnero, cobros, avisos, fidelización y academia: lo que hoy pagarías en varias apps, en un solo abono fijo. Desde{" "}
-          <b className="text-[var(--ink)]">{formatPrice(Math.ceil(from / 30 / 10) * 10, "ARS")} por día</b>, sin comisión: lo que cobrás es 100% tuyo.
+          Tienda, turnero, cobros, avisos, fidelización y academia: lo que hoy pagarías en varias apps, en un solo abono mensual fijo. El plan más simple equivale a{" "}
+          <b className="text-[var(--ink)]">{formatPrice(Math.ceil(from / 30 / 10) * 10, "ARS")} por día</b> (se paga una vez por mes), sin comisión: lo que cobrás es 100% tuyo.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {list.map(([k, v]) => {
           const top = k === "pro";
           const on = planList(k, plans);
-          const own = (v.bullets ?? []).filter(Boolean);
-          const pts = own.length ? own.slice(0, 6) : HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t).slice(0, 5);
+          // Siempre sale de lo que está tildado en el Panel maestro → Planes; los textos propios se suman arriba.
+          const own = (v.bullets ?? []).filter(Boolean).slice(0, 3);
+          const pts = [...own, ...HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t)].slice(0, 6);
           const count = all.filter((f) => has(on, f)).length;
           return (
             <div

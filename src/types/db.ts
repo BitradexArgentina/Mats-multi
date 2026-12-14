@@ -322,7 +322,7 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
-      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; early_pct: number; grace_days: number; founder_price: number | null; founder_slots: number; year_months: number; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
+      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; early_pct: number; grace_days: number; founder_price: number | null; founder_slots: number; year_months: number; sales_promo: Record<string, unknown>; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
       cal_keys: Table<{ business_id: string; key: string; created_at: string }, "business_id">;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
@@ -356,6 +356,8 @@ export type Database = {
       plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
       plan_meta: { Args: Record<string, never>; Returns: Record<string, PlanInfoDb> };
+      recent_sales: { Args: Record<string, never>; Returns: { k: string; n: string | null; tier: string; amount: number; at: string }[] };
+      sales_promo: { Args: Record<string, never>; Returns: { title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string; v?: string } | null };
       platform_set_plan_meta: { Args: { p: Record<string, PlanInfoDb> }; Returns: undefined };
       platform_delete_business: { Args: { p_id: string }; Returns: { ok: boolean; slug?: string; users?: number; error?: string } };
       platform_delete_signup: { Args: { p_id: string }; Returns: boolean };

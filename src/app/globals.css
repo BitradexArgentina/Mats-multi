@@ -379,3 +379,8 @@ select option { background: var(--s1); color: var(--ink); }
 .store:has(> .store-bgimg) .cats-bar > :not(.on) { background-color: rgba(9,8,7,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .store.light:has(> .store-bgimg) .cats-bar > :not(.on) { background-color: rgba(255,255,255,.8); }
 .store:has(> .store-bgimg) .hero-sec { border-color: transparent; }
+
+/* Compras recientes (página de ventas): entra y sale suave desde abajo; sin movimiento si el dispositivo lo pide */
+.rs-toast { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+.rs-toast.rs-on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rs-toast { transform: none; transition: none; } }
