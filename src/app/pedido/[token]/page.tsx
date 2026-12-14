@@ -94,6 +94,8 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
     vipMode || o.pay_status === "pagado" ? "¡Gracias! Quedo a la espera de la confirmación 😊" : "Adjunto el comprobante de pago 🧾",
   ].join("\n");
 
+  // Reservas por transferencia sin comprobante: se liberan a los N minutos (booking.nowa).
+  const nowaOn = o.pay_status !== "pagado" && !o.wa && o.pay === "transfer" && Number(o.due) > 0 && b.booking?.nowa?.on !== false && o.bookings.some((k) => k.status === "pendiente");
   // Sumar algo más: se elige día y horario (o cantidad) acá mismo y se paga en un paso, con los datos ya cargados.
   const full_biz = o.pay_status === "no_pago" ? null : await getBusiness(b.slug).catch(() => null);
   const more = full_biz ? await buildRecs(full_biz) : null;
@@ -275,7 +277,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
             <p className="flex gap-2 text-sm text-[var(--soft)]">
               <IconHourglass size={18} className="brand shrink-0" />
               <span>
-                Tenés <b>{b.hold} horas</b> para enviar el comprobante. Si no, el horario se libera para otra persona.
+                Tenés <b>{nowaOn ? `${Number(b.booking?.nowa?.free ?? 30)} minutos` : `${b.hold} horas`}</b> para enviar el comprobante. Si no, el horario se libera para otra persona.
               </span>
             </p>
             <section className="card px-4 py-3">
