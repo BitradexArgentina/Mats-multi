@@ -132,11 +132,23 @@ async function Turnos({
             <b className="block text-[15px]">{paused ? "Turnero apagado" : "Turnero encendido"}</b>
             <small className="muted block text-[12.5px] leading-snug">
               {paused
-                ? "Tus clientas no pueden reservar online. Tus horarios, servicios y turnos ya agendados siguen intactos."
-                : "Tus clientas reservan online. Si lo apagás no se borra nada y los turnos ya agendados siguen igual."}
+                ? "Tus clientes no pueden reservar online. Tus horarios, servicios y turnos ya agendados siguen intactos."
+                : "Tus clientes reservan online. Si lo apagás no se borra nada y los turnos ya agendados siguen igual."}
             </small>
           </span>
           <button className={`btn !min-h-10 !w-auto shrink-0 !px-4 !text-[13px] ${paused ? "btn-primary" : "btn-outline"}`}>{paused ? "Encender" : "Apagar"}</button>
+        </form>
+      )}
+      {owner && !paused && (
+        <form action={toggleNowa.bind(null, slug, biz.booking.nowa?.on === false)} className="card flex items-center gap-3 p-3.5">
+          <span className="text-[20px]">⏳</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px]">Liberar reservas sin comprobante {biz.booking.nowa?.on === false ? "(apagado)" : "(encendido)"}</b>
+            <small className="muted block text-[12.5px] leading-snug">
+              Si alguien reserva por transferencia y no envía el comprobante: a los {biz.booking.nowa?.warn ?? 15} minutos le avisamos por mail y a vos en Novedades; a los {biz.booking.nowa?.free ?? 30} minutos el horario se libera solo. Nunca toca turnos confirmados o pagados.
+            </small>
+          </span>
+          <button className="btn btn-outline !min-h-10 !w-auto shrink-0 !px-4 !text-[13px]">{biz.booking.nowa?.on === false ? "Encender" : "Apagar"}</button>
         </form>
       )}
       <div className="card space-y-3 p-4">
@@ -284,6 +296,16 @@ async function toggleBooking(slug: string, on: boolean) {
   refreshStore(slug, biz.id);
 }
 
+async function toggleNowa(slug: string, on: boolean) {
+  "use server";
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) throw new Error("NO_AUTORIZADO");
+  const { error } = await supabase.from("businesses").update({ booking: { ...biz.booking, nowa: { ...biz.booking.nowa, on } } }).eq("id", biz.id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
+}
+
 async function save(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
@@ -300,7 +322,7 @@ async function save(slug: string, form: FormData) {
   const booking: BookingConfig = {
     ...biz.booking,
     change_hours: num(form, "self_h", 1, 168, 24),
-    // Cambios y cancelaciones por la clienta (igual que Luciana).
+    // Cambios y cancelaciones por el cliente (igual que Luciana).
     self: {
       on: form.get("self_on") === "on",
       h: num(form, "self_h", 1, 168, 24),
@@ -432,7 +454,7 @@ function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {
   );
 }
 
-/** «Cambios y cancelaciones por la clienta» (mismas opciones que Luciana Moyano Studio). */
+/** «Cambios y cancelaciones por el cliente» (mismas opciones que Luciana Moyano Studio). */
 function SelfConfig({ biz }: { biz: Business }) {
   const s = { on: true, h: Number(biz.booking?.change_hours ?? 24), mv: true, cx: true, mx: 1, txt: "Si cancelás el turno, la seña no se devuelve.", ...(biz.booking?.self ?? {}) };
   const off = !hasFeature(biz, "reagendar");
@@ -445,12 +467,12 @@ function SelfConfig({ biz }: { biz: Business }) {
   );
   return (
     <fieldset className="card space-y-3 p-4">
-      <legend className="eyebrow px-1">🔁 Cambios y cancelaciones por la clienta</legend>
+      <legend className="eyebrow px-1">🔁 Cambios y cancelaciones por el cliente</legend>
       <p className="muted text-[13px]">
-        La clienta recibe un link para cambiar el día u horario o cancelar su turno sola, hasta el tiempo que elijas. El horario se libera solo y te llega un aviso.
+        El cliente recibe un link para cambiar el día u horario o cancelar su turno sola, hasta el tiempo que elijas. El horario se libera solo y te llega un aviso.
       </p>
       {off && <p className="text-[13px] text-amber-200">Este módulo está apagado para tu tienda. Pedile a Mats que lo active.</p>}
-      {sw("self_on", "Permitir que la clienta gestione su turno", s.on !== false)}
+      {sw("self_on", "Permitir que el cliente gestione su turno", s.on !== false)}
       <label className="block space-y-1 text-sm">
         <span className="muted">Hasta cuántas horas antes del turno</span>
         <select name="self_h" defaultValue={String(s.h)} className={sel}>

@@ -42,9 +42,9 @@ Deno.serve(async (req: Request) => {
       const { data: k } = await sb.from("bookings").select("business_id, service, starts_at, customer").eq("id", b.booking).single();
       if (!k) return new Response("sin turno", { status: 404 });
       const { data: biz } = await sb.from("businesses").select("slug, tz").eq("id", k.business_id).single();
-      const name = k.customer?.n || "Una clienta";
+      const name = k.customer?.n || "Un cliente";
       payload = JSON.stringify({
-        title: b.action === "cancel" ? "❌ Turno cancelado por la clienta" : "🔄 Turno reprogramado por la clienta",
+        title: b.action === "cancel" ? "❌ Turno cancelado por el cliente" : "🔄 Turno reprogramado por el cliente",
         body: `${name} · ${k.service}${b.action === "cancel" ? "" : ` · ahora ${when(k.starts_at, biz?.tz)}`}`,
         url: biz ? `/${biz.slug}/admin/agenda` : "/",
         tag: `turno-${b.booking}`,
@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
         business_id: k.business_id,
         kind: "cambio",
         icon: b.action === "cancel" ? "❌" : "🔄",
-        title: b.action === "cancel" ? "Turno cancelado por la clienta" : "Turno reprogramado por la clienta",
+        title: b.action === "cancel" ? "Turno cancelado por el cliente" : "Turno reprogramado por el cliente",
         body: `${name} · ${k.service}${b.action === "cancel" ? "" : ` · ahora ${when(k.starts_at, biz?.tz)}`}`,
         url: biz ? `/${biz.slug}/admin/agenda` : "",
         ref: `cb:${b.booking}:${Date.now()}`,

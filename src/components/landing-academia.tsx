@@ -41,7 +41,7 @@ export function LandingAcademia() {
             Vendé tus cursos en {ga("tu propia escuela online")}
           </h2>
           <p className="mx-auto max-w-xl text-[16px] leading-relaxed text-[var(--soft)] lg:mx-0">
-            Cobrás en pesos con tu Mercado Pago y cada alumno entra solo a un campus con tu marca. Acceso, comprobante y certificado salen solos.
+            Cobrás en pesos con tu Mercado Pago y cada estudiante entra solo a un campus con tu marca. Acceso, comprobante y certificado salen solos.
           </p>
           <div className="mx-auto flex max-w-md flex-col gap-3 sm:flex-row lg:mx-0">
             <Link href="/empezar?plan=academia" className="btn btn-primary flex-1 !min-h-[52px] whitespace-nowrap !rounded-2xl">
@@ -54,7 +54,7 @@ export function LandingAcademia() {
         </div>
         <div className="relative mx-auto w-full max-w-[250px]">
           <div aria-hidden className="absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.2),transparent)]" />
-          <Shot src="/landing/campus-cel.jpg" alt="Campus del alumno en el celular" className="relative" />
+          <Shot src="/landing/campus-cel.jpg" alt="Campus del estudiante en el celular" className="relative" />
         </div>
       </div>
 

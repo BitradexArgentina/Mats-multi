@@ -3,7 +3,9 @@
 // en UN solo mail el pago y el acceso de la misma inscripción, y lo manda con Brevo con la marca de la tienda.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const SITE = Deno.env.get("SITE_URL") ?? "https://mats-multi.matiaslaferrere12.workers.dev";
+// Dirección pública de Multi Mats (un SITE_URL viejo de workers.dev se ignora).
+const ENV_SITE = Deno.env.get("SITE_URL") ?? "";
+const SITE = ENV_SITE && !ENV_SITE.includes("workers.dev") ? ENV_SITE.replace(/\/$/, "") : "https://mats-multi.multimats.workers.dev";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const money = (n: unknown) => "$" + Math.round(Number(n ?? 0)).toLocaleString("es-AR");
 const hex = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#b8913f");

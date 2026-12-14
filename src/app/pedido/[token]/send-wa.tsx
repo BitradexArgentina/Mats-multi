@@ -13,6 +13,7 @@ export function SendWa({ token, href, label }: { token: string; href: string; la
       className="btn btn-primary"
       onClick={() => {
         try {
+          window.dispatchEvent(new Event("mats-wa-sent"));
           createClient().rpc("order_wa", { p_token: token }).then(
             () => {},
             () => {},

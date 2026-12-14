@@ -71,7 +71,7 @@ async function Studio({ params }: Pick<PageProps<"/[slug]/studio">, "params">) {
       )}
       {reviews.length > 0 && (
         <section className="space-y-2">
-          <h2 className="eyebrow">Lo que dicen nuestras clientas</h2>
+          <h2 className="eyebrow">Lo que dicen nuestros clientes</h2>
           {reviews.map((r) => (
             <article key={r.id} className="card space-y-1 p-4">
               <div className="flex items-center justify-between gap-2">

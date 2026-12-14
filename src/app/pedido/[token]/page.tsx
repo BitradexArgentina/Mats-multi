@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { BookingConfig, Brand, Contact, Payments } from "@/types/db";
 import { MpPay } from "./mp-pay";
 import { SendWa } from "./send-wa";
+import { NowaTimer } from "./nowa-timer";
 import { AplicarCodigo } from "./codigo";
 
 export const metadata = { title: "Tu reserva" };
@@ -90,7 +91,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
     pago,
     ...(cu.nota ? ["", `📝 ${cu.nota}`] : []),
     "",
-    vipMode || o.pay_status === "pagado" ? "¡Gracias! Quedo atenta a la confirmación 😊" : "Adjunto el comprobante de pago 🧾",
+    vipMode || o.pay_status === "pagado" ? "¡Gracias! Quedo a la espera de la confirmación 😊" : "Adjunto el comprobante de pago 🧾",
   ].join("\n");
 
   // Sumar algo más: se elige día y horario (o cantidad) acá mismo y se paga en un paso, con los datos ya cargados.
@@ -337,6 +338,9 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           <ShareButton url={`/${b.slug}`} title={b.name} />
         </div>
 
+        {wa && !expired && !paid && !o.wa && o.pay === "transfer" && Number(o.due) > 0 && b.booking?.nowa?.on !== false && o.bookings.some((k) => k.status === "pendiente") && (
+          <NowaTimer createdAt={o.created_at} warn={Number(b.booking?.nowa?.warn ?? 15)} free={Number(b.booking?.nowa?.free ?? 30)} />
+        )}
         {wa && !expired && (!paid || !o.wa) && (
           <SendWa
             token={token}

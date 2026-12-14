@@ -22,7 +22,7 @@ async function Backup({ params }: Pick<PageProps<"/[slug]/admin/backup">, "param
   if (!owner) return <NoAccess owner />;
   if (!hasFeature(biz, "backups")) return <NotInPlan what="La copia de seguridad" biz={biz} />;
   const base = `/${slug}/admin/backup/archivo`;
-  const parts = ["Datos del negocio y de cobro", "Servicios y productos", "Próximos turnos", "Pedidos y pagos", "Fichas de clientas", "Historial de turnos", "Equipo", "Gift cards y cupones", "Lista de espera", "Reseñas"];
+  const parts = ["Datos del negocio y de cobro", "Servicios y productos", "Próximos turnos", "Pedidos y pagos", "Fichas de clientes", "Historial de turnos", "Equipo", "Gift cards y cupones", "Lista de espera", "Reseñas"];
   return (
     <section className="max-w-xl space-y-4">
       <div>
@@ -65,7 +65,7 @@ async function Backup({ params }: Pick<PageProps<"/[slug]/admin/backup">, "param
         </a>
       </div>
 
-      <p className="muted text-center text-[12.5px]">🔒 Solo vos, como dueño, podés descargarla. Tiene datos de tus clientas: guardala en un lugar seguro.</p>
+      <p className="muted text-center text-[12.5px]">🔒 Solo vos, como dueño, podés descargarla. Tiene datos de tus clientes: guardala en un lugar seguro.</p>
     </section>
   );
 }

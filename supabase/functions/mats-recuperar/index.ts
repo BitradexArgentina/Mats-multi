@@ -4,7 +4,9 @@
 // Nunca dice si el correo existe o no. Máximo 3 mails por correo por hora.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const SITE = Deno.env.get("SITE_URL") ?? "https://mats-multi.matiaslaferrere12.workers.dev";
+// Dirección pública de Multi Mats (un SITE_URL viejo de workers.dev se ignora).
+const ENV_SITE = Deno.env.get("SITE_URL") ?? "";
+const SITE = ENV_SITE && !ENV_SITE.includes("workers.dev") ? ENV_SITE.replace(/\/$/, "") : "https://mats-multi.multimats.workers.dev";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const hex = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#b8913f");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
@@ -27,7 +29,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: biz } = slug ? await sb.from("businesses").select("id, name, slug, brand").eq("slug", slug).maybeSingle() : { data: null };
   // Academia: cada academia tiene su propio usuario para ese email (accesos separados).
-  // Si no es alumno de esa academia, el mail sirve para la cuenta del panel (dueño).
+  // Si no es estudiante de esa academia, el mail sirve para la cuenta del panel (dueño).
   let target = email;
   let aca = !!biz && body?.aca !== false;
   if (aca && biz) {

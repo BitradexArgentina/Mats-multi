@@ -105,7 +105,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
       {hasFeature(biz, "backups") && (
         <section className="space-y-2">
           <h2 className="eyebrow">💾 Copia de seguridad</h2>
-          <p className="muted text-[13px]">Descargá todos los datos de tu tienda (servicios, turnos, pedidos, clientas, promos) en un archivo.</p>
+          <p className="muted text-[13px]">Descargá todos los datos de tu tienda (servicios, turnos, pedidos, clientes, promos) en un archivo.</p>
           <Link href={`/${slug}/admin/backup`} className="btn btn-outline">
             Ver mis copias de seguridad
           </Link>
@@ -118,7 +118,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
 async function Calendario({ slug, supabase, bizId }: { slug: string; supabase: Awaited<ReturnType<typeof requireMember>>["supabase"]; bizId: string }) {
   const { data } = await supabase.from("cal_keys").select("key").eq("business_id", bizId).maybeSingle();
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.matiaslaferrere12.workers.dev";
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.multimats.workers.dev";
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? `${host.startsWith("localhost") ? "http" : "https"}://${host}`;
   const feed = data ? `${site}/cal/${slug}/${data.key}.ics` : "";
   return (

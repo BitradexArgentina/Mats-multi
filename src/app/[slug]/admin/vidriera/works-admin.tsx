@@ -164,7 +164,7 @@ export function WorksAdmin({ businessId, initial, pro, services }: { businessId:
       <label className="block space-y-1 text-sm">
         <span className="font-semibold">Frase de confianza (al lado del título)</span>
         <span className="muted block text-[12.5px]">Algo que dé seguridad para reservar. Máximo 90 letras.</span>
-        <input name="wkpro" maxLength={90} defaultValue={pro} placeholder="Ej: Más de 6 años de experiencia · cientos de clientas cada año" className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]" />
+        <input name="wkpro" maxLength={90} defaultValue={pro} placeholder="Ej: Más de 6 años de experiencia · cientos de clientes cada año" className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]" />
       </label>
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-[var(--hair)] bg-white/[.04] p-2.5 text-[12.5px] leading-snug">

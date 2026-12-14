@@ -5,8 +5,8 @@ import { useState } from "react";
 /** Invitá a otro negocio: cuando activa su plan, a vos se te suma 1 mes gratis. */
 export function Referidos({ slug, name, count }: { slug: string; name: string; count: number }) {
   const [ok, setOk] = useState(false);
-  const link = `https://mats-multi.matiaslaferrere12.workers.dev/empezar?ref=${slug}`;
-  const msg = `¡Hola! Yo uso Multi Mats para ${name}: mis clientas reservan y pagan la seña solas, online. Probalo gratis con mi link:\n${link}`;
+  const link = `https://mats-multi.multimats.workers.dev/empezar?ref=${slug}`;
+  const msg = `¡Hola! Yo uso Multi Mats para ${name}: mis clientes reservan y pagan la seña solas, online. Probalo gratis con mi link:\n${link}`;
   return (
     <div className="card space-y-2.5 p-3.5">
       <div className="flex items-center gap-3">

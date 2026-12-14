@@ -60,7 +60,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
-  // Academia: alumnos esperando aprobación (pago por transferencia, seña o cuota con comprobante).
+  // Academia: estudiantes esperando aprobación (pago por transferencia, seña o cuota con comprobante).
   const aca = academiaOn(biz);
   const [acaRows, acaCourses] = aca
     ? await Promise.all([
@@ -106,7 +106,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         at: o.created_at,
       };
     });
-  // Otros movimientos (gift cards, lista de espera, cambios de la clienta, retoques, cumpleaños, turnos de mañana).
+  // Otros movimientos (gift cards, lista de espera, cambios de el cliente, retoques, cumpleaños, turnos de mañana).
   const fmtWhen = (iso: string) =>
     new Intl.DateTimeFormat("es-AR", { timeZone: biz.tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const events = ((evRows ?? []) as { id: string; icon: string; title: string; body: string; url: string; created_at: string }[])
@@ -148,7 +148,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       href: `/${slug}/admin/cobros`,
       done: !!(p.alias || p.cbu || p.cvu || p.mpauto || p.mplink),
     },
-    { key: "wa", icon: "💬", title: "Poné tu WhatsApp", text: "Para que las clientas te escriban.", href: `/${slug}/admin/marca`, done: !!biz.contact?.whatsapp },
+    { key: "wa", icon: "💬", title: "Poné tu WhatsApp", text: "Para que los clientes te escriban.", href: `/${slug}/admin/marca`, done: !!biz.contact?.whatsapp },
     { key: "share", icon: "📲", title: "Compartí tu tienda", text: "Link para Instagram y QR para el local.", href: `/${slug}/admin/compartir`, done: false },
   ];
 
@@ -268,7 +268,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
 type AcaRow = { id: number; name: string | null; status: string; course_id: string; data: { s?: Record<string, unknown> } | null; created_at: string };
 
-/** Inicio: alumnos de la academia para aprobar, claros y en orden (lo más nuevo arriba). */
+/** Inicio: estudiantes de la academia para aprobar, claros y en orden (lo más nuevo arriba). */
 function AcademiaPend({ slug, rows, courses, money, tz }: { slug: string; rows: AcaRow[]; courses: { id: string; t: string }[]; money: (n: number) => string; tz: string }) {
   const panel = `/${slug}/academia#/panel`;
   const when = (iso: string) => new Intl.DateTimeFormat("es-AR", { timeZone: tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -280,14 +280,14 @@ function AcademiaPend({ slug, rows, courses, money, tz }: { slug: string; rows: 
       </div>
       {rows.length === 0 ? (
         <p className="muted text-sm">
-          No hay alumnos esperando. Los pagos por Mercado Pago se aprueban solos y el acceso les llega por mail.{" "}
+          No hay estudiantes esperando. Los pagos por Mercado Pago se aprueban solos y el acceso les llega por mail.{" "}
           <a href={panel} className="brand underline-offset-2 hover:underline">
             Abrir panel de la academia
           </a>
         </p>
       ) : (
         <>
-          <p className="text-[13px] text-[var(--soft)]">Revisá el comprobante y tocá «Aceptar»: el alumno recibe su usuario, su clave y el comprobante por mail al instante.</p>
+          <p className="text-[13px] text-[var(--soft)]">Revisá el comprobante y tocá «Aceptar»: el estudiante recibe su usuario, su clave y el comprobante por mail al instante.</p>
           <ul className="space-y-2">
             {rows.map((r) => {
               const s = r.data?.s ?? {};
@@ -299,7 +299,7 @@ function AcademiaPend({ slug, rows, courses, money, tz }: { slug: string; rows: 
                 <li key={r.id} className="flex items-center gap-3 rounded-xl border border-amber-400/35 bg-amber-400/[.05] p-3">
                   <span className="text-[20px] leading-none">🧾</span>
                   <div className="min-w-0 flex-1">
-                    <b className="block truncate text-[14.5px]">{r.name || "Alumno"}</b>
+                    <b className="block truncate text-[14.5px]">{r.name || "Estudiante"}</b>
                     <span className="block truncate text-[12.5px] text-[var(--soft)]">
                       {kind}
                       {amt > 0 ? ` · ${money(amt)}` : ""}

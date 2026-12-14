@@ -13,7 +13,7 @@ import { clientMsg } from "@/lib/client-msg";
 import type { Booking, Business } from "@/types/db";
 import { BK_LABEL } from "../turnos-data";
 
-export const metadata = { title: "Clientas" };
+export const metadata = { title: "Clientes" };
 
 export type ClientRow = {
   phone: string;
@@ -77,7 +77,7 @@ async function Clientas({
   const { biz, supabase, member, can } = await requireMember(slug);
   if (!member || !can("clientas")) return <NoAccess />;
   if (!hasFeature(biz, "clientes"))
-    return <NotInPlan what="La ficha de clientas" biz={biz} />;
+    return <NotInPlan what="La ficha de clientes" biz={biz} />;
 
   const { data } = await supabase.rpc("clients_summary", { p_business: biz.id });
   const all = (data ?? []) as ClientRow[];
@@ -100,7 +100,7 @@ async function Clientas({
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="title-grad text-3xl">Clientas</h1>
+        <h1 className="title-grad text-3xl">Clientes</h1>
         <span className="muted text-sm">{all.length} en total</span>
       </div>
 
@@ -125,7 +125,7 @@ async function Clientas({
               </div>
             ))
           ) : (
-            <p className="muted text-sm">Nadie cumple este mes. Cargá el cumple en la ficha de cada clienta.</p>
+            <p className="muted text-sm">Nadie cumple este mes. Cargá el cumple en la ficha de cada cliente.</p>
           )}
         </section>
       )}
@@ -140,7 +140,7 @@ async function Clientas({
         <button className="btn btn-primary !w-auto px-4">Buscar</button>
       </form>
 
-      {list.length === 0 && <p className="card p-4 text-center text-sm text-[var(--soft)]">Todavía no hay clientas. Aparecen solas cuando reservan.</p>}
+      {list.length === 0 && <p className="card p-4 text-center text-sm text-[var(--soft)]">Todavía no hay clientes. Aparecen solas cuando reservan.</p>}
       <div className="space-y-2.5">
         {list.map((r) => (
           <Link
@@ -210,9 +210,9 @@ async function Ficha({
   return (
     <div className="space-y-4">
       <Link href={`/${slug}/admin/clientas`} className="muted text-sm">
-        ← Todas las clientas
+        ← Todos los clientes
       </Link>
-      <h1 className="title-grad text-3xl">{row.name || "Clienta"}</h1>
+      <h1 className="title-grad text-3xl">{row.name || "Cliente"}</h1>
       <div className="grid grid-cols-3 gap-2 text-center">
         <Tile n={String(row.visits)} l="Visitas" />
         <Tile n={$(row.spent)} l="Gastó" />

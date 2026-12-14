@@ -159,7 +159,7 @@ export function ThemePicker({
           : { key: "", label: "Igual que la tienda", c: panelC },
         panelC,
         null,
-        "Solo en TU panel (donde estás ahora). Tus clientas no lo ven.",
+        "Solo en TU panel (donde estás ahora). Tus clientes no lo ven.",
       )}
       {row(
         "bg",

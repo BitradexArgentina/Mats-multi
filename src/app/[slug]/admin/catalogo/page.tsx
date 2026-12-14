@@ -10,7 +10,7 @@ import { num, requireMember, txt, url } from "@/lib/admin";
 import { formatDuration, formatPrice } from "@/lib/format";
 import type { DaySchedule, Item, Staff } from "@/types/db";
 import { cfg } from "@/lib/slots";
-import { StaffPick } from "./staff-pick";
+import { StaffNameTip, StaffPick } from "./staff-pick";
 
 export const metadata = { title: "Catálogo" };
 
@@ -449,7 +449,7 @@ async function Catalogo({
               name="name"
               required
               maxLength={60}
-              placeholder="Nombre del profesional"
+              placeholder="Nombre y apellido del profesional"
               className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-sm text-[var(--ink)]"
             />
             <button className="btn btn-primary !min-h-11 !w-auto px-5 !text-sm">
@@ -457,6 +457,7 @@ async function Catalogo({
             </button>
           </form>
         )}
+        <StaffNameTip />
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-// Tarjeta «Turno confirmado» (como en Luciana Moyano Studio): la clienta la ve en «Tu turno»,
+// Tarjeta «Turno confirmado» (como en Luciana Moyano Studio): el cliente la ve en «Tu turno»,
 // la comparte en su historia (formato 1080×1920, copiando el @ del negocio) o la descarga.
 // Se dibuja en el celular con canvas con el diseño de Luciana (lu-cards.ts), con el logo, los textos y el color de cada tienda.
 import { useEffect, useRef, useState } from "react";

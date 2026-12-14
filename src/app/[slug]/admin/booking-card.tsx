@@ -24,11 +24,11 @@ export type BookingView = {
   pay: string;
   rest: string;
   no: string;
-  /** Link «Tu turno» de la clienta (ver, cambiar o cancelar). */
+  /** Link «Tu turno» de el cliente (ver, cambiar o cancelar). */
   link?: string;
-  /** La clienta todavía no tocó «Enviar comprobante por WhatsApp». */
+  /** El cliente todavía no tocó «Enviar comprobante por WhatsApp». */
   noWa?: boolean;
-  /** La tienda deja que la clienta cambie o cancele su turno. */
+  /** La tienda deja que el cliente cambie o cancele su turno. */
   selfOn?: boolean;
   /** Dirección del local (para el recordatorio). */
   addr?: string;

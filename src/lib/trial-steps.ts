@@ -2,7 +2,7 @@
  * Seguimiento de la prueba gratis: en qué paso está cada tienda y el mensaje listo para mandarle.
  * Los mismos pasos usa el email automático (supabase/functions/mats-prueba): si cambiás un texto acá, cambialo allá.
  */
-export const SITE = "https://mats-multi.matiaslaferrere12.workers.dev";
+export const SITE = "https://mats-multi.multimats.workers.dev";
 
 export const STEPS = [
   { key: "d1", label: "Día 1 · Bienvenida" },
@@ -60,11 +60,11 @@ export function stepText(k: StepKey, c: StepCtx) {
     case "d12":
       return `¡Hola! Te quedan ${Math.max(1, Math.ceil(c.left))} días de prueba en ${c.name}.${wins}${early}${founder}\n\nLo activás desde tu panel con Mercado Pago en un toque:\n${panel}`;
     case "fin":
-      return `¡Hola! Hoy termina tu prueba gratis de ${c.name}.${early}${founder}\n\nPara que tus clientas sigan reservando, activá tu plan desde el panel:\n${panel}`;
+      return `¡Hola! Hoy termina tu prueba gratis de ${c.name}.${early}${founder}\n\nPara que tus clientes sigan reservando, activá tu plan desde el panel:\n${panel}`;
     case "r1":
       return `¡Hola! Tu prueba terminó, pero te dejo la tienda abierta ${c.grace} días más para que no pierdas reservas.${founder}\n\nActivala acá y sigue todo igual:\n${panel}`;
     case "r3":
-      return `¡Hola! Tu tienda ${c.name} está en pausa, pero no se borró nada: tus servicios, tus clientas y tus reservas te esperan.${founder}\n\nSi la activás hoy, vuelve al instante:\n${panel}`;
+      return `¡Hola! Tu tienda ${c.name} está en pausa, pero no se borró nada: tus servicios, tus clientes y tus reservas te esperan.${founder}\n\nSi la activás hoy, vuelve al instante:\n${panel}`;
     case "r7":
       return `¡Hola! Te guardé ${c.name} tal cual la dejaste.${founder} ¿Querés que te ayude a reactivarla? Es un toque desde acá:\n${panel}`;
   }

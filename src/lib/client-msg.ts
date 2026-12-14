@@ -1,5 +1,5 @@
 /**
- * Mensajes de WhatsApp para las clientas, con el tono de Luciana Moyano Studio:
+ * Mensajes de WhatsApp para los clientes, con el tono de Luciana Moyano Studio:
  * cortos, cálidos, con el nombre de la marca, agradecimiento y el link cuando hace falta.
  * WhatsApp arma la vista previa del link con la foto y el nombre de la tienda.
  */

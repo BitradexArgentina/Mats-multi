@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Cormorant_Garamond, Great_Vibes, Lora, Montserrat, Playfair_Display, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
 import { SwRegister } from "@/components/sw-register";
+import { SPLASH_JS } from "@/lib/splash";
 
 // Identidad Élite Dark: serif elegante para títulos, sans profesionales para texto.
 const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["600", "700"], style: ["normal", "italic"], variable: "--font-display" });
@@ -16,7 +17,7 @@ const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600"
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mats-multi.matiaslaferrere12.workers.dev"),
+  metadataBase: new URL("https://mats-multi.multimats.workers.dev"),
   title: { default: "Mats", template: "%s · Mats" },
   description: "Tienda, turnos y pagos para tu negocio, en un solo link.",
   openGraph: { images: [{ url: "/brand/mats-banner.webp", width: 2172, height: 724, alt: "Mats" }] },
@@ -30,6 +31,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${display.variable} ${head.variable} ${sans.variable} ${playfair.variable} ${script.variable} ${bodoni.variable} ${lora.variable} ${montserrat.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        {/* Bienvenida animada: solo en la app instalada (nunca en la web). */}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_JS }} />
         {children}
         <SwRegister />
       </body>

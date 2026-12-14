@@ -2,7 +2,9 @@
 // Usa la clave de Brevo y el remitente verificado: secretos BREVO_KEY/BREVO_SENDER o, si no están, platform_secrets (solo servidor). Sin ellos no hace nada.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const SITE = Deno.env.get("SITE_URL") ?? "https://mats-multi.matiaslaferrere12.workers.dev";
+// Dirección pública de Multi Mats (un SITE_URL viejo de workers.dev se ignora).
+const ENV_SITE = Deno.env.get("SITE_URL") ?? "";
+const SITE = ENV_SITE && !ENV_SITE.includes("workers.dev") ? ENV_SITE.replace(/\/$/, "") : "https://mats-multi.multimats.workers.dev";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 Deno.serve(async (req: Request) => {
@@ -14,6 +16,42 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("BREVO_KEY") || sec?.brevo_key;
   const sender = Deno.env.get("BREVO_SENDER") || sec?.brevo_sender;
   if (!key || !sender) return Response.json({ ok: true, skip: "sin_brevo" });
+
+  const body = await req.json().catch(() => ({}));
+  // Reservas por transferencia sin comprobante: aviso (15 min) y horario liberado (30 min).
+  if (body?.nowa) {
+    const { data: list } = await sb.rpc("nowa_mail_take", { p_limit: 50 });
+    let n = 0;
+    for (const r of list ?? []) {
+      const first = String(r.name ?? "").trim().split(" ")[0];
+      const when = r.starts_at ? new Intl.DateTimeFormat("es-AR", { timeZone: r.tz, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.starts_at)) : "";
+      const free = r.kind === "free";
+      const link = free ? `${SITE}/${r.slug}` : `${SITE}/pedido/${r.token}`;
+      const html = `<div style="background:#070605;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:480px;margin:auto;background:#0f0d0a;border:1px solid #3a2f1c;border-radius:18px;overflow:hidden;color:#f3ede2">
+<div style="padding:24px 24px 8px;text-align:center">
+<p style="color:#d4aa55;letter-spacing:3px;font-size:11px;text-transform:uppercase;margin:0 0 8px">${free ? "Horario liberado" : "Tu reserva está por liberarse"}</p>
+<h1 style="font-size:21px;line-height:1.3;margin:0 0 10px;font-weight:bold">${first ? `¡Hola ${esc(first)}!` : "¡Hola!"} Gracias por elegir ${esc(r.biz_name)}</h1>
+<p style="font-size:15px;line-height:1.6;margin:0;color:#cfc6b6">${free
+        ? `Como no recibimos el comprobante, el turno de <b style="color:#f3ede2">${esc(r.service)}</b> del ${esc(when)} h quedó disponible para otra persona. Si todavía querés venir, podés reservar de nuevo en un minuto.`
+        : `Te guardamos el turno de <b style="color:#f3ede2">${esc(r.service)}</b> del ${esc(when)} h, pero todavía no nos llegó el comprobante. Envialo por WhatsApp en los próximos 15 minutos para que el horario siga siendo tuyo.`}</p>
+</div>
+<div style="padding:18px 24px 24px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#d4aa55;color:#17130b;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">${free ? "Reservar de nuevo" : "Enviar mi comprobante"}</a></div>
+</div></div>`;
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          sender: { email: sender, name: String(r.biz_name).slice(0, 60) },
+          to: [{ email: r.email, name: String(r.name ?? "").slice(0, 60) }],
+          subject: free ? `Tu horario en ${r.biz_name} quedó libre` : `Tu reserva en ${r.biz_name} está por liberarse`,
+          htmlContent: html,
+        }),
+      }).catch(() => null);
+      if (res?.ok) n++;
+    }
+    return Response.json({ ok: true, nowa: n });
+  }
 
   const { data: rows, error } = await sb.rpc("reminders_take", { p_limit: 200 });
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });

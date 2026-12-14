@@ -2,7 +2,7 @@
 import { waLink } from "@/lib/whatsapp";
 
 const FRASES = [
-  "Cada clienta que sale feliz es tu mejor publicidad.",
+  "Cada cliente que sale feliz es tu mejor publicidad.",
   "Lo que hacés con amor se nota en cada detalle.",
   "Tu talento merece una agenda llena.",
   "Los grandes negocios empiezan con pequeños pasos constantes.",
@@ -21,7 +21,7 @@ const FRASES = [
   "Organizarte hoy es tener tiempo mañana.",
   "Lo simple, bien hecho, enamora.",
   "Confiá en tu proceso.",
-  "Tus clientas vuelven por cómo las hacés sentir.",
+  "Tus clientes vuelven por cómo las hacés sentir.",
   "Un día malo no es una mala semana.",
   "Aprendé algo nuevo este mes.",
   "Tu marca sos vos: cuidala.",
@@ -31,7 +31,7 @@ const FRASES = [
   "Tu mejor versión se construye todos los días.",
   "Pedí reseñas: tu trabajo merece ser contado.",
   "La calidad siempre encuentra su lugar.",
-  "Hoy alguien va a salir más linda gracias a vos.",
+  "Hoy alguien se va a ir feliz gracias a vos.",
   "Soñá en grande, trabajá en detalle.",
 ];
 

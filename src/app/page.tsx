@@ -482,7 +482,7 @@ const HIGHLIGHTS: [string, string][] = [
   ["turnero", "Tienda con tu marca y turnero 24 h con seña"],
   ["academia", "Academia online con campus, cuotas y certificado"],
   ["mp_auto", "Mercado Pago automático: se confirma solo"],
-  ["clientes", "Ficha de clientas e historial"],
+  ["clientes", "Ficha de clientes e historial"],
   ["avisos", "Recordatorios por email"],
   ["giftcards", "Gift cards, cupones y fidelidad"],
   ["invitados", "Equipo con permisos"],

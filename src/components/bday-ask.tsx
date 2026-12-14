@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
-/** Desde la 5ª visita, la tienda le pregunta el cumpleaños a la clienta (una sola vez, opcional). */
+/** Desde la 5ª visita, la tienda le pregunta el cumpleaños a el cliente (una sola vez, opcional). */
 export function BdayAsk({ token, brand }: { token: string; brand: string }) {
   const [show, setShow] = useState(false);
   const [d, setD] = useState("");

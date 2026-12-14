@@ -247,10 +247,10 @@ export async function Stats({ slug, biz, supabase, p, now }: { slug: string; biz
         <Kpi n={$(total)} l="Facturado" tone="text-[var(--pk)]" />
         <Kpi n={String(done.length)} l="Turnos atendidos" />
         <Kpi n={$(done.length ? total / done.length : 0)} l="Ticket promedio" />
-        <Kpi n={`${clients.size}`} l={`Clientas (${nuevas} nuevas)`} />
+        <Kpi n={`${clients.size}`} l={`Clientes (${nuevas} nuevos)`} />
         <Kpi n={pct(cancel)} l={`Cancelados (${cancel})`} tone="text-red-300" />
         <Kpi n={pct(noshow)} l={`No vino (${noshow})`} tone="text-red-300" />
-        <Kpi n={`${clients.size ? Math.round(((clients.size - nuevas) / clients.size) * 100) : 0}%`} l="Clientas que vuelven" tone="text-emerald-300" />
+        <Kpi n={`${clients.size ? Math.round(((clients.size - nuevas) / clients.size) * 100) : 0}%`} l="Clientes que vuelven" tone="text-emerald-300" />
         <Kpi n={$(period ? total / period : 0)} l="Promedio por día" />
       </div>
       <Bars title="Servicios más pedidos" rows={count((b) => b.service).slice(0, 8)} />
@@ -349,7 +349,7 @@ export async function Espera({ slug, biz, supabase }: { slug: string; biz: Busin
   );
 }
 
-/** Retoques: clientas a las que ya les toca volver según el servicio que se hicieron. */
+/** Retoques: clientes a los que ya les toca volver según el servicio que se hicieron. */
 export async function Retoques({ slug, biz, supabase, now }: { slug: string; biz: Business; supabase: Sb; now: number }) {
   const { data: its } = await supabase.from("items").select("id,name,retouch_days").eq("business_id", biz.id).not("retouch_days", "is", null);
   const items = (its ?? []) as Pick<Item, "id" | "name" | "retouch_days">[];
@@ -386,12 +386,12 @@ export async function Retoques({ slug, biz, supabase, now }: { slug: string; biz
   due.sort((a, b) => b.late - a.late);
   return (
     <div className="space-y-3">
-      <p className="muted text-sm">Clientas a las que les toca el retoque (desde 3 días antes) y todavía no reservaron.</p>
+      <p className="muted text-sm">Clientes a los que les toca el retoque (desde 3 días antes) y todavía no reservaron.</p>
       {due.length === 0 && <p className="card p-4 text-center text-sm text-[var(--soft)]">Nadie tiene retoque pendiente ahora.</p>}
       {due.map(({ b, days, late }) => (
         <article key={b.id} className="card flex items-center justify-between gap-3 !rounded-2xl p-3.5">
           <span className="min-w-0">
-            <b className="block truncate text-[15px]">{b.customer.n || "Clienta"}</b>
+            <b className="block truncate text-[15px]">{b.customer.n || "Cliente"}</b>
             <span className="muted block truncate text-[12.5px]">
               {b.service} · hace {days} días {late > 0 ? <b className="text-amber-300">({late} de atraso)</b> : null}
             </span>

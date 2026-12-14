@@ -1,3 +1,4 @@
+import { SPLASH_JS } from "@/lib/splash";
 import { ACADEMIA_HTML } from "@/lib/academia-html";
 import { memo } from "@/lib/memo";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -41,13 +42,14 @@ export function academiaHtml(biz: Business, items: Item[], origin: string, staff
   const pay = biz.payments ?? {};
   const allow = Object.fromEntries(Object.entries(ACA_PARTS).map(([k, f]) => [k, hasFeature(biz, f)]));
   const name = plain(biz.name) || "Academia";
+  const acaTitle = /academ/i.test(name) ? name : `Academia ${name}`;
   const mats = {
     id: biz.id,
     slug: biz.slug,
     // Dueño con sesión del panel: usa esa sesión. Alumnos: sesión propia de esta academia.
     staff,
     name,
-    title: `Academia ${name}`,
+    title: acaTitle,
     home: `/${biz.slug}`,
     admin: `/${biz.slug}/admin`,
     logo,
@@ -75,10 +77,12 @@ export function academiaHtml(biz: Business, items: Item[], origin: string, staff
   const up = name.toUpperCase();
   const val: Record<string, string> = {
     __MATS__: json,
+    __SPLASH__: SPLASH_JS,
     __OGIMG__: cover,
     __ICON__: abs(br.icon || br.logo || "/brand/icon-192.png"),
-    "Luciana Moyano Academy": `Academia ${name}`,
-    "LUCIANA MOYANO ACADEMY": `ACADEMIA ${up}`,
+    // Si el nombre ya dice «Academia», no se repite.
+    "Luciana Moyano Academy": acaTitle,
+    "LUCIANA MOYANO ACADEMY": acaTitle.toUpperCase(),
     "Luciana Moyano Studio": name,
     "Luciana Moyano": name,
     "LUCIANA MOYANO": up,
@@ -88,7 +92,7 @@ export function academiaHtml(biz: Business, items: Item[], origin: string, staff
   return parts().map((x, i) => (i % 2 ? val[x] : x)).join("");
 }
 
-const TOKENS = /(__MATS__|__OGIMG__|__ICON__|Luciana Moyano Academy|LUCIANA MOYANO ACADEMY|Luciana Moyano Studio|Luciana Moyano|LUCIANA MOYANO|Luciana)/;
+const TOKENS = /(__MATS__|__SPLASH__|__OGIMG__|__ICON__|Luciana Moyano Academy|LUCIANA MOYANO ACADEMY|Luciana Moyano Studio|Luciana Moyano|LUCIANA MOYANO|Luciana)/;
 let _parts: string[] | null = null;
 function parts() {
   if (!_parts) _parts = ACADEMIA_HTML.split(TOKENS);

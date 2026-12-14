@@ -37,6 +37,13 @@ async function discard(id: string) {
   redirect("/plataforma?s=solicitudes");
 }
 
+async function removeSignup(id: string) {
+  "use server";
+  const supabase = await admin();
+  await supabase.rpc("platform_delete_signup", { p_id: id });
+  redirect("/plataforma?s=solicitudes");
+}
+
 export async function Solicitudes({ supabase }: { supabase: Sb }) {
   const { data } = await supabase.from("signups").select("*").order("created_at", { ascending: false }).limit(60);
   const list = (data ?? []) as Signup[];
@@ -117,6 +124,19 @@ export async function Solicitudes({ supabase }: { supabase: Sb }) {
                 <a href={`/${s.slug}/admin`} className="brand text-[13px] underline">
                   Ir al panel de la tienda
                 </a>
+              )}
+              {s.status !== "nueva" && (
+                <details className="text-[12.5px]">
+                  <summary className="cursor-pointer text-red-300">Eliminar solicitud</summary>
+                  <p className="muted mt-1">
+                    {s.status === "aprobada" && s.business_id ? "Esta solicitud tiene tienda creada: para borrar todo, eliminá la tienda desde Tiendas." : "Se borra la solicitud y su email y WhatsApp quedan libres para otra prueba."}
+                  </p>
+                  {!(s.status === "aprobada" && s.business_id) && (
+                    <form action={removeSignup.bind(null, s.id)} className="mt-2">
+                      <button className="chip !h-9 border-red-400/50 text-red-300">Eliminar para siempre</button>
+                    </form>
+                  )}
+                </details>
               )}
             </li>
           );

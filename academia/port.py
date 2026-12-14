@@ -26,7 +26,7 @@ rep('var SB_URL="https://ydwbqbrdejtghydpczas.supabase.co",SB_KEY="sb_publishabl
 rep('CL.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"sb-ydwbqbrdejtghydpczas-auth-token"}})',
     'CL.sb=window.supabase.createClient(SB_URL,SB_KEY)', 1)
 
-rep('<script src="/academia/sb.js"></script>', '<script>var MATS=__MATS__;</script><script src="/academia/sb.js"></script>', 1)
+rep('<script src="/academia/sb.js"></script>', '<script>var MATS=__MATS__;</script><script>__SPLASH__</script><script src="/academia/sb.js"></script>', 1)
 rep('https://estetica-academia-preview.onrender.com/img/og-studio.jpg', '__OGIMG__', 1)
 rep('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">', '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="__ICON__"><meta name="theme-color" content="#0a0a0a">', 1)
 
@@ -109,7 +109,7 @@ rep('''encodeURIComponent(S.addr)+'">Abrir en Maps</a>')+''', '''encodeURICompon
 rep('''<a class="btn s o" target="_blank" rel="noopener" href="'+esc(S.ig)+'">📷 Instagram</a><button class="btn s o" onclick="toast(\\'Acá se abre el formulario de reseñas\\')">⭐ Dejanos tu reseña</button>''',
     """'+(S.ig?'<a class="btn s o" target="_blank" rel="noopener" href="'+esc(S.ig)+'">📷 Instagram</a>':"")+'""", 1)
 
-rep('S.trust=S.trust||"Más de 5 años de experiencia · cientos de alumnas formadas";S.addr=S.addr||"Martín García Merou 7010 - Gregorio de Laferrere";S.ig=S.ig||"https://instagram.com/";',
+rep('S.trust=S.trust||"Más de 5 años de experiencia · cientos de estudiantes formadas";S.addr=S.addr||"Martín García Merou 7010 - Gregorio de Laferrere";S.ig=S.ig||"https://instagram.com/";',
     'S.trust=S.trust||"Formación profesional con acompañamiento real";S.addr=MATS.addr||"";S.ig=MATS.ig||"";', 1)
 rep('S.tiles=S.tiles||"🎬|Clases grabadas|Aprendé a tu ritmo\\n🎥|En vivo por Zoom|Practicá con Luciana\\n🏅|Certificado|Con código verificable\\n💳|Cuotas|Hasta 3 pagos";',
     'S.tiles=S.tiles||matsTiles();', 1)

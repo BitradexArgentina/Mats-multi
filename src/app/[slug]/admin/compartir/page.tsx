@@ -22,7 +22,7 @@ async function Compartir({ params }: Pick<PageProps<"/[slug]/admin/compartir">, 
   const { biz, member } = await requireMember(slug);
   if (!member) return <NoAccess />;
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.matiaslaferrere12.workers.dev";
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.multimats.workers.dev";
   const proto = host.startsWith("localhost") ? "http" : "https";
   const url = `${proto}://${host}/${slug}`;
   const texts = [
@@ -37,7 +37,7 @@ async function Compartir({ params }: Pick<PageProps<"/[slug]/admin/compartir">, 
   return (
     <section className="space-y-4">
       <h1 className="title-grad text-3xl">Compartir mi tienda</h1>
-      <p className="muted text-sm">Poné tu link en Instagram y WhatsApp, e imprimí el QR para el mostrador: las clientas lo escanean y reservan solas.</p>
+      <p className="muted text-sm">Poné tu link en Instagram y WhatsApp, e imprimí el QR para el mostrador: los clientes lo escanean y reservan solas.</p>
 
       <div id="qr-print" className="card space-y-3 p-5 text-center">
         <p className="eyebrow">Escaneá y reservá tu turno</p>

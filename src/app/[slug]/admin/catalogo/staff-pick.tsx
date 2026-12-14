@@ -68,8 +68,9 @@ export function StaffPick({ staff, current, canAdd, store, configHref }: { staff
           {staff.length === 0 && <input type="hidden" name="staff_id" value="new" />}
           <label className="block space-y-1 text-sm">
             <span className="muted">Nombre de la persona</span>
-            <input name="new_name" required maxLength={60} placeholder="Ej.: Sofía" className={`w-full ${input}`} />
+            <input name="new_name" required maxLength={60} placeholder="Ej.: Sofía Pérez" className={`w-full ${input}`} />
           </label>
+          <StaffNameTip />
           <div className="space-y-1.5 text-sm">
             <span className="muted">Qué días atiende</span>
             <div className="grid grid-cols-7 gap-1">
@@ -96,5 +97,15 @@ export function StaffPick({ staff, current, canAdd, store, configHref }: { staff
       )}
     </fieldset>
     </div>
+  );
+}
+
+/** Aviso: el nombre identifica a cada profesional en la agenda; si se repite o se escribe distinto, los turnos se mezclan. */
+export function StaffNameTip() {
+  return (
+    <p className="rounded-xl border border-[var(--gold-line)] bg-[color-mix(in_srgb,var(--pk)_8%,transparent)] p-2.5 text-[12.5px] leading-snug">
+      <b className="block text-[var(--pk)]">Importante: escribí bien el nombre</b>
+      Cada profesional tiene su propia agenda. Usá nombre y apellido (o un nombre que no se repita) y escribilo siempre igual. Si cargás a la misma persona dos veces con nombres distintos, el sistema la toma como dos agendas y se pueden superponer turnos.
+    </p>
   );
 }

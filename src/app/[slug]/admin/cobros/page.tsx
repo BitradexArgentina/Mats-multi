@@ -71,7 +71,7 @@ async function Cobros({
       <section className="card space-y-3 p-4">
         <h2 className="font-head text-[18px] font-bold">⚡ Mercado Pago automático</h2>
         <p className="text-[13.5px] text-[var(--soft)]">
-          La clienta paga con Mercado Pago y el turno se confirma solo, sin que revises nada. La plata entra directo a tu cuenta.
+          El cliente paga con Mercado Pago y el turno se confirma solo, sin que revises nada. La plata entra directo a tu cuenta.
         </p>
         {mpMsg && <p className="rounded-xl border border-[var(--hair2)] p-2.5 text-sm">{mpMsg}</p>}
         {p.mpauto ? (

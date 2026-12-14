@@ -119,7 +119,7 @@ export async function manualBooking(slug: string, _prev: unknown, form: FormData
       : m.includes("SOBRETURNO_DESACTIVADO")
         ? "Esta función no está activa en tu plan."
         : m.includes("FALTAN_DATOS")
-          ? "Poné el nombre de la clienta."
+          ? "Poné el nombre de el cliente."
           : "No se pudo cargar. Probá de nuevo.",
   };
 }

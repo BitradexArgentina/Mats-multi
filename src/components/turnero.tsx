@@ -190,7 +190,7 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
   );
 }
 
-/** Un tono suave por mes: la clienta nota cuándo cambia de mes sin perder la estética. */
+/** Un tono suave por mes: el cliente nota cuándo cambia de mes sin perder la estética. */
 const MONTH_TINT = ["#e8b4b8", "#b9a3e3", "#9fd3c7", "#f2c879", "#a7c7e7", "#e6a57e", "#c5e1a5", "#f0a6ca", "#d4aa55", "#e4a672", "#9bb8d3", "#cfa9e0"];
 
 function Box({ children }: { children: React.ReactNode }) {

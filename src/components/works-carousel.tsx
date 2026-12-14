@@ -8,7 +8,7 @@ export type Work = { url: string; caption?: string; t?: "v"; po?: string; svc?: 
 export type WorkSvc = { id: string; name: string; price: string; dur?: string };
 
 /** «Nuestros trabajos» igual al de Luciana Moyano Studio: tarjetas 9:14 de 150 px (190 px en pantallas grandes),
- *  movimiento constante de lado a lado (se frena mientras la clienta lo toca), visor con flechas y deslizar,
+ *  movimiento constante de lado a lado (se frena mientras el cliente lo toca), visor con flechas y deslizar,
  *  servicio de cada foto con «Reservar este servicio», frase de confianza y botón «Quiero este resultado». */
 export function WorksCarousel({ slug, works, svcs, pro }: { slug: string; works: Work[]; svcs: WorkSvc[]; pro?: string }) {
   const view = useRef<HTMLDivElement>(null);
@@ -162,7 +162,7 @@ export function WorksCarousel({ slug, works, svcs, pro }: { slug: string; works:
       <div className="wkh">
         <div>
           <h2>Nuestros trabajos</h2>
-          <small>Resultados reales del studio: mirá el antes y después de nuestras clientas</small>
+          <small>Resultados reales del studio: mirá el antes y después de nuestros clientes</small>
         </div>
         <div className="wkcta">
           {pro && (

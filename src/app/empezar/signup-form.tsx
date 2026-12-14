@@ -32,7 +32,7 @@ export function deviceId() {
 }
 
 const KINDS = [
-  { k: "pro", t: "Tienda de turnos", d: "Reservas, señas y clientas" },
+  { k: "pro", t: "Tienda de turnos", d: "Reservas, señas y clientes" },
   { k: "academia", t: "Academia online", d: "Cursos con campus y certificado" },
   { k: "total", t: "Las dos", d: "Turnos y academia juntos" },
 ] as const;

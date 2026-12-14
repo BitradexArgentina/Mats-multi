@@ -172,6 +172,32 @@ async function setPassword(id: string, form: FormData) {
   redirect("/plataforma?pw=1");
 }
 
+/** Borra la tienda con todo lo suyo (turnos, academia, fotos, usuarios del dueño). Pide escribir el link para confirmar. */
+async function removeBusiness(id: string, slug: string, form: FormData) {
+  "use server";
+  const { supabase, ok } = await requirePlatform();
+  if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
+  if (String(form.get("confirm") ?? "").trim().toLowerCase() !== slug) redirect(`/plataforma?error=${encodeURIComponent("Para eliminar, escribí el link exacto de la tienda.")}#t-${id}`);
+  // Fotos de la tienda (carpeta <id>/ del depósito «media»).
+  const bucket = supabase.storage.from("media");
+  const files: string[] = [];
+  const walk = async (dir: string, depth: number) => {
+    const { data } = await bucket.list(dir, { limit: 1000 });
+    for (const f of data ?? []) {
+      const path = `${dir}/${f.name}`;
+      if (f.id) files.push(path);
+      else if (depth < 3) await walk(path, depth + 1);
+    }
+  };
+  await walk(id, 0).catch(() => {});
+  for (let i = 0; i < files.length; i += 100) await bucket.remove(files.slice(i, i + 100));
+  const { error } = await supabase.rpc("platform_delete_business", { p_id: id });
+  if (error) redirect(`/plataforma?error=${encodeURIComponent(error.message.slice(0, 120))}`);
+  refreshStore(slug, id);
+  revalidatePath("/", "layout");
+  redirect(`/plataforma?deleted=${encodeURIComponent(slug)}`);
+}
+
 async function savePlans(form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
@@ -289,6 +315,7 @@ async function Master({
           {error}
         </p>
       )}
+      {typeof sp.deleted === "string" && <p className="card p-3 text-sm">🗑️ Tienda /{sp.deleted} eliminada con todo lo suyo.</p>}
       {pwChanged && (
         <p className="card p-3 text-sm">
           Listo, la contraseña del dueño quedó cambiada.
@@ -451,7 +478,7 @@ async function Master({
             name="slug"
             required
             placeholder="estetica-sofia"
-            hint="Queda como mats-multi.matiaslaferrere12.workers.dev/estetica-sofia"
+            hint="Queda como mats-multi.multimats.workers.dev/estetica-sofia"
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Email del dueño" name="email" type="email" required />
@@ -701,6 +728,21 @@ async function Master({
                     Cambiar contraseña
                   </button>
                 </form>
+                <details className="rounded-xl border border-red-400/30 p-3">
+                  <summary className="cursor-pointer text-[13px] font-semibold text-red-300">Eliminar tienda</summary>
+                  <form action={removeBusiness.bind(null, b.id, b.slug)} className="mt-3 space-y-2">
+                    <p className="text-[12.5px] text-[var(--soft)]">
+                      Se borra para siempre: servicios, turnos, clientes, academia, fotos y el usuario del dueño (su email y su WhatsApp quedan libres para otra prueba). No se puede deshacer.
+                    </p>
+                    <label className="block space-y-1 text-sm">
+                      <span className="muted">
+                        Para confirmar, escribí <b className="select-all text-[var(--ink)]">{b.slug}</b>
+                      </span>
+                      <input name="confirm" autoComplete="off" required className={field} />
+                    </label>
+                    <button className="btn !min-h-11 !w-auto border border-red-400/50 !px-4 !text-[13px] text-red-300">Eliminar para siempre</button>
+                  </form>
+                </details>
               </div>
             </details>
           );

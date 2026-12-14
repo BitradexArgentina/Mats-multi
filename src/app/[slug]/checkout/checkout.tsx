@@ -114,7 +114,7 @@ export function Checkout(props: Props) {
   const [gcOpen, setGcOpen] = useState(false);
   const [cpOpen, setCpOpen] = useState(false);
 
-  // Lo que la clienta ya completó se guarda en el navegador: si vuelve atrás o entra de nuevo, sigue donde estaba.
+  // Lo que el cliente ya completó se guarda en el navegador: si vuelve atrás o entra de nuevo, sigue donde estaba.
   const coKey = `mats-co-${slug}`;
   const [restored, setRestored] = useState(false);
   useEffect(() => {

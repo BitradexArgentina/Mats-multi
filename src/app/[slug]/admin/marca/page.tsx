@@ -27,7 +27,7 @@ const GROUP_ZONE: Record<string, [Zone | Zone[], string]> = {
   "Lista de servicios": ["services", "El título que va arriba de tu lista de servicios."],
   "Ubicación": ["map", "El título de la parte del mapa."],
   "Cartel final": ["cartel", "El cartel con botón «Reservar» al final de la tienda."],
-  "Tarjeta del turno": ["hero", "La tarjeta «Turno confirmado» que tu clienta descarga y comparte en sus historias."],
+  "Tarjeta del turno": ["hero", "La tarjeta «Turno confirmado» que tu cliente descarga y comparte en sus historias."],
 };
 
 const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) =>
@@ -238,7 +238,7 @@ async function Marca({
           ))}
         </div>
         <div className="space-y-3">
-          <Spot zone="redes" title="WhatsApp" where="El botón verde de WhatsApp al final de la tienda. Ahí te escriben tus clientas.">
+          <Spot zone="redes" title="WhatsApp" where="El botón verde de WhatsApp al final de la tienda. Ahí te escriben tus clientes.">
             <Field label="Número con código de país, sin espacios" name="whatsapp" defaultValue={c.whatsapp} placeholder="5491122334455" inputMode="numeric" />
           </Spot>
           <Spot zone="map" title="Ubicación" where="La parte «Cómo llegar», abajo de los servicios, con el botón para abrir el mapa.">

@@ -196,7 +196,7 @@ export function GiftAdmin(p: Props) {
     <div className="space-y-4">
       <h1 className="title-grad text-3xl">🎁 Gift cards</h1>
       <p className="card p-3.5 text-[13.5px] text-[var(--soft)]">
-        Tus clientas compran una gift card para regalar (un monto o un servicio). Vos confirmás el pago y se activa con un código. La pueden usar al reservar online o en el local.
+        Tus clientes compran una gift card para regalar (un monto o un servicio). Vos confirmás el pago y se activa con un código. La pueden usar al reservar online o en el local.
       </p>
       {!p.payOk && <p className="card !border-amber-400/40 p-3.5 text-[13.5px] text-amber-200">⚠️ Cargá tus datos de pago (Más → Cobros) para que se muestren en la página.</p>}
 
@@ -422,7 +422,7 @@ function UseSheet({ slug, code, currency, onClose, onDone }: { slug: string; cod
   return (
     <Sheet onClose={onClose}>
       <h2 className="font-display text-2xl">🎟️ Usar una gift card</h2>
-      <p className="muted text-[13.5px]">Cuando una clienta paga en el local con su gift card, descontá el importe acá.</p>
+      <p className="muted text-[13.5px]">Cuando un cliente paga en el local con su gift card, descontá el importe acá.</p>
       <label className="block space-y-1 text-sm">
         <span className="muted">Código</span>
         <input className={`${inp} font-mono uppercase tracking-wider`} value={c} placeholder="XX-XXXX-XXXX" onChange={(e) => setC(e.target.value.toUpperCase())} onBlur={check} />

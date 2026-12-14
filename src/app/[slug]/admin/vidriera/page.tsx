@@ -109,8 +109,8 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
         <fieldset className="space-y-3">
           <legend className="eyebrow mb-2">📸 Carrusel «Nuestros trabajos»</legend>
           <Guide
-            what="Muestra fotos y videos cortos de tus trabajos reales en la portada. Se mueve solo de lado a lado y, al tocar una foto, la clienta la ve grande y puede reservar ese servicio directo."
-            fill={["Subí tus mejores resultados (hasta 16). Cambiá el orden con las flechas: la primera es la que se ve primero.", "Texto (opcional): una frase corta que va sobre la foto, por ejemplo «Lifting + tinte».", "Servicio: elegí qué servicio se hizo en esa foto. Así la clienta ve el precio y lo reserva con un toque.", "Frase de confianza: va al lado del título, por ejemplo tus años de experiencia."]}
+            what="Muestra fotos y videos cortos de tus trabajos reales en la portada. Se mueve solo de lado a lado y, al tocar una foto, el cliente la ve grande y puede reservar ese servicio directo."
+            fill={["Subí tus mejores resultados (hasta 16). Cambiá el orden con las flechas: la primera es la que se ve primero.", "Texto (opcional): una frase corta que va sobre la foto, por ejemplo «Lifting + tinte».", "Servicio: elegí qué servicio se hizo en esa foto. Así el cliente ve el precio y lo reserva con un toque.", "Frase de confianza: va al lado del título, por ejemplo tus años de experiencia."]}
             size="Fotos verticales 4:5, ideal 1080 × 1350 px (JPG o PNG). Videos verticales 9:16, ideal 1080 × 1920, de 10 segundos como máximo. Buena luz, fondo prolijo y el resultado al centro."
           />
           <WorksAdmin businessId={biz.id} initial={b.works ?? []} pro={b.wkpro ?? ""} services={services} />
@@ -120,8 +120,8 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
       <fieldset className="space-y-3">
         <legend className="eyebrow mb-2">✨ Recomendados al pagar</legend>
         <Guide
-          what="Cuando la clienta está por pagar, le mostramos otros servicios o productos para sumar a la misma compra. Si es un servicio, elige día y horario ahí mismo; si es un producto, la cantidad. No sale del pago ni pierde lo que completó."
-          fill={["Tildá hasta 8 servicios o productos en el orden en que querés que aparezcan.", "Si no tildás ninguno, mostramos tus servicios automáticamente.", "Nunca se muestra algo que la clienta ya tiene en el carrito."]}
+          what="Cuando el cliente está por pagar, le mostramos otros servicios o productos para sumar a la misma compra. Si es un servicio, elige día y horario ahí mismo; si es un producto, la cantidad. No sale del pago ni pierde lo que completó."
+          fill={["Tildá hasta 8 servicios o productos en el orden en que querés que aparezcan.", "Si no tildás ninguno, mostramos tus servicios automáticamente.", "Nunca se muestra algo que el cliente ya tiene en el carrito."]}
           size="Usa la foto de cada servicio (cuadrada, 1080 × 1080 px). Sin foto se muestra un dibujo elegante del rubro."
         />
         <div className="grid gap-2 sm:grid-cols-2">
@@ -145,7 +145,7 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
           <Guide
             what="Una página aparte de tu tienda con tu historia, tus reglas y las preguntas que más te hacen. Da confianza y te ahorra responder lo mismo por WhatsApp."
             fill={["Sobre nosotros: quién sos, desde cuándo trabajás y qué te diferencia (hasta 800 letras).", "Políticas: una regla por renglón, por ejemplo tolerancia de llegada, señas y cancelaciones.", "Preguntas frecuentes: hasta 6, cada una con su respuesta corta."]}
-            size="No lleva fotos: usa tu logo y tus colores. Las reseñas de tus clientas aparecen solas."
+            size="No lleva fotos: usa tu logo y tus colores. Las reseñas de tus clientes aparecen solas."
           />
           <LimitedField label="Sobre nosotros" name="about" max={800} defaultValue={b.studio?.about ?? ""} multiline />
           <LimitedField label="Políticas (una por renglón)" name="policies" max={1200} defaultValue={b.studio?.policies ?? ""} multiline />

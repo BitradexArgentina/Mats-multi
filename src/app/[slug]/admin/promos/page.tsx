@@ -93,7 +93,7 @@ async function Promos({ params, searchParams }: Pick<PageProps<"/[slug]/admin/pr
           {owner ? (
             <form action={saveLoyalty.bind(null, slug)} className="card space-y-3 p-4">
               <p className="muted text-[13px]">
-                Cada turno atendido suma un sello. La clienta ve su tarjeta en el link de su reserva, y vos la ves en su ficha, donde marcás cuando canjea el premio.
+                Cada turno atendido suma un sello. El cliente ve su tarjeta en el link de su reserva, y vos la ves en su ficha, donde marcás cuando canjea el premio.
               </p>
               <div className="grid grid-cols-[6rem_1fr] gap-2 text-sm">
                 <label className="space-y-1">

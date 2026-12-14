@@ -20,7 +20,7 @@ export function OverForm({
   return (
     <form action={action} className="card space-y-3 border-violet-400/40 p-4">
       <h3 className="font-semibold">➕ Cargar turno / sobreturno</h3>
-      <p className="muted text-[13px]">Para clientas que te escriben por WhatsApp o un turno extra fuera de tu horario. Nunca se superpone con otro turno.</p>
+      <p className="muted text-[13px]">Para clientes que te escriben por WhatsApp o un turno extra fuera de tu horario. Nunca se superpone con otro turno.</p>
       <label className="block space-y-1 text-sm">
         <span className="muted">Servicio</span>
         <select name="item" className={f} defaultValue={items[0]?.id ?? ""}>
@@ -48,7 +48,7 @@ export function OverForm({
         </label>
       </div>
       <div className="grid grid-cols-2 gap-2 text-sm">
-        <input name="name" required maxLength={80} placeholder="Nombre de la clienta" className={f} />
+        <input name="name" required maxLength={80} placeholder="Nombre de el cliente" className={f} />
         <input name="phone" maxLength={30} placeholder="WhatsApp" className={f} />
       </div>
       <div className="grid grid-cols-2 gap-2 text-sm">

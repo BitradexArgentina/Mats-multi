@@ -81,11 +81,13 @@ export type BookingConfig = {
   days?: Partial<Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", DaySchedule>>;
   off?: string[]; // "AAAA-MM-DD"
   policy?: string; // política de turnos que se muestra en el pago
-  change_hours?: number; // hasta cuántas horas antes la clienta reagenda/cancela sola
+  change_hours?: number; // hasta cuántas horas antes el cliente reagenda/cancela sola
   self?: { on?: boolean; h?: number; mv?: boolean; cx?: boolean; mx?: number; txt?: string };
   loyalty?: { every?: number; reward?: string }; // tarjeta de fidelidad
   gc?: Partial<GiftCfg>; // gift cards (como Luciana)
   paused?: boolean; // el dueño apagó el turnero (no se toman reservas nuevas; nada se borra)
+  /** Reservas por transferencia sin comprobante: aviso y liberación (minutos). */
+  nowa?: { on?: boolean; warn?: number; free?: number };
 };
 
 /** Plan pago tal como lo edita Mats en Panel maestro → Planes. */
@@ -352,6 +354,8 @@ export type Database = {
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
       plan_meta: { Args: Record<string, never>; Returns: Record<string, PlanInfoDb> };
       platform_set_plan_meta: { Args: { p: Record<string, PlanInfoDb> }; Returns: undefined };
+      platform_delete_business: { Args: { p_id: string }; Returns: { ok: boolean; slug?: string; users?: number; error?: string } };
+      platform_delete_signup: { Args: { p_id: string }; Returns: boolean };
       abono_set_extra: { Args: { p_business: string; p_n: number }; Returns: undefined };
       biz_max_staff: { Args: { p_biz: string }; Returns: number };
       mats_bank: { Args: Record<string, never>; Returns: MatsBank };

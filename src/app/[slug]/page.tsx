@@ -187,7 +187,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
               Ver cursos y formación <IconArrow size={20} />
             </a>
             <a href={`/${biz.slug}/academia#/ingresar`} className="btn btn-outline !min-h-11 text-[13.5px]">
-              Ya soy alumna · Entrar al campus
+              Ya soy estudiante · Entrar al campus
             </a>
           </section>
         )}

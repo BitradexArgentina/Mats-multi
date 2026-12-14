@@ -20,7 +20,7 @@ const TABS: [string, string, NavIcon][] = [
   ["", "Inicio", "home"],
   ["/agenda", "Turnos", "cal"],
   ["/catalogo", "Servicios", "list"],
-  ["/clientas", "Clientas", "people"],
+  ["/clientas", "Clientes", "people"],
   ["/mas", "Más", "more"],
 ];
 const MORE = ["/promos", "/cobros", "/marca", "/vidriera", "/cuenta", "/compartir", "/backup"];
@@ -99,8 +99,8 @@ async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Busi
       <div className="card mt-3 space-y-2 border-red-400/40 p-3.5 text-sm">
         <b className="block text-[15px]">⏸️ Tu tienda está en pausa</b>
         <p className="text-[var(--soft)]">
-          Tus clientas ven «no disponible por el momento». <b className="text-[var(--ink)]">No se borró nada</b>
-          {w && w.turnos > 0 ? `: tus ${w.turnos} reservas y ${w.clientas} clientas te esperan` : ": tus servicios y tus datos te esperan"}. Activala y vuelve al instante.
+          Tus clientes ven «no disponible por el momento». <b className="text-[var(--ink)]">No se borró nada</b>
+          {w && w.turnos > 0 ? `: tus ${w.turnos} reservas y ${w.clientas} clientes te esperan` : ": tus servicios y tus datos te esperan"}. Activala y vuelve al instante.
         </p>
         {pay}
       </div>

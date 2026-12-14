@@ -5,7 +5,9 @@
 //    Uno por tienda y por paso. Cada mail lleva los planes con nombre y precio del panel maestro.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const SITE = Deno.env.get("SITE_URL") ?? "https://mats-multi.matiaslaferrere12.workers.dev";
+// Dirección pública de Multi Mats (un SITE_URL viejo de workers.dev se ignora).
+const ENV_SITE = Deno.env.get("SITE_URL") ?? "";
+const SITE = ENV_SITE && !ENV_SITE.includes("workers.dev") ? ENV_SITE.replace(/\/$/, "") : "https://mats-multi.multimats.workers.dev";
 const DAY = 864e5;
 const GOLD = "#b8913f";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -79,20 +81,20 @@ function mail(k: string, c: Ctx) {
     case "d3":
       return { subject: `Cómo consiguen sus primeras reservas los negocios que más venden`, html: shell(h1(`El secreto está en el link`) +
         p(`Los negocios que más reservas reciben en la primera semana hacen tres cosas simples:`) +
-        list(["Ponen el link en la bio de Instagram con un texto como «Reservá tu turno acá».", "Lo mandan por WhatsApp a sus clientas de siempre: muchas prefieren reservar solas, sin esperar respuesta.", "Imprimen el QR (Más · Compartir) y lo pegan en el espejo o la recepción."]) +
+        list(["Ponen el link en la bio de Instagram con un texto como «Reservá tu turno acá».", "Lo mandan por WhatsApp a sus clientes de siempre: muchas prefieren reservar solas, sin esperar respuesta.", "Imprimen el QR (Más · Compartir) y lo pegan en el espejo o la recepción."]) +
         (wins ? p(wins) : "") + btn("Compartir mi tienda", `${panel}/compartir`)) };
     case "d7":
       return { subject: `Mitad de tu prueba: lo que ya hace Multi Mats por ${c.name}`, html: shell(h1(`Vas por la mitad de tu prueba`) +
         p(`${wins || "Todavía no recibiste reservas online. Suele pasar cuando el link aún no se compartió: con publicarlo una vez en Instagram ya empiezan a llegar."}`) +
-        p(`Mientras tanto, tu tienda trabaja sola: muestra tus servicios, toma la seña, confirma el turno y le recuerda a cada clienta. Sin comisiones por venta: lo que cobrás es 100% tuyo.`) +
+        p(`Mientras tanto, tu tienda trabaja sola: muestra tus servicios, toma la seña, confirma el turno y le recuerda a cada cliente. Sin comisiones por venta: lo que cobrás es 100% tuyo.`) +
         plansBox(c.meta, c.tier, 0) + btn("Ver mi panel", panel)) };
     case "d12":
       return { subject: `Te quedan ${left} días de prueba en ${c.name}`, html: shell(h1(`Te quedan ${left} días de prueba`) +
-        p(`Para que tus clientas sigan reservando sin cortes, activá <b>${esc(plan)}</b> desde tu panel. Se paga con Mercado Pago en un minuto y no perdés nada de lo que cargaste.`) +
+        p(`Para que tus clientes sigan reservando sin cortes, activá <b>${esc(plan)}</b> desde tu panel. Se paga con Mercado Pago en un minuto y no perdés nada de lo que cargaste.`) +
         (earlyTxt ? p(earlyTxt) : "") + plansBox(c.meta, c.tier, c.early) + btn("Activar mi plan", panel)) };
     case "fin":
       return { subject: `Hoy termina tu prueba gratis`, html: shell(h1(`Hoy es el último día de tu prueba`) +
-        p(`Mañana tu tienda deja de recibir reservas. Si la activás hoy, todo sigue igual: tus servicios, tus clientas, tus turnos y tu link.`) +
+        p(`Mañana tu tienda deja de recibir reservas. Si la activás hoy, todo sigue igual: tus servicios, tus clientes, tus turnos y tu link.`) +
         (earlyTxt ? p(earlyTxt) : "") + plansBox(c.meta, c.tier, c.early) + btn("Activar mi plan", panel)) };
     case "r1":
       return { subject: `${c.name} sigue abierta ${c.grace} días más`, html: shell(h1(`Te dejamos la tienda abierta unos días`) +
@@ -100,7 +102,7 @@ function mail(k: string, c: Ctx) {
         plansBox(c.meta, c.tier, 0) + btn("Activar mi plan", panel)) };
     case "r3":
       return { subject: `${c.name} está en pausa (no se borró nada)`, html: shell(h1(`Tu tienda está en pausa`) +
-        p(`Tus clientas ven el cartel de «no disponible», pero no se borró nada: servicios, fotos, clientas y reservas te esperan tal cual. Si la activás hoy, vuelve al instante.`) +
+        p(`Tus clientes ven el cartel de «no disponible», pero no se borró nada: servicios, fotos, clientes y reservas te esperan tal cual. Si la activás hoy, vuelve al instante.`) +
         btn("Reactivar mi tienda", panel)) };
     default:
       return { subject: `Te guardamos ${c.name} tal cual la dejaste`, html: shell(h1(`Tu tienda te espera`) +
