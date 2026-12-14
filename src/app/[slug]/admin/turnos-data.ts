@@ -72,6 +72,7 @@ export async function bookingViews(
       selfOn: String((biz.features as Record<string, unknown> | null)?.reagendar ?? "true") === "true" && biz.booking?.self?.on !== false,
       past: Date.parse(b.ends_at) < Date.now(),
       noshow: Boolean(b.noshow),
+      ok: Boolean(b.client_ok_at),
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };
   });

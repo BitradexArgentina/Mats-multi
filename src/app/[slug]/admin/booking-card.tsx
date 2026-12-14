@@ -35,6 +35,8 @@ export type BookingView = {
   addr?: string;
   past: boolean;
   noshow: boolean;
+  /** El cliente confirmó desde el recordatorio por email. */
+  ok?: boolean;
   canNoshow: boolean;
   credit: string;
 };
@@ -167,7 +169,12 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
               {b.noshow ? "No vino" : b.statusLabel}
             </span>
           </div>
-          {b.client && <span className="block text-[14px] text-[var(--soft)]">{b.client}</span>}
+          {b.client && (
+            <span className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--soft)]">
+              {b.client}
+              {b.ok && <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">✓ Confirmó que viene</span>}
+            </span>
+          )}
           {b.noWa && <span className="block rounded-lg border border-amber-400/40 bg-amber-400/[.08] px-2.5 py-1 text-[12.5px] text-amber-200">⏳ Todavía no envió el comprobante por WhatsApp</span>}
           {b.phone && (
             <a

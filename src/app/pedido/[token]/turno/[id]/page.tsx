@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { storeText } from "@/lib/texts";
 import type { BookingConfig, Brand, Contact, StaffHours } from "@/types/db";
 import { TuTurno, type SelfCfg } from "./tu-turno";
+import { ConfirmVisit } from "./confirm-visit";
 
 export async function generateMetadata({ params }: PageProps<"/pedido/[token]/turno/[id]">) {
   const { token } = await params;
@@ -26,16 +27,17 @@ type V = {
   bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number }[];
 };
 
-export default function Page({ params }: PageProps<"/pedido/[token]/turno/[id]">) {
+export default function Page({ params, searchParams }: PageProps<"/pedido/[token]/turno/[id]">) {
   return (
     <Suspense fallback={<p className="p-6 text-sm opacity-60">Abriendo tu turno…</p>}>
-      <Turno params={params} />
+      <Turno params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Turno({ params }: Pick<PageProps<"/pedido/[token]/turno/[id]">, "params">) {
+async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/turno/[id]">, "params" | "searchParams">) {
   const { token, id } = await params;
+  const auto = (await searchParams).ok === "1";
   const supabase = await createClient();
   const { data } = await supabase.rpc("order_view", { p_token: token });
   if (!data) notFound();
@@ -56,6 +58,7 @@ async function Turno({ params }: Pick<PageProps<"/pedido/[token]/turno/[id]">, "
         <div className="flex justify-center">
           {logo ? <BrandLogo src={logo} alt={b.name} className="h-[84px] w-auto max-w-[70vw]" /> : <span className="font-display text-2xl">{b.name}</span>}
         </div>
+        {["pendiente", "reservado"].includes(k.status) && Date.parse(k.s) > nowMs() && <ConfirmVisit token={token} id={id} auto={auto} bizName={b.name} />}
         <TuTurno
           token={token}
           slug={b.slug}

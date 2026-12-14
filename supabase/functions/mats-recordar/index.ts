@@ -69,7 +69,9 @@ Deno.serve(async (req: Request) => {
     const logo = abs(br.logo);
     const first = String(r.name ?? "").trim().split(" ")[0];
     const when = new Intl.DateTimeFormat("es-AR", { timeZone: r.tz, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.starts_at));
-    const link = r.token ? `${SITE}/pedido/${r.token}` : `${SITE}/${r.slug}`;
+    const link = r.token ? `${SITE}/pedido/${r.token}/turno/${r.booking}` : `${SITE}/${r.slug}`;
+    // «Confirmo que voy»: abre su turno y se confirma solo (bk_client_ok). Sin link de pedido, solo se ve la tienda.
+    const okLink = r.token ? `${link}?ok=1` : "";
     const row = (icon: string, t: string) =>
       `<tr><td style="padding:6px 0;font-size:15px;line-height:1.5;color:#f3ede2"><span style="display:inline-block;width:26px">${icon}</span>${t}</td></tr>`;
     const html = `<div style="background:#070605;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
@@ -84,8 +86,9 @@ ${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:au
 <div style="padding:8px 24px"><table role="presentation" style="width:100%;border-top:1px solid #2b2418;border-bottom:1px solid #2b2418;padding:8px 0">
 ${row("💆", `<b>${esc(r.service)}</b>`)}${row("📅", `${esc(when)} h`)}${r.address ? row("📍", esc(r.address)) : ""}
 </table></div>
-<div style="padding:18px 24px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#d4aa55;color:#17130b;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Ver mi turno</a></div>
-<p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:0 24px 22px;text-align:center">Si no podés venir, avisanos desde ese mismo link así le damos el lugar a otra persona. ¡Muchas gracias! 💛</p>
+<div style="padding:18px 24px 6px;text-align:center">${okLink ? `<a href="${esc(okLink)}" style="display:block;background:#d4aa55;color:#17130b;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:16px">✓ Confirmo que voy</a>` : ""}
+<a href="${esc(link)}" style="display:block;margin-top:10px;border:1px solid #3a2f1c;color:#f3ede2;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">${okLink ? "Cambiar día o cancelar" : "Ver mi turno"}</a></div>
+<p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Si no podés venir, avisanos desde ese link así le damos el lugar a otra persona. ¡Muchas gracias! 💛</p>
 </div></div>`;
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",

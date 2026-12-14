@@ -228,6 +228,10 @@ export type Booking = {
   note: string;
   created_at: string;
   confirmed_at: string | null;
+  /** El cliente tocó «Confirmo que voy» en el recordatorio. */
+  client_ok_at?: string | null;
+  reminded_at?: string | null;
+  moves?: number;
   noshow: boolean;
   over?: boolean;
   credit?: number;
@@ -450,6 +454,7 @@ export type Database = {
       wl_join: { Args: { p_slug: string; p_item: string | null; p_name: string; p_phone: string; p_pref: string }; Returns: boolean };
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };
+      bk_client_ok: { Args: { p_token: string; p_booking: string }; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
       order_approve: { Args: { p_order: string }; Returns: boolean };
       bk_block: {

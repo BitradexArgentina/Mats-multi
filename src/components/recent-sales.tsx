@@ -7,7 +7,7 @@ import { IconAward, IconCheck, IconSpark, IconStore } from "./icons";
 export type Sale = { k: string; kind?: "buy" | "trial" | "founder"; n: string | null; tier: string; amount: number; at: string; left?: number };
 type Shown = Sale & { ago: string; label: string };
 
-const ICON: Record<string, (p: { size?: number }) => React.ReactNode> = { inicial: IconStore, pro: IconStore, academia: IconAward, total: IconSpark };
+const ICON: Record<string, (p: { size?: number }) => React.ReactNode> = { solo: IconStore, inicial: IconStore, pro: IconStore, academia: IconAward, total: IconSpark };
 
 function ago(at: string, now: number) {
   const m = Math.max(1, Math.round((now - Date.parse(at)) / 60000));

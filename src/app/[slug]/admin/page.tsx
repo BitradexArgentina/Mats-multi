@@ -12,6 +12,7 @@ import { SetupProgress } from "@/components/setup-progress";
 import { Referidos } from "@/components/referidos";
 import { PushButton } from "@/components/push-button";
 import { hasFeature } from "@/lib/features";
+import { RemindersCard } from "./reminders-card";
 import { getBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { nowMs } from "@/lib/slots";
@@ -260,6 +261,12 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           ))}
         </ul>
       </div>
+
+      {hasFeature(biz, "turnero") && hasFeature(biz, "avisos") && (
+        <Suspense fallback={null}>
+          <RemindersCard slug={slug} businessId={biz.id} tz={biz.tz} supabase={supabase} />
+        </Suspense>
+      )}
 
       {aca && acaRows.length > 0 && <AcademiaPend slug={slug} rows={acaRows as unknown as AcaRow[]} courses={acaCourses} money={$} tz={biz.tz} />}
 

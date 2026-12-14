@@ -57,24 +57,27 @@ export type FeatureKey = (typeof FEATURES)[number]["key"];
 /** Prueba + los 4 planes pagos. Nombre y precio los cambia Mats en Panel maestro → Planes (platform_cfg.plan_meta). */
 export const PLANS = [
   { key: "free", label: "Prueba" },
+  { key: "solo", label: "Solo" },
   { key: "inicial", label: "Esencial" },
   { key: "pro", label: "Profesional" },
   { key: "academia", label: "Academia" },
   { key: "total", label: "Studio Total" },
 ] as const;
-export const PAID = ["inicial", "pro", "academia", "total"] as const;
+export const PAID = ["solo", "inicial", "pro", "academia", "total"] as const;
 
 const NO_ACA = FEATURES.filter((f) => f.group !== "academia").map((f) => f.key);
 /** Lo que trae cada plan si Mats todavía no lo armó en el panel maestro (Planes). */
 export const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
   free: ["turnero", "fotos", "reagendar", "push", "diseno", "semana", "clientes", "academia"],
+  // Plan de entrada: un solo profesional, turnos online con su marca y recordatorios por email.
+  solo: ["turnero", "fotos", "mp_auto", "reagendar", "push", "diseno", "semana", "clientes", "avisos", "cobros"],
   inicial: ["turnero", "fotos", "reagendar", "push", "diseno", "semana", "clientes", "cumple", "cobros", "soporte", "backups", "frases"],
   pro: NO_ACA,
   academia: ["fotos", "mp_auto", "diseno", "soporte", "backups", "push", "academia"],
   total: [...NO_ACA, "academia"],
 };
 
-export type PlanInfo = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[] };
+export type PlanInfo = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number };
 export type PlanMeta = Record<string, PlanInfo>;
 /** Lista de módulos que usa la tienda: la de la prueba o la de su plan pago. */
 export function planKey(biz: { plan: string; tier?: string | null }) {

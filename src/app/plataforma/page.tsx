@@ -248,6 +248,8 @@ async function savePlans(form: FormData) {
       order: i + 1,
       pros: Math.min(50, Math.max(1, Math.round(Number(form.get(`pros_${k}`)) || 1))),
       pro_price: Math.max(0, Math.round(Number(String(form.get(`pro_price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
+      // Turnos por mes (0 = sin límite): cuida la base gratis en los planes baratos.
+      max_turnos: Math.max(0, Math.min(100000, Math.round(Number(String(form.get(`max_turnos_${k}`) ?? "").replace(/\D/g, "")) || 0))),
       bullets: String(form.get(`bullets_${k}`) ?? "")
         .split("\n")
         .map((l) => l.trim().slice(0, 70))
@@ -473,6 +475,10 @@ async function Master({
                       <label className="space-y-1 text-sm">
                         <span className="muted">Profesional extra ($ por mes)</span>
                         <input name={`pro_price_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.pro_price ?? ""} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm sm:col-span-2">
+                        <span className="muted">Turnos por mes (vacío o 0 = sin límite)</span>
+                        <input name={`max_turnos_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.max_turnos || ""} className={field} />
                       </label>
                       <label className="space-y-1 text-sm sm:col-span-2">
                         <span className="muted">Qué incluye (un renglón por punto, hasta 6). Se ve así en la página de ventas.</span>
