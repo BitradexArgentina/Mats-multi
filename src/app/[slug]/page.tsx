@@ -11,6 +11,7 @@ import {
   IconCal,
   IconPin,
   IconWhatsApp,
+  Soc,
 } from "@/components/icons";
 import { PromoPopup } from "@/components/promo-popup";
 import { getBusiness, listItems } from "@/lib/business";
@@ -260,27 +261,27 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           )}
           {c.instagram && (
             <a
-              className="chip"
+              className="chip gap-2"
               href={`https://instagram.com/${c.instagram}`}
               target="_blank"
               rel="noopener"
             >
-              Instagram
+              <Soc k="ig" size={18} /> Instagram
             </a>
           )}
           {c.tiktok && (
             <a
-              className="chip"
+              className="chip gap-2"
               href={`https://www.tiktok.com/@${c.tiktok}`}
               target="_blank"
               rel="noopener"
             >
-              TikTok
+              <Soc k="tk" size={18} /> TikTok
             </a>
           )}
           {c.facebook && (
             <a
-              className="chip"
+              className="chip gap-2"
               href={
                 /^https:\/\//.test(c.facebook)
                   ? c.facebook
@@ -289,7 +290,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
               target="_blank"
               rel="noopener"
             >
-              Facebook
+              <Soc k="fb" size={18} /> Facebook
             </a>
           )}
         </div>
@@ -352,6 +353,13 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
 
       {plan.map(({ key, show }) =>
         show ? <Fragment key={key}>{blocks[key]}</Fragment> : null,
+      )}
+      {c.whatsapp && (
+        // Botón flotante de WhatsApp, igual al de Luciana (logo, pulso y saltito) con el número de la tienda.
+        <a className="wafab" aria-label="Escribinos por WhatsApp" href={waLink(c.whatsapp, `👋 ¡Hola ${biz.name}! Quisiera hacerles una consulta. ¡Gracias! 😊`)} target="_blank" rel="noopener">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/soc/wa.webp" width={60} height={60} alt="" aria-hidden="true" />
+        </a>
       )}
       {promo && (
         <PromoPopup

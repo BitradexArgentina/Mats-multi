@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { BrandLogo } from "./brand-logo";
 import { useCart } from "./cart";
 import type { Contact } from "@/types/db";
-import { IconCal, IconCart, IconPin, IconSearch, IconWhatsApp } from "./icons";
+import { IconCal, IconCart, IconSearch, IconWhatsApp, Soc } from "./icons";
 import { SideMenu, type MenuSection } from "./side-menu";
 
 export function StoreHeader({ slug, name, logo, tag, cats = [], contact = {}, aca = false, gift = false }: { slug: string; name: string; logo?: string; tag?: string; cats?: string[]; contact?: Contact; aca?: boolean; gift?: boolean }) {
@@ -76,9 +76,6 @@ const I = {
   gift: svg('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/>'),
   cap: svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>'),
   doc: svg('<path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>'),
-  ig: svg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/>'),
-  fb: svg('<path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H7v3.5h2V21h3.5v-8.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/>'),
-  tt: svg('<path d="M15 3c.4 2.6 2 4.2 5 4.5V11c-2 0-3.6-.6-5-1.6V16a5 5 0 1 1-5-5v3.4a1.7 1.7 0 1 0 1.6 1.7V3z"/>'),
 };
 
 function Menu({ slug, name, logo, tag, cats, contact, aca, gift }: { slug: string; name: string; logo?: string; tag?: string; cats: string[]; contact: Contact; aca: boolean; gift: boolean }) {
@@ -101,10 +98,10 @@ function Menu({ slug, name, logo, tag, cats, contact, aca, gift }: { slug: strin
       group: { icon: I.phone },
       items: [
         ...(contact.whatsapp ? [{ icon: <IconWhatsApp size={21} />, label: "WhatsApp", href: `https://wa.me/${contact.whatsapp}`, external: true }] : []),
-        ...(contact.instagram ? [{ icon: I.ig, label: "Instagram", href: /^https?:/.test(contact.instagram) ? contact.instagram : `https://instagram.com/${at(contact.instagram)}`, external: true }] : []),
-        ...(contact.facebook ? [{ icon: I.fb, label: "Facebook", href: /^https?:/.test(contact.facebook) ? contact.facebook : `https://facebook.com/${at(contact.facebook)}`, external: true }] : []),
-        ...(contact.tiktok ? [{ icon: I.tt, label: "TikTok", href: /^https?:/.test(contact.tiktok) ? contact.tiktok : `https://tiktok.com/@${at(contact.tiktok)}`, external: true }] : []),
-        ...(maps ? [{ icon: <IconPin size={21} />, label: "Cómo llegar", href: maps, external: true }] : []),
+        ...(contact.instagram ? [{ icon: <Soc k="ig" size={21} />, label: "Instagram", href: /^https?:/.test(contact.instagram) ? contact.instagram : `https://instagram.com/${at(contact.instagram)}`, external: true }] : []),
+        ...(contact.facebook ? [{ icon: <Soc k="fb" size={21} />, label: "Facebook", href: /^https?:/.test(contact.facebook) ? contact.facebook : `https://facebook.com/${at(contact.facebook)}`, external: true }] : []),
+        ...(contact.tiktok ? [{ icon: <Soc k="tk" size={21} />, label: "TikTok", href: /^https?:/.test(contact.tiktok) ? contact.tiktok : `https://tiktok.com/@${at(contact.tiktok)}`, external: true }] : []),
+        ...(maps ? [{ icon: <Soc k="maps" size={21} />, label: "Cómo llegar", href: maps, external: true }] : []),
       ],
     },
     {

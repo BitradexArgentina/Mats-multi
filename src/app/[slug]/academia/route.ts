@@ -1,11 +1,10 @@
 import { cookies } from "next/headers";
 import { academiaHtml, academiaOn } from "@/lib/academia";
-import { getBusiness, listItems, matsOffer, planDefaults } from "@/lib/business";
+import { getBusiness, listItems, matsOffer } from "@/lib/business";
 import { daysLeft, isLive } from "@/lib/features";
-import { nextPlan } from "@/lib/plan-sales";
 import { createClient } from "@/lib/supabase/server";
 
-type AcaPlan = { trial: boolean; live: boolean; left: number; grace: number; early: number; label: string; month: number; list: number; founder: number; go: string; up: { label: string; price: number; adds: string[]; more: number } | null };
+type AcaPlan = { trial: boolean; live: boolean; left: number; grace: number; early: number; founder: number; go: string };
 
 /** Academia + campus de la tienda (/[slug]/academia). Solo si Mats se la habilitó y la tienda está activa. */
 export async function GET(req: Request, { params }: RouteContext<"/[slug]/academia">) {
@@ -23,21 +22,16 @@ export async function GET(req: Request, { params }: RouteContext<"/[slug]/academ
     // Cartel del plan en el panel de la academia (igual que en el panel de la tienda), solo para el dueño.
     const left = daysLeft(biz);
     if (staff && left != null && (biz.plan === "free" || left <= 5 || !isLive(biz))) {
-      const [{ data: q }, offer, plans] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), matsOffer(), planDefaults()]);
-      const tier = String(q?.tier ?? "pro");
-      const up = nextPlan(tier, (q?.plans ?? {}) as Parameters<typeof nextPlan>[1], plans as Record<string, readonly string[]>);
+      const offer = await matsOffer();
       plan = {
         trial: biz.plan === "free",
         live: isLive(biz),
         left,
         grace: offer.grace,
         early: offer.early,
-        label: q?.plans?.[tier]?.label ?? "",
-        month: Number(q?.month ?? 0),
-        list: Number(q?.list ?? 0),
-        founder: Boolean(q?.founder) && Number(q?.fpct ?? 0) > 0 ? Number(q?.fpct) : 0,
+        // Precio fundador solo si quedan lugares (el detalle exacto está en Mi cuenta → Plan).
+        founder: offer.fpct > 0 && offer.left > 0 ? offer.fpct : 0,
         go: `/${biz.slug}/admin/cuenta#plan`,
-        up: up ? { label: up.label, price: up.price, adds: up.adds.slice(0, 6), more: Math.max(0, up.adds.length - 6) } : null,
       };
     }
   }

@@ -384,3 +384,12 @@ select option { background: var(--s1); color: var(--ink); }
 .rs-toast { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
 .rs-toast.rs-on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .rs-toast { transform: none; transition: none; } }
+
+/* Botón flotante de WhatsApp de la tienda: copiado de Luciana (anillo que se agranda + saltito). */
+.wafab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px #0004;animation:hop 6s infinite}
+.wafab img{width:60px;height:60px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.wafab::before{content:'';position:absolute;inset:0;border-radius:50%;background:#25d366;opacity:.55;z-index:-1;animation:wapls 2.2s ease-out infinite;pointer-events:none}
+@keyframes hop{0%,90%,100%{transform:translateY(0)}93%{transform:translateY(-12px)}96%{transform:translateY(0)}98%{transform:translateY(-4px)}}
+@keyframes wapls{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(1.45);opacity:0}}
+@media(prefers-reduced-motion:reduce){.wafab,.wafab::before{animation:none}}
+img.soci{display:inline-block;vertical-align:middle;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
