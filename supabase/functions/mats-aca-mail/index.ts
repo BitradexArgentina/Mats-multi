@@ -82,6 +82,8 @@ ${btn ? `<div style="text-align:center;margin-top:20px">${btn}</div>` : ""}
 </div>
 <div style="padding:0 24px 24px;text-align:center;font-size:13px;color:#7a7365;line-height:1.6">Gracias por formar parte de ${esc(name)}.</div></div>
 <p style="text-align:center;font-size:11px;color:#a59d8e;margin:14px 0 0">${esc(name)} · Plataforma Multi Mats</p></div>`;
+    // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+    await sb.rpc("mail_take", { p_kind: "aca_estado", p_prio: true });
     const r0 = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
@@ -187,6 +189,8 @@ ${wa ? `¿Tenés alguna duda? Escribinos por <a href="https://wa.me/${wa}" style
         : access
           ? `Pago recibido y acceso al campus · ${course?.t ?? "Curso"} · ${name}`
           : `Pago recibido · ${course?.t ?? "Curso"} · ${name}`;
+  // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+  await sb.rpc("mail_take", { p_kind: "aca_acceso", p_prio: true });
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { PlanBuy } from "@/components/plan-buy";
-import { Fragment, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { formatPrice } from "@/lib/format";
 import { MatsBrand } from "@/components/mats-brand";
 import { LandingAcademia } from "@/components/landing-academia";
@@ -238,6 +238,7 @@ export default function Home() {
 
         {/* DEMOS */}
         <Demos />
+        <AcademyDemos />
 
         {/* PRODUCTO */}
         <section className="space-y-10 lg:space-y-14">
@@ -521,6 +522,7 @@ function Ctas({ o }: { o: Offer | null }) {
 }
 
 const DEMOS = [
+  { slug: "demo", name: "Mats Studio", rubro: "Cejas, pestañas y uñas", tags: ["Turnos con seña", "Productos", "Academia de pestañas"] },
   { slug: "aura-estetica", name: "Aura Estética", rubro: "Estética y belleza", tags: ["Turnos con seña", "Productos", "Cursos de colorimetría"] },
   { slug: "fox-barber", name: "Fox Barber Club", rubro: "Barbería", tags: ["Turnos por barbero", "Productos", "Curso de barbería"] },
   { slug: "clinica-vitalis", name: "Clínica Vitalis", rubro: "Clínica y odontología", tags: ["Turnos por especialista", "Productos", "Curso de RCP"] },
@@ -535,9 +537,9 @@ function Demos() {
       <div className="space-y-3">
         <Kicker>Tiendas reales, funcionando</Kicker>
         <H2>Así se va a ver tu negocio</H2>
-        <Lead>Cinco negocios demo hechos con Multi Mats, cada uno con su tienda, su turnero y su academia. Entrá, mirá y probá cómo reserva tu cliente.</Lead>
+        <Lead>Seis negocios demo hechos con Multi Mats, cada uno con su tienda, su turnero y su academia. Entrá, mirá y probá cómo reserva tu cliente.</Lead>
       </div>
-      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
         {DEMOS.map((d) => (
           <div key={d.slug} className="w-[230px] shrink-0 snap-center space-y-5 lg:w-auto">
             <Link href={`/${d.slug}`} className="block transition hover:-translate-y-1">
@@ -566,6 +568,36 @@ function Demos() {
         ))}
       </div>
       <p className="text-center text-[13px] text-[var(--soft)]">Son negocios de demostración: recorré todo y mirá el turnero, la tienda y la academia como los ve tu cliente.</p>
+    </section>
+  );
+}
+
+/** Las academias de las mismas demos: cada una se recorre como la ve un estudiante. */
+function AcademyDemos() {
+  return (
+    <section id="academias" className="scroll-mt-6 space-y-6">
+      <div className="space-y-3">
+        <Kicker>Academias online, funcionando</Kicker>
+        <H2>Así se ve tu academia</H2>
+        <Lead>Cursos con pago online, campus para tus estudiantes y certificado. Entrá a cada academia demo y mirá lo que ve quien se inscribe.</Lead>
+      </div>
+      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+        {DEMOS.map((d) => (
+          <div key={d.slug} className="w-[230px] shrink-0 snap-center space-y-5 lg:w-auto">
+            <Link href={`/${d.slug}/academia`} className="block transition hover:-translate-y-1">
+              <Phone src={`/landing/demo/aca-${d.slug}.jpg`} alt={`Academia demo ${d.name}`} made />
+            </Link>
+            <div className="space-y-2 pt-1 text-center">
+              <p className="eyebrow !text-[10px]">Academia</p>
+              <b className="block font-display text-[21px] leading-tight">{d.name}</b>
+              <p className="text-[12px] text-[var(--soft)]">{d.tags[2]}</p>
+              <Link href={`/${d.slug}/academia`} className="btn btn-primary !min-h-10 !rounded-xl !px-2 text-[13px]">
+                Ver academia
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -624,7 +656,7 @@ async function Price() {
                   </div>
                   <p className="text-[14px] leading-snug text-[var(--soft)] lg:min-h-[44px]">{v.hint}</p>
                 </div>
-                <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={Number(v.pro_price) || 0} top={top} trial={o.trial} />
+                <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={v.extra_off ? 0 : Number(v.pro_price) || 0} top={top} trial={o.trial} />
                 <p className="text-[12px] uppercase tracking-[.16em] text-[var(--pk)]">{count} herramientas incluidas</p>
                 <ul className="space-y-2 text-[14px]">
                   {pts.map((t) => (
@@ -667,62 +699,6 @@ async function Price() {
             </div>
           );
         })}
-      </div>
-
-      {/* Comparación completa, ordenada por grupos para decidir rápido */}
-      <div className="space-y-3">
-        <h3 className="title-grad text-center text-[26px] leading-tight sm:text-[32px]">Compará los planes</h3>
-        <div className="no-scrollbar card overflow-x-auto !rounded-2xl">
-          <table className="w-full min-w-[560px] table-fixed text-left text-[13px] leading-snug">
-            <thead>
-              <tr className="border-b border-[var(--gold-soft)]">
-                <th className="sticky left-0 z-[1] w-[170px] bg-[#0d0b08] p-3 sm:w-[300px]" />
-                {list.map(([k, v]) => (
-                  <th key={k} className={`p-3 text-center text-[11px] uppercase tracking-[.14em] ${k === "pro" ? "bg-[rgba(212,170,85,.08)] text-[var(--pk)]" : "text-[var(--soft)]"}`}>
-                    {v.label}
-                    <span className="price mt-1 block text-[15px] normal-case tracking-normal">{formatPrice(Number(v.price), "ARS")}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {SALE_GROUPS.map((g) => (
-                <Fragment key={g.title}>
-                  <tr>
-                    <td colSpan={list.length + 1} className="sticky left-0 bg-[#0d0b08] px-3 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[.18em] text-[var(--pk)]">
-                      {g.title}
-                    </td>
-                  </tr>
-                  {g.keys.map(([f, t]) => (
-                    <tr key={f} className="border-b border-[var(--hair)]">
-                      <td className="sticky left-0 z-[1] bg-[#0d0b08] px-3 py-2.5">{t}</td>
-                      {list.map(([k]) => (
-                        <td key={k} className={`px-2 py-2.5 text-center ${k === "pro" ? "bg-[rgba(212,170,85,.08)]" : ""}`}>
-                          {has(planList(k, plans), f) ? (
-                            <span className="inline-flex text-[var(--pk)]">
-                              <IconCheck size={16} />
-                            </span>
-                          ) : (
-                            <span className="text-[var(--soft)] opacity-40">—</span>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </Fragment>
-              ))}
-              <tr>
-                <td className="sticky left-0 z-[1] bg-[#0d0b08] px-3 py-2.5">Profesionales incluidos</td>
-                {list.map(([k, v]) => (
-                  <td key={k} className={`p-3 text-center font-semibold ${k === "pro" ? "bg-[rgba(212,170,85,.08)]" : ""}`}>
-                    {Math.max(1, Number(v.pros) || 1)}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-center text-[12px] text-[var(--soft)] sm:hidden">Deslizá la tabla para ver todos los planes →</p>
       </div>
 
       <p className="flex items-center justify-center gap-2 text-center text-[13px] text-[var(--soft)]">

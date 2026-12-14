@@ -155,6 +155,8 @@ ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu
 <p style="margin:12px 0 0;font-size:13px;color:#5d574b">Podés cambiar la clave cuando quieras desde Más · Mi cuenta.</p></div>` +
       btn("Entrar a mi panel", login) +
       p(`<b>Primeros pasos:</b>`) + list(["Entrá con tu usuario y tu clave.", "Cargá tus servicios, tu logo y tus datos de cobro.", "Compartí tu link y recibí tu primera reserva."]));
+    // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+    await sb.rpc("mail_take", { p_kind: "accesos", p_prio: true });
     const ok = await send(key, sender, r.email, `Tus accesos a Multi Mats · ${r.business}`, html);
     if (!ok) await fail();
     return Response.json({ ok });
@@ -175,6 +177,10 @@ ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu
       left: r.active_until ? (new Date(r.active_until).getTime() - now) / DAY : 99,
       early: ["d12", "fin"].includes(k) ? (pc?.early_pct ?? 0) : 0, tier: r.tier ?? "pro", meta, days: pc?.trial_days ?? 15,
     };
+    // Mails de venta: solo si queda cupo en el día (los accesos, claves y recordatorios tienen prioridad).
+    // Si no hay cupo, no se marca y sale mañana.
+    const { data: can, error: ce } = await sb.rpc("mail_take", { p_kind: "prueba", p_prio: false });
+    if (!ce && can === false) break;
     const m = mail(k, c);
     // Se marca antes de mandar: si Brevo falla, no se repite todos los días.
     const { error: dup } = await sb.from("trial_mails").insert({ business_id: r.id, step: k });

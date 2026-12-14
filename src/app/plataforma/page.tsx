@@ -18,6 +18,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
 import { Solicitudes, Transferencias, VentasConfig } from "./ventas";
 import { Seguimiento } from "./seguimiento";
+import { DeletedNote } from "./deleted-note";
+import { MailUsage } from "./mail-usage";
 
 export const metadata = { title: "Panel maestro" };
 
@@ -166,7 +168,7 @@ async function update(id: string, form: FormData) {
     max_items: intOrNull(form, "max_items"),
     max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
     max_courses: intOrNull(form, "max_courses"),
-    max_photos: Math.min(10, Math.max(1, intOrNull(form, "max_photos", 10) ?? 2)),
+    max_photos: Math.min(8, Math.max(1, intOrNull(form, "max_photos", 8) ?? 2)),
   };
   // Vigencia: "Sin vencimiento" borra la fecha; N días renueva desde hoy (y reactiva).
   const vig = String(form.get("vigencia") ?? "keep");
@@ -248,6 +250,8 @@ async function savePlans(form: FormData) {
       order: i + 1,
       pros: Math.min(50, Math.max(1, Math.round(Number(form.get(`pros_${k}`)) || 1))),
       pro_price: Math.max(0, Math.round(Number(String(form.get(`pro_price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
+      // Interruptor: si está apagado, el plan no deja sumar profesionales extra (ni en ventas ni en el panel).
+      extra_off: form.get(`extra_on_${k}`) !== "on",
       // Turnos por mes (0 = sin límite): cuida la base gratis en los planes baratos.
       max_turnos: Math.max(0, Math.min(100000, Math.round(Number(String(form.get(`max_turnos_${k}`) ?? "").replace(/\D/g, "")) || 0))),
       bullets: String(form.get(`bullets_${k}`) ?? "")
@@ -385,7 +389,7 @@ async function Master({
           {error}
         </p>
       )}
-      {typeof sp.deleted === "string" && <p className="card p-3 text-sm">🗑️ Tienda /{sp.deleted} eliminada con todo lo suyo.</p>}
+      {typeof sp.deleted === "string" && <DeletedNote slug={sp.deleted} />}
       {pwChanged && (
         <p className="card p-3 text-sm">
           Listo, la contraseña del dueño quedó cambiada.
@@ -476,6 +480,13 @@ async function Master({
                         <span className="muted">Profesional extra ($ por mes)</span>
                         <input name={`pro_price_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.pro_price ?? ""} className={field} />
                       </label>
+                      <label className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm sm:col-span-2">
+                        <input type="checkbox" name={`extra_on_${p.key}`} defaultChecked={!meta[p.key]?.extra_off} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
+                        <span>
+                          <b className="block font-semibold">Permitir sumar profesionales extra</b>
+                          <small className="muted">Apagado: este plan queda con los profesionales incluidos. No aparece el «+» en la página de ventas, al contratar ni en el panel del dueño.</small>
+                        </span>
+                      </label>
                       <label className="space-y-1 text-sm sm:col-span-2">
                         <span className="muted">Turnos por mes (vacío o 0 = sin límite)</span>
                         <input name={`max_turnos_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.max_turnos || ""} className={field} />
@@ -529,6 +540,7 @@ async function Master({
         </label>
         <button className="btn btn-primary !w-auto px-4">Guardar</button>
       </form>
+      <MailUsage supabase={supabase} />
       <form id="promo-ventas" action={saveSalesPromo} className="card scroll-mt-4 space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
           <span>
@@ -713,6 +725,21 @@ async function Master({
                 {sp.saved === b.id && (
                   <p className="text-sm text-emerald-300">Cambios guardados.</p>
                 )}
+                <details className="rounded-xl border border-red-400/30 p-3">
+                  <summary className="cursor-pointer text-[13px] font-semibold text-red-300">{planKey(b) === "academia" ? "Eliminar academia" : "Eliminar tienda"}</summary>
+                  <form action={removeBusiness.bind(null, b.id, b.slug)} className="mt-3 space-y-2">
+                    <p className="text-[12.5px] text-[var(--soft)]">
+                      Se borra para siempre: servicios, turnos, clientes, academia, fotos y el usuario del dueño (su email y su WhatsApp quedan libres para otra prueba). No se puede deshacer.
+                    </p>
+                    <label className="block space-y-1 text-sm">
+                      <span className="muted">
+                        Para confirmar, escribí <b className="select-all text-[var(--ink)]">{b.slug}</b>
+                      </span>
+                      <input name="confirm" autoComplete="off" required className={field} />
+                    </label>
+                    <button className="btn !min-h-11 !w-auto border border-red-400/50 !px-4 !text-[13px] text-red-300">Eliminar para siempre</button>
+                  </form>
+                </details>
                 <form action={update.bind(null, b.id)} className="space-y-3">
                   <span className="block text-[13px]">
                     Dueño:{" "}
@@ -804,9 +831,9 @@ async function Master({
                       name="max_photos"
                       type="number"
                       min={1}
-                      max={10}
+                      max={8}
                       defaultValue={b.max_photos ?? 2}
-                      hint="de 1 a 10 · se ve en el panel de la tienda"
+                      hint="de 1 a 8 · se ve en el panel de la tienda"
                     />
                   </div>
                   <label className="block space-y-1 text-sm">
@@ -874,21 +901,6 @@ async function Master({
                     Cambiar contraseña
                   </button>
                 </form>
-                <details className="rounded-xl border border-red-400/30 p-3">
-                  <summary className="cursor-pointer text-[13px] font-semibold text-red-300">Eliminar tienda</summary>
-                  <form action={removeBusiness.bind(null, b.id, b.slug)} className="mt-3 space-y-2">
-                    <p className="text-[12.5px] text-[var(--soft)]">
-                      Se borra para siempre: servicios, turnos, clientes, academia, fotos y el usuario del dueño (su email y su WhatsApp quedan libres para otra prueba). No se puede deshacer.
-                    </p>
-                    <label className="block space-y-1 text-sm">
-                      <span className="muted">
-                        Para confirmar, escribí <b className="select-all text-[var(--ink)]">{b.slug}</b>
-                      </span>
-                      <input name="confirm" autoComplete="off" required className={field} />
-                    </label>
-                    <button className="btn !min-h-11 !w-auto border border-red-400/50 !px-4 !text-[13px] text-red-300">Eliminar para siempre</button>
-                  </form>
-                </details>
               </div>
             </details>
           );

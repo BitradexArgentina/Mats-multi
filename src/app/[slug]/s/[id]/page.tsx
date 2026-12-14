@@ -52,7 +52,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
     : null;
   const turnero = hasFeature(biz, "turnero") && !biz.booking.paused;
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
-  const photos = item.media.filter((m) => m.type === "image").map((m) => m.url).slice(0, Math.min(10, Math.max(1, biz.max_photos ?? 2)));
+  const photos = item.media.filter((m) => m.type === "image").map((m) => m.url).slice(0, Math.min(8, Math.max(1, biz.max_photos ?? 2)));
   const image = photos[0];
   const isService = item.kind === "service" && item.duration_min;
   const price = Number(item.price);

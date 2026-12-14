@@ -382,7 +382,8 @@ document.addEventListener("change",function(e){if(e.target&&e.target.id==="crtu"
 document.head.appendChild(st)})();
 
 /* Pie de la academia: igual al de las tiendas, con el logo oficial de Mats y su lema (sin «Multi Mats» ni teléfono). */
-(function(){function add(){document.querySelectorAll("footer .w").forEach(function(w){if(w.querySelector(".mm-by"))return;var a=document.createElement("a");a.className="mm-by";a.href="/";a.setAttribute("aria-label","Mats · Estrategia. Creación. Evolución.");a.innerHTML='<img src="/brand/mats-logo-foot.webp" alt="Mats · Estrategia. Creación. Evolución." width="600" height="217">';a.style.cssText="display:block;width:150px;margin:12px auto 0;opacity:.9";a.firstChild.style.cssText="display:block;width:100%;height:auto";w.appendChild(a)})}
+(function(){var st=document.createElement("style");st.textContent="footer{padding:14px 0 10px!important}body:has(footer .mm-by){padding-bottom:0!important}.mm-by{display:block;width:118px;margin:8px auto 0;opacity:.92}.mm-by img{display:block;width:100%;height:auto}.mm-byt{display:block;margin:4px auto 0;max-width:270px;font-size:11px;line-height:1.45;color:var(--m)}.mm-byt b{color:var(--g);font-weight:600}";document.head.appendChild(st);
+function add(){document.querySelectorAll("footer .w").forEach(function(w){if(w.querySelector(".mm-by"))return;var a=document.createElement("a");a.className="mm-by";a.href="/";a.setAttribute("aria-label","Multi Mats: creá tu tienda gratis");a.innerHTML='<img src="/brand/mats-logo-foot.webp" alt="Mats · Estrategia. Creación. Evolución." width="600" height="217">';w.appendChild(a);var t=document.createElement("a");t.className="mm-byt";t.href="/";t.innerHTML='Tocá el logo y conocé Multi Mats: <b>creá tu tienda o tu academia gratis</b>.';w.appendChild(t)})}
 add();new MutationObserver(add).observe(document.body,{childList:true,subtree:true})})();
 
 /* ---------- Inicio del panel de la academia: primero lo que hay que aprobar, claro y en orden ---------- */
@@ -818,3 +819,18 @@ drawer=function(){var S=D.site||{},own=!!(MATS.staff||(CL&&CL.owner)),inPanel=/^
 var MMSOC={wa:"wa",ig:"ig",fb:"fb",tk:"tk",maps:"maps",yt:"yt",google:"google"};
 function SOCI(k,s){return'<img src="/soc/'+k+'.webp" width="'+s+'" height="'+s+'" alt="" aria-hidden="true" decoding="async" style="display:inline-block;vertical-align:middle;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))">'}
 IGI=function(s){return SOCI("ig",s)};FBI=function(s){return SOCI("fb",s)};WAI=function(s){return SOCI("wa",s)};TKI=function(s){return SOCI("tk",s)};
+
+/* Vista previa del campus para el dueño: ve exactamente lo que ve un estudiante con todos los cursos online.
+   Es solo en memoria: no se guarda nada ni se crea ningún estudiante. «Volver al panel» recarga el panel. */
+function mmPreview(){
+ var cs=(D.courses||[]).filter(function(c){return c.act!==false&&c.tipo==="online"});
+ if(!cs.length){toast("Primero creá un curso online");return}
+ window.MM_PV=true;save=function(){};saveLocal=function(){};try{cloudPush=function(){}}catch(e){}
+ logoutAll=function(){mmPreviewExit()};
+ var me="vista-previa@campus";D.students=(D.students||[]).filter(function(s){return s.email!==me});
+ cs.forEach(function(c){D.students.push({id:"pv_"+c.id,email:me,name:"Estudiante (vista previa)",cid:c.id,st:"pagado",pst:"",pass:"x",must:false,exp:Date.now()+365*DAY,total:c.price||0,paid:c.price||0,cuotas:1,paidN:1,at:Date.now()})});
+ D.me=me;cxCur="";
+ var bar=document.getElementById("mmpvbar");if(!bar){bar=document.createElement("div");bar.id="mmpvbar";bar.style.cssText="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;background:#14110d;border:1px solid var(--g);box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:13px;color:#f3ead6;white-space:nowrap";bar.innerHTML='<span>👀 Vista de estudiante</span><button class="btn s g" style="margin:0" id="mmpvx">Volver al panel</button>';document.body.appendChild(bar);document.getElementById("mmpvx").onclick=mmPreviewExit}
+ if(location.hash!=="#/campus")history.replaceState(null,"","#/campus");campus();window.scrollTo(0,0)}
+function mmPreviewExit(){location.hash="#/panel";location.reload()}
+var pResumen_pv=pResumen;pResumen=function(){return'<div class="card" style="margin:0 0 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-color:var(--g)"><div style="flex:1;min-width:190px"><b style="display:block">Campus de estudiantes</b><span class="m" style="font-size:13px">Mirá tus cursos y el campus exactamente como los ven tus estudiantes. No se guarda nada.</span></div><button class="btn s g" style="margin:0" onclick="mmPreview()">👀 Entrar al campus de estudiantes</button></div>'+pResumen_pv()};

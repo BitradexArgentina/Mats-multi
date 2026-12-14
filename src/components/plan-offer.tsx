@@ -34,6 +34,8 @@ export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = f
   const cur = q?.plans?.[q?.tier ?? "pro"];
   const extra = Number(q?.extra ?? 0);
   const proPrice = Number(cur?.pro_price ?? 0);
+  // Mats puede apagar los profesionales extra por plan: el dueño solo puede quitar los que ya tenía.
+  const extraOff = !!cur?.extra_off;
   // Profesionales: los que trae el plan + los extra que suma el dueño (cada uno suma al abono).
   const pros = pick ? (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--hair)] p-3 text-sm">
@@ -41,17 +43,19 @@ export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = f
         <b className="block">{Number(q?.pros ?? 1) + extra} profesionales</b>
         <small className="muted block">
           {q?.pros ?? 1} incluidos en tu plan{extra ? ` + ${extra} extra` : ""}
-          {proPrice > 0 ? ` · cada extra suma ${formatPrice(proPrice, "ARS")} por mes y se habilita con el pago` : ""}
+          {proPrice > 0 && !extraOff ? ` · cada extra suma ${formatPrice(proPrice, "ARS")} por mes y se habilita con el pago` : ""}
         </small>
       </span>
-      {proPrice > 0 && (
+      {proPrice > 0 && (!extraOff || extra > 0) && (
         <span className="flex shrink-0 items-center gap-1.5">
           <form action={setExtra.bind(null, slug, businessId, extra - 1)}>
             <button disabled={!extra} aria-label="Quitar profesional" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] text-lg disabled:opacity-30">−</button>
           </form>
-          <form action={setExtra.bind(null, slug, businessId, extra + 1)}>
-            <button aria-label="Sumar profesional" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--pk)] text-lg text-[var(--pk)]">+</button>
-          </form>
+          {!extraOff && (
+            <form action={setExtra.bind(null, slug, businessId, extra + 1)}>
+              <button aria-label="Sumar profesional" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--pk)] text-lg text-[var(--pk)]">+</button>
+            </form>
+          )}
         </span>
       )}
     </div>

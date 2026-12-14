@@ -38,6 +38,8 @@ Deno.serve(async (req: Request) => {
 </div>
 <div style="padding:18px 24px 24px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#d4aa55;color:#17130b;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">${free ? "Reservar de nuevo" : "Enviar mi comprobante"}</a></div>
 </div></div>`;
+      // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+      await sb.rpc("mail_take", { p_kind: "comprobante", p_prio: true });
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
@@ -90,6 +92,8 @@ ${row("💆", `<b>${esc(r.service)}</b>`)}${row("📅", `${esc(when)} h`)}${r.ad
 <a href="${esc(link)}" style="display:block;margin-top:10px;border:1px solid #3a2f1c;color:#f3ede2;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">${okLink ? "Cambiar día o cancelar" : "Ver mi turno"}</a></div>
 <p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Si no podés venir, avisanos desde ese link así le damos el lugar a otra persona. ¡Muchas gracias! 💛</p>
 </div></div>`;
+    // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+    await sb.rpc("mail_take", { p_kind: "recordatorio", p_prio: true });
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },

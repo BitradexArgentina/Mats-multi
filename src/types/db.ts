@@ -92,7 +92,7 @@ export type BookingConfig = {
 };
 
 /** Plan pago tal como lo edita Mats en Panel maestro → Planes. */
-export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[] };
+export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean };
 export type MatsBank = { alias?: string; cbu?: string; titular?: string; banco?: string; cuit?: string };
 
 export type Business = {
@@ -455,6 +455,7 @@ export type Database = {
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };
       bk_client_ok: { Args: { p_token: string; p_booking: string }; Returns: Json };
+      mail_usage: { Args: Record<string, never>; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
       order_approve: { Args: { p_order: string }; Returns: boolean };
       bk_block: {

@@ -9,7 +9,7 @@ export default async function Page() {
   const plans: BuyPlan[] = Object.entries(meta)
     .filter(([, v]) => v?.label && Number(v.price) > 0)
     .sort((a, b) => (a[1].order ?? 9) - (b[1].order ?? 9))
-    .map(([k, v]) => ({ k, label: String(v.label), hint: v.hint ?? "", price: Number(v.price), pros: Math.max(1, Number(v.pros) || 1), proPrice: Number(v.pro_price) || 0 }));
+    .map(([k, v]) => ({ k, label: String(v.label), hint: v.hint ?? "", price: Number(v.price), pros: Math.max(1, Number(v.pros) || 1), proPrice: v.extra_off ? 0 : Number(v.pro_price) || 0 }));
   return (
     <main className="store mx-auto w-full max-w-md flex-1 space-y-5 px-5 pb-16 pt-8 lg:max-w-xl">
       <MatsBrand link className="w-28" />

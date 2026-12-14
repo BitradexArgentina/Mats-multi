@@ -84,12 +84,14 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
 
   const plan = plans.find((p) => p.k === k) ?? plans[0];
   const per = year ? months : 1;
-  const monthly = plan.price + extra * plan.proPrice;
+  // Plan sin profesionales extra (lo apaga Mats en Planes): no se suman aunque vengan en el link.
+  const xtra = plan.proPrice > 0 ? extra : 0;
+  const monthly = plan.price + xtra * plan.proPrice;
   const total = (made?.amount ?? monthly) * per;
   const link = touched ? d.slug : toSlug(d.name);
   const detail = useMemo(
-    () => `Plan ${plan.label} · ${plan.pros + extra} profesional${plan.pros + extra === 1 ? "" : "es"}${extra ? ` (${extra} extra)` : ""} · ${year ? `1 año (${months} meses)` : "1 mes"}`,
-    [plan, extra, year, months],
+    () => `Plan ${plan.label} · ${plan.pros + xtra} profesional${plan.pros + xtra === 1 ? "" : "es"}${xtra ? ` (${xtra} extra)` : ""} · ${year ? `1 año (${months} meses)` : "1 mes"}`,
+    [plan, xtra, year, months],
   );
   const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-3 text-[15px] text-[var(--ink)]";
 
@@ -104,7 +106,7 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
       p_email: d.email.trim().toLowerCase(),
       p_phone: d.phone,
       p_tier: plan.k,
-      p_extra: extra,
+      p_extra: xtra,
       p_device: deviceId(),
     });
     if (error || !data?.ok) throw new Error(error?.message ?? "ERROR");

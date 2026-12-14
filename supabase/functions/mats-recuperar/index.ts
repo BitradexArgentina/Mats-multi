@@ -68,6 +68,8 @@ ${code ? `<div style="margin:18px 0 4px;padding:14px;border-radius:14px;backgrou
 <div style="padding:16px 24px 22px;text-align:center;font-size:12px;color:#a59d8e">${esc(name)} · Plataforma Multi Mats</div>
 </div></div>`;
 
+  // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
+  await sb.rpc("mail_take", { p_kind: "clave", p_prio: true });
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },

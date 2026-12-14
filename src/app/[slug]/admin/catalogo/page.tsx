@@ -12,6 +12,7 @@ import { formatDuration, formatPrice } from "@/lib/format";
 import type { DaySchedule, Item, Staff } from "@/types/db";
 import { cfg } from "@/lib/slots";
 import { StaffNameTip, StaffPick } from "./staff-pick";
+import { SHEET, readSheet, writeSheet } from "@/lib/sections";
 
 export const metadata = { title: "Catálogo" };
 
@@ -62,7 +63,7 @@ async function save(slug: string, id: string | null, form: FormData) {
     else redirect(`${back}&error=pro_falta`);
   }
   // Fotos: tantas como Mats le habilita a esta tienda (por defecto 2).
-  const maxPhotos = Math.min(10, Math.max(1, biz.max_photos ?? 2));
+  const maxPhotos = Math.min(8, Math.max(1, biz.max_photos ?? 2));
   const images = Array.from({ length: maxPhotos }, (_, i) => url(form, i ? `image${i + 1}` : "image"));
   const depRaw = txt(form, "deposit_pct", 5);
   const stockRaw = txt(form, "stock", 6);
@@ -72,7 +73,8 @@ async function save(slug: string, id: string | null, form: FormData) {
     name: txt(form, "name", 120) || "Sin nombre",
     category: txt(form, "category", 40) || "General",
     short: txt(form, "short", 120),
-    descr: txt(form, "descr", 2000),
+    // Descripción + ficha completa (qué incluye, antes, después…) en un solo texto con secciones «##».
+    descr: writeSheet(txt(form, "descr", 2000), Object.fromEntries(SHEET.map((f) => [f.k, txt(form, `sx_${f.k}`, 600)]))),
     price: num(form, "price", 0, 1e9, 0),
     old_price: num(form, "old_price", 0, 1e9, 0),
     duration_min:
@@ -185,6 +187,7 @@ async function Catalogo({
 
   if (showForm) {
     const it = editing;
+    const sx = readSheet(it?.descr);
     return (
       <form
         action={save.bind(null, slug, it?.id ?? null)}
@@ -212,19 +215,35 @@ async function Catalogo({
           placeholder="Pestañas, Cejas, Uñas…"
         />
         <Field label="Frase corta" name="short" defaultValue={it?.short} />
-        <Area label="Descripción" name="descr" defaultValue={it?.descr} />
-        <p className="text-xs muted">
-          Para secciones desplegables escribí una línea que empiece con ## y el
-          título, por ejemplo “## Qué incluye”, “## Antes del turno”, “##
-          Cuidados después”.
-        </p>
+        <Area label="Descripción" name="descr" defaultValue={sx.text} />
+        <details open={Object.values(sx.sheet).some(Boolean)} className="rounded-xl border border-[var(--gold-line)] bg-[var(--s1)] p-3 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-2">
+            <span className="text-lg">💅</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[14.5px]">Ficha completa del servicio (opcional)</b>
+              <small className="muted">Qué incluye, cómo venir y cómo cuidarse después</small>
+            </span>
+            <span className="text-lg text-[var(--pk)]">⌄</span>
+          </summary>
+          <div className="mt-3 space-y-3">
+            <p className="rounded-lg bg-black/25 p-2.5 text-[12.5px] leading-relaxed text-[var(--soft)]">
+              <b className="text-[var(--ink)]">Para qué sirve:</b> tu cliente llega sabiendo qué incluye el servicio y cómo prepararse. Te ahorra preguntas por WhatsApp, evita turnos perdidos (por ejemplo, alguien que viene maquillado o que no puede hacérselo) y da confianza para reservar. 📍 Se ve en la ficha del servicio, cada punto en un desplegable. Lo que dejes vacío no aparece.
+            </p>
+            {SHEET.map((f) => (
+              <label key={f.k} className="block space-y-1 text-sm">
+                <span className="muted">{f.t}</span>
+                <textarea name={`sx_${f.k}`} maxLength={600} rows={2} defaultValue={sx.sheet[f.k] ?? ""} placeholder={f.ph} className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)] outline-none focus:border-[var(--pk)]" />
+              </label>
+            ))}
+          </div>
+        </details>
         {hasFeature(biz, "fotos") ? (
           <div className="space-y-3">
             <p className="text-[12.5px] text-[var(--soft)]">
-              {(biz.max_photos ?? 2) === 1 ? "1 foto" : `Hasta ${Math.min(10, biz.max_photos ?? 2)} fotos`} por producto o servicio. Ideal cuadradas de 1080 × 1080 px, fotos reales de tu trabajo con buena luz. Se achican solas para que tu tienda cargue rápido. 📍 Se ven en la tienda: la primera en la lista y todas en la ficha del servicio.
+              {(biz.max_photos ?? 2) === 1 ? "1 foto" : `Hasta ${Math.min(8, biz.max_photos ?? 2)} fotos`} por producto o servicio. Ideal cuadradas de 1080 × 1080 px, fotos reales de tu trabajo con buena luz. Se achican solas para que tu tienda cargue rápido. 📍 Se ven en la tienda: la primera en la lista y todas en la ficha del servicio.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {Array.from({ length: Math.min(10, Math.max(1, biz.max_photos ?? 2)) }, (_, i) => (
+              {Array.from({ length: Math.min(8, Math.max(1, biz.max_photos ?? 2)) }, (_, i) => (
                 <ImageUpload key={i} label={i ? `Foto ${i + 1} (opcional)` : "Foto 1 (la principal)"} name={i ? `image${i + 1}` : "image"} businessId={biz.id} folder="items" max={1080} defaultValue={it?.media[i]?.url} />
               ))}
             </div>
