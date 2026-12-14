@@ -192,7 +192,7 @@ export function salesPromo(): Promise<SalesPromo | null> {
   );
 }
 
-export type RecentSale = { k: string; n: string | null; tier: string; amount: number; at: string };
+export type RecentSale = { k: string; kind?: "buy" | "trial"; n: string | null; tier: string; amount: number; at: string };
 /** Compras reales de planes de los últimos 30 días, anonimizadas (recent_sales). */
 export function recentSales(): Promise<RecentSale[]> {
   return memo("recent-sales", 60_000, () =>

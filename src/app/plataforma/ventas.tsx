@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
-type Signup = { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: string; business_id: string | null };
+type Signup = { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: string; business_id: string | null; toast?: boolean };
 
 async function admin() {
   const supabase = await createClient();
@@ -35,6 +35,16 @@ async function discard(id: string) {
   const supabase = await admin();
   await supabase.from("signups").update({ status: "descartada" }).eq("id", id).eq("status", "nueva");
   redirect("/plataforma?s=solicitudes");
+}
+
+/** Mostrar u ocultar esta prueba en los avisos de «actividad reciente» de la página de ventas. */
+async function setToast(id: string, on: boolean) {
+  "use server";
+  const supabase = await admin();
+  await supabase.from("signups").update({ toast: on }).eq("id", id);
+  revalidateTag("recent-sales", { expire: 0 });
+  forget("recent-sales");
+  redirect(`/plataforma?s=solicitudes#sol-${id}`);
 }
 
 async function removeSignup(id: string) {
@@ -124,6 +134,12 @@ export async function Solicitudes({ supabase }: { supabase: Sb }) {
                 <a href={`/${s.slug}/admin`} className="brand text-[13px] underline">
                   Ir al panel de la tienda
                 </a>
+              )}
+              {s.status === "aprobada" && s.business_id && (
+                <form action={setToast.bind(null, s.id, s.toast === false)} className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                  <span className="muted">📣 Avisos de la web de ventas: {s.toast === false ? "oculta" : "se muestra como «empezó su prueba gratis»"}</span>
+                  <button className="chip !h-8 !px-3 text-[12px]">{s.toast === false ? "Mostrar" : "Ocultar (es una prueba mía)"}</button>
+                </form>
               )}
               {s.status !== "nueva" && (
                 <details className="text-[12.5px]">

@@ -461,7 +461,7 @@ async function SalesExtras() {
   return (
     <>
       {promo && (promo.title || promo.text) && <PromoPopup id={`ventas:${promo.v ?? ""}`} title={promo.title ?? ""} text={promo.text ?? ""} img={promo.img || undefined} cta={promo.cta} href={href} />}
-      <RecentSales sales={sales} labels={labels} />
+      <RecentSales sales={sales} labels={labels} founder={o.founder && o.left > 0 ? { price: o.founder, left: o.left } : null} />
     </>
   );
 }

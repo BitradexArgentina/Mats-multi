@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/format";
 import { IconAward, IconCheck, IconSpark, IconStore } from "./icons";
 
-export type Sale = { k: string; n: string | null; tier: string; amount: number; at: string };
+export type Sale = { k: string; kind?: "buy" | "trial" | "founder"; n: string | null; tier: string; amount: number; at: string; left?: number };
 type Shown = Sale & { ago: string; label: string };
 
 const ICON: Record<string, (p: { size?: number }) => React.ReactNode> = { inicial: IconStore, pro: IconStore, academia: IconAward, total: IconSpark };
@@ -24,12 +24,12 @@ function ago(at: string, now: number) {
  * Uno a la vez, abajo al centro: el primero a los 3 s, después cada 8 a 15 s, 4 s en pantalla.
  * Cada compra sale una sola vez por visita y nunca dos seguidas del mismo comprador.
  */
-export function RecentSales({ sales, labels }: { sales: Sale[]; labels: Record<string, string> }) {
+export function RecentSales({ sales, labels, founder }: { sales: Sale[]; labels: Record<string, string>; founder?: { price: number; left: number } | null }) {
   const [cur, setCur] = useState<Shown | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!sales.length) return;
+    if (!sales.length && !founder) return;
     // Orden: alternar compradores para no repetir el mismo seguido.
     const queue: Sale[] = [];
     const rest = [...sales];
@@ -38,22 +38,24 @@ export function RecentSales({ sales, labels }: { sales: Sale[]; labels: Record<s
       const i = rest.findIndex((s) => !last || s.k !== last.k);
       queue.push(rest.splice(i < 0 ? 0 : i, 1)[0]);
     }
+    // Precio fundador (dato real del panel): va segundo, o primero si no hay actividad.
+    if (founder) queue.splice(Math.min(1, queue.length), 0, { k: "founder", kind: "founder", n: null, tier: "founder", amount: founder.price, at: "", left: founder.left });
     const timers: ReturnType<typeof setTimeout>[] = [];
     let idx = 0;
     const show = () => {
       const s = queue[idx++];
       if (!s) return;
-      setCur({ ...s, ago: ago(s.at, Date.now()), label: labels[s.tier] ?? "Multi Mats" });
+      setCur({ ...s, ago: s.at ? ago(s.at, Date.now()) : "", label: labels[s.tier] ?? "Multi Mats" });
       setOpen(true);
       timers.push(setTimeout(() => setOpen(false), 4000));
       if (idx < queue.length) timers.push(setTimeout(show, 4000 + 8000 + Math.random() * 7000));
     };
     timers.push(setTimeout(show, 3000));
     return () => timers.forEach(clearTimeout);
-  }, [sales, labels]);
+  }, [sales, labels, founder]);
 
   if (!cur) return null;
-  const Icon = ICON[cur.tier] ?? IconStore;
+  const Icon = cur.kind === "founder" ? IconAward : cur.kind === "trial" ? IconSpark : (ICON[cur.tier] ?? IconStore);
   return (
     <div
       role="status"
@@ -65,16 +67,36 @@ export function RecentSales({ sales, labels }: { sales: Sale[]; labels: Record<s
           <Icon size={20} />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13px]">
-            <b>{cur.n ?? "Un negocio"}</b> contrató <b className="text-[var(--pk)]">{cur.label}</b>
-          </span>
-          <span className="mt-0.5 block text-[12px] text-[var(--soft)]">
-            {formatPrice(Number(cur.amount), "ARS")} · {cur.ago}
-          </span>
+          {cur.kind === "founder" ? (
+            <>
+              <span className="block text-[13px]">
+                Quedan <b className="text-[var(--pk)]">{cur.left} {cur.left === 1 ? "lugar" : "lugares"}</b> con precio fundador
+              </span>
+              <span className="mt-0.5 block text-[12px] text-[var(--soft)]">{formatPrice(Number(cur.amount), "ARS")} por mes, para siempre</span>
+            </>
+          ) : cur.kind === "trial" ? (
+            <>
+              <span className="block truncate text-[13px]">
+                <b>{cur.n ?? "Un negocio"}</b> empezó su prueba gratis
+              </span>
+              <span className="mt-0.5 block text-[12px] text-[var(--soft)]">{cur.ago}</span>
+            </>
+          ) : (
+            <>
+              <span className="block truncate text-[13px]">
+                <b>{cur.n ?? "Un negocio"}</b> contrató <b className="text-[var(--pk)]">{cur.label}</b>
+              </span>
+              <span className="mt-0.5 block text-[12px] text-[var(--soft)]">
+                {formatPrice(Number(cur.amount), "ARS")} · {cur.ago}
+              </span>
+            </>
+          )}
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-[10px] uppercase tracking-[.12em] text-emerald-300/90">
-          <IconCheck size={12} /> Real
-        </span>
+        {cur.kind !== "founder" && (
+          <span className="flex shrink-0 items-center gap-1 text-[10px] uppercase tracking-[.12em] text-emerald-300/90">
+            <IconCheck size={12} /> Real
+          </span>
+        )}
       </div>
     </div>
   );

@@ -171,6 +171,7 @@ export function SignupForm() {
         {state === "sending" ? "Creando tu cuenta…" : "Crear mi cuenta gratis"}
       </button>
       <p className="muted text-center text-xs">Sin tarjeta. Sin comisión por venta. Te llega el acceso por mail al instante.</p>
+      <p className="muted text-center text-[11px]">En «actividad reciente» de nuestra web podemos mostrar solo tu nombre de pila y la inicial del apellido. Si no querés, avisanos y lo sacamos.</p>
     </form>
   );
 }

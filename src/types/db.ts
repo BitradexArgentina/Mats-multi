@@ -331,7 +331,7 @@ export type Database = {
       notice_seen: Table<{ business_id: string; ref: string; seen_at: string }, "business_id" | "ref">;
       biz_events: Table<{ id: string; business_id: string; kind: string; icon: string; title: string; body: string; url: string; ref: string | null; created_at: string }, "business_id" | "kind" | "title">;
       signups: Table<
-        { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: "nueva" | "aprobada" | "descartada"; business_id: string | null },
+        { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: "nueva" | "aprobada" | "descartada"; business_id: string | null; toast: boolean },
         "business" | "slug" | "owner" | "email" | "phone"
       >;
       academia_cfg: Table<{ business_id: string; key: string; val: Json; updated_at: string }, "business_id" | "key">;
@@ -356,7 +356,7 @@ export type Database = {
       plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
       plan_meta: { Args: Record<string, never>; Returns: Record<string, PlanInfoDb> };
-      recent_sales: { Args: Record<string, never>; Returns: { k: string; n: string | null; tier: string; amount: number; at: string }[] };
+      recent_sales: { Args: Record<string, never>; Returns: { k: string; kind: "buy" | "trial"; n: string | null; tier: string; amount: number; at: string }[] };
       sales_promo: { Args: Record<string, never>; Returns: { title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string; v?: string } | null };
       platform_set_plan_meta: { Args: { p: Record<string, PlanInfoDb> }; Returns: undefined };
       platform_delete_business: { Args: { p_id: string }; Returns: { ok: boolean; slug?: string; users?: number; error?: string } };
