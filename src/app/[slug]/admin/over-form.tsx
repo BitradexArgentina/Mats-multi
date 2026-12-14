@@ -19,7 +19,7 @@ export function OverForm({
   const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
   return (
     <form action={action} className="card space-y-3 border-violet-400/40 p-4">
-      <h3 className="font-semibold">➕ Cargar turno / sobreturno</h3>
+      <h3 className="font-semibold">➕ Cargar un turno extra</h3>
       <p className="muted text-[13px]">Para clientes que te escriben por WhatsApp o un turno extra fuera de tu horario. Nunca se superpone con otro turno.</p>
       <label className="block space-y-1 text-sm">
         <span className="muted">Servicio</span>

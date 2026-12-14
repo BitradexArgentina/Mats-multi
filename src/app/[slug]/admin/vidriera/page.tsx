@@ -1,6 +1,8 @@
+import { oops } from "@/lib/oops";
 import Loading from "@/app/[slug]/admin/loading";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
+import { MiTiendaTabs } from "@/components/mi-tienda-tabs";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
 import { NoAccess, Save } from "@/components/form";
@@ -12,7 +14,7 @@ import { listItems } from "@/lib/business";
 import { SeeStore } from "@/components/store-spot";
 import { WorksAdmin } from "./works-admin";
 
-export const metadata = { title: "Vidriera" };
+export const metadata = { title: "Carrusel y promos" };
 
 const WORKS = 16;
 const FAQS = 6;
@@ -28,7 +30,7 @@ export default function Page({ params }: PageProps<"/[slug]/admin/vidriera">) {
 async function save(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const brand = { ...biz.brand };
   if (hasFeature(biz, "trabajos")) {
     // Solo fotos y videos guardados en la carpeta de ESTA tienda (aislamiento total).
@@ -77,7 +79,7 @@ async function save(slug: string, form: FormData) {
     };
   }
   const { error } = await supabase.from("businesses").update({ brand }).eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
 }
@@ -107,14 +109,12 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-6">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="title-grad text-3xl">Vidriera</h1>
-        <Link href={`/${slug}/admin/marca`} className="muted text-sm">
-          ← Marca
-        </Link>
+        <h1 className="title-grad text-3xl">Mi tienda</h1>
       </div>
+      <MiTiendaTabs slug={slug} on="vidriera" />
       <div className="card space-y-2 p-3.5 text-[13.5px] leading-relaxed">
         <p>
-          La <b>vidriera</b> es lo que hace que tu tienda venda sola: muestra tus resultados, responde dudas antes de que te escriban y ofrece algo más en el momento justo. Completá lo que quieras: lo que dejes vacío no aparece en tu tienda.
+          Mostrá tus resultados, respondé dudas antes de que te escriban y ofrecé algo más en el momento justo. Lo que dejes vacío no aparece en tu tienda.
         </p>
         <SeeStore slug={slug} className="w-full" />
       </div>

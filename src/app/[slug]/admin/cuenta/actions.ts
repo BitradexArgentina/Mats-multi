@@ -1,5 +1,6 @@
 "use server";
 
+import { oops } from "@/lib/oops";
 import { revalidatePath } from "next/cache";
 import { PERMS, requireMember, txt } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
@@ -37,21 +38,21 @@ export async function inviteMember(slug: string, _prev: unknown, form: FormData)
 
 export async function setMemberPerms(slug: string, userId: string, form: FormData) {
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   await supabase.from("business_members").update({ perms: permsOf(form) }).eq("business_id", biz.id).eq("user_id", userId).neq("role", "owner");
   revalidatePath(`/${slug}/admin`, "layout");
 }
 
 export async function removeMember(slug: string, userId: string) {
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   await supabase.from("business_members").delete().eq("business_id", biz.id).eq("user_id", userId).neq("role", "owner");
   revalidatePath(`/${slug}/admin/cuenta`);
 }
 
 export async function saveMusic(slug: string, form: FormData) {
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner || !hasFeature(biz, "musica")) throw new Error("NO_AUTORIZADO");
+  if (!owner || !hasFeature(biz, "musica")) await oops("NO_AUTORIZADO");
   let rows: { n?: unknown; u?: unknown }[] = [];
   try {
     rows = JSON.parse(txt(form, "musics", 8000));
@@ -68,7 +69,7 @@ export async function saveMusic(slug: string, form: FormData) {
 
 export async function newCalKey(slug: string) {
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner || !hasFeature(biz, "gcal")) throw new Error("NO_AUTORIZADO");
+  if (!owner || !hasFeature(biz, "gcal")) await oops("NO_AUTORIZADO");
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const key = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   await supabase.from("cal_keys").upsert({ business_id: biz.id, key, created_at: new Date().toISOString() });

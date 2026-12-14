@@ -1,3 +1,4 @@
+import { oops } from "@/lib/oops";
 import Loading from "@/app/[slug]/admin/loading";
 import { NotInPlan } from "@/components/mats-wa";
 import { refreshStore } from "@/lib/business";
@@ -28,12 +29,12 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 async function saveLoyalty(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner || !hasFeature(biz, "fidelidad")) throw new Error("NO_AUTORIZADO");
+  if (!owner || !hasFeature(biz, "fidelidad")) await oops("NO_AUTORIZADO");
   const { error } = await supabase
     .from("businesses")
     .update({ booking: { ...biz.booking, loyalty: { every: num(form, "every", 2, 50, 10), reward: txt(form, "reward", 80) } } })
     .eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}/admin/promos`);
   refreshStore(slug, biz.id);
 }
@@ -41,7 +42,7 @@ async function saveLoyalty(slug: string, form: FormData) {
 async function addCoupon(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("promos") || !hasFeature(biz, "cupones")) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("promos") || !hasFeature(biz, "cupones")) await oops("NO_AUTORIZADO");
   const code = codeOf(txt(form, "code", 40));
   const kind = form.get("kind") === "amt" ? "amt" : "pct";
   const until = txt(form, "until", 10);
@@ -61,7 +62,7 @@ async function addCoupon(slug: string, form: FormData) {
 async function couponSet(slug: string, id: string, op: "toggle" | "del") {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("promos")) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("promos")) await oops("NO_AUTORIZADO");
   if (op === "del") await supabase.from("coupons").delete().eq("id", id).eq("business_id", biz.id);
   else {
     const { data } = await supabase.from("coupons").select("active").eq("id", id).eq("business_id", biz.id).maybeSingle();

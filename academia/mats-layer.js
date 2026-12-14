@@ -35,7 +35,7 @@ function matsSync(d){d=d||D;if(!d||!d.site)return;var S=d.site;S.wa=MATS.wa||"";
  d.pay=d.pay||{};var p=MATS.pay||{};d.pay.alias=p.alias||"";d.pay.cbu=p.cbu||"";d.pay.titular=p.titular||"";d.pay.banco=p.banco||"";d.pay.mp=!!(p.mplink||MATS.mpauto)}
 async function studioSync(){matsSync()}
 matsSync();
-function matsPayNote(){return'<div class="ban">Los datos de cobro (alias, CBU, titular y link de Mercado Pago) se toman de tu tienda, así no los cargás dos veces. <a href="'+MATS.admin+'/cobros" style="color:var(--g)"><b>Cambiarlos en Cobros</b></a></div>'}
+function matsPayNote(){return'<div class="ban">Los datos de cobro (alias, CBU, titular y link de Mercado Pago) se toman de tu tienda, así no los cargás dos veces. <a href="'+MATS.admin+'/cobros" style="color:var(--g)"><b>Cambiarlos en «Cómo te pagan»</b></a></div>'}
 function matsCur(){var p=(location.hash||"").split("/");var id=decodeURIComponent(p[2]||"");return D.students.filter(function(x){return x.id===id})[0]}
 async function matsMP(){var u=MATS.pay&&MATS.pay.mplink;
  if(!MATS.mpauto){if(u){window.open(u,"_blank","noopener")}else toast("Pagá por transferencia y subí el comprobante");return}
@@ -708,7 +708,7 @@ pSite=function(){var N=MATS.name;D.site=D.site||{};
   siteCard("5. Cursos","Listado «Cursos disponibles». Los cursos se crean en Cursos → 📚 Cursos.",'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>'+fldM("h3a","Título",30,0,"Cursos")+'</div><div>'+fldM("h3b","Parte de color",30,0,"disponibles")+'</div></div>')+
   siteCard("6. Preguntas frecuentes","Bloque «Preguntas frecuentes», al final.",fldM("faqs","Una por línea: pregunta|respuesta",1500,6))+
   siteCard("7. Cierre","Franja final con el botón «Ver cursos».",fldM("cta","Frase de cierre",40,0,"¿Empezamos hoy?"))+
-  siteCard("8. Contacto y redes","Botones de WhatsApp, Instagram y dirección de la web de la academia.",'<p class="m" style="font-size:13px;margin:0 0 10px">Se toman de tu tienda para no cargarlos dos veces. Si los cambiás allá, cambian acá.</p><a class="btn s g" href="'+MATS.admin+'/marca">Cambiar en Marca → Contacto</a>')+
+  siteCard("8. Contacto y redes","Botones de WhatsApp, Instagram y dirección de la web de la academia.",'<p class="m" style="font-size:13px;margin:0 0 10px">Se toman de tu tienda para no cargarlos dos veces. Si los cambiás allá, cambian acá.</p><a class="btn s g" href="'+MATS.admin+'/marca">Cambiar en Mi tienda → Contacto</a>')+
   siteCard("9. Promoción","Cartel de promoción de la portada.",'<button class="btn s o" data-t="promo">Ir a 🎁 Promoción →</button>')};
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-o")==="site"&&t.getAttribute("data-f")==="hvid"){var v=t.value.trim(),id=ytId(v);if(v&&!/^[A-Za-z0-9_-]{11}$/.test(id||"")){toast("Pegá el link completo del video de YouTube");return}D.site.hvid=id||"";save()}});
 /* aplica los textos propios en la portada y completa lo que falta */

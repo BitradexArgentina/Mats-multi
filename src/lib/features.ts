@@ -20,7 +20,7 @@ export const FEATURES = [
   { key: "reagendar", group: "turnos", label: "Cliente reagenda o cancela sola", hint: "Desde el link de su reserva, con plazo y máx. 2 cambios" },
   { key: "semana", group: "turnos", label: "Agenda semanal", hint: "Vista de la semana completa" },
   { key: "espera", group: "turnos", label: "Lista de espera", hint: "Se anota y se le avisa si se libera" },
-  { key: "sobreturno", group: "turnos", label: "Sobreturnos", hint: "El dueño carga turnos fuera de agenda" },
+  { key: "sobreturno", group: "turnos", label: "Turnos extra", hint: "El dueño carga turnos fuera de agenda" },
   { key: "retoque", group: "turnos", label: "Recordatorio de retoque", hint: "Avisa cuándo le toca volver" },
   { key: "clientes", group: "clientas", label: "Ficha de clientes", hint: "Historial, notas y gasto de cada una" },
   { key: "cumple", group: "clientas", label: "Cumpleaños", hint: "Lista de cumpleañeras con saludo" },

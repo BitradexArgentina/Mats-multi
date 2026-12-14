@@ -49,13 +49,7 @@ export function Check({ label, name, defaultChecked }: { label: string; name: st
   );
 }
 
-export function Save({ children = "Guardar cambios" }: { children?: React.ReactNode }) {
-  return (
-    <button className="btn btn-primary !w-auto px-6">
-      {children}
-    </button>
-  );
-}
+export { Save } from "./save-button";
 
 export function NoAccess({ owner }: { owner?: boolean }) {
   return (

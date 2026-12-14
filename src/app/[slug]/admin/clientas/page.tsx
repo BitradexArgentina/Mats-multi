@@ -1,3 +1,4 @@
+import { oops } from "@/lib/oops";
 import Loading from "@/app/[slug]/admin/loading";
 import { NotInPlan } from "@/components/mats-wa";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 async function saveClient(slug: string, phone: string, form: FormData) {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("clientas") || !hasFeature(biz, "clientes") || !/^\d{6,10}$/.test(phone)) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("clientas") || !hasFeature(biz, "clientes") || !/^\d{6,10}$/.test(phone)) await oops("NO_AUTORIZADO");
   const d = Number(form.get("bd_d"));
   const m = Number(form.get("bd_m"));
   const birthday = d >= 1 && d <= 31 && m >= 1 && m <= 12 ? `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
@@ -55,16 +56,16 @@ async function saveClient(slug: string, phone: string, form: FormData) {
     notes: txt(form, "notes", 2000),
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}/admin/clientas`);
 }
 
 async function redeem(slug: string, phone: string) {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("clientas") || !hasFeature(biz, "fidelidad")) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("clientas") || !hasFeature(biz, "fidelidad")) await oops("NO_AUTORIZADO");
   const { error } = await supabase.rpc("loyalty_redeem", { p_business: biz.id, p_phone: phone });
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}/admin/clientas`);
 }
 

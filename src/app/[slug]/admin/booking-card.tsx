@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { waLink } from "@/lib/whatsapp";
+import { nowMs } from "@/lib/slots";
 import { clientMsg } from "@/lib/client-msg";
 import { bookingStatus, markNoshow } from "./actions";
 
@@ -233,16 +234,23 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
 }
 
 /** Lista agrupada por día ("MIÉRCOLES 9 DE DICIEMBRE"), como Luciana. */
-export function BookingList({ items, slug, bizName, empty }: { items: BookingView[]; slug: string; bizName: string; empty: string }) {
+export function BookingList({ items, slug, bizName, empty, tz }: { items: BookingView[]; slug: string; bizName: string; empty: string; tz?: string }) {
   if (!items.length) return <p className="card p-4 text-center text-sm text-[var(--soft)]">{empty}</p>;
   const days = [...new Set(items.map((b) => b.dayKey))];
+  // «Hoy» y «Mañana» bien visibles arriba de cada día, para ubicarse de un vistazo.
+  const key = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Argentina/Buenos_Aires" }).format(new Date(ms));
+  const now = nowMs();
+  const rel: Record<string, string> = { [key(now)]: "Hoy", [key(now + 864e5)]: "Mañana" };
   return (
     <div className="space-y-5">
       {days.map((d) => {
         const list = items.filter((b) => b.dayKey === d);
         return (
           <section key={d} className="space-y-3">
-            <h3 className="text-[13px] font-bold uppercase tracking-[.12em] text-[var(--soft)]">{list[0].dayLabel}</h3>
+            <h3 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.12em] text-[var(--soft)]">
+              {rel[d] && <span className="rounded-full bg-[var(--pk)] px-2.5 py-0.5 text-[11px] tracking-[.08em] text-[#1a1208]">{rel[d]}</span>}
+              {list[0].dayLabel}
+            </h3>
             {list.map((b) => (
               <BookingCard key={b.id} b={b} slug={slug} bizName={bizName} />
             ))}

@@ -1,3 +1,4 @@
+import { oops } from "@/lib/oops";
 import Loading from "@/app/[slug]/admin/loading";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
@@ -213,7 +214,7 @@ async function Turnos({
               {action("proximos", "Próximos", "border-[var(--gold-line)] text-[var(--ink)]")}
               {action("historial", `🗂️ Historial (${history.length})`, "border-sky-400/40 bg-sky-400/[.05] text-sky-200")}
               {action("bloquear", "🚫 Bloquear horario", "border-red-400/45 bg-red-500/[.06] text-red-300")}
-              {hasFeature(biz, "sobreturno") && action("sobreturno", "➕ Cargar turno / sobreturno", "col-span-2 border-violet-400/45 bg-violet-400/[.06] text-violet-200")}
+              {hasFeature(biz, "sobreturno") && action("sobreturno", "➕ Cargar un turno extra", "col-span-2 border-violet-400/45 bg-violet-400/[.06] text-violet-200")}
             </div>
           </div>
           {v === "bloquear" ? (
@@ -238,7 +239,7 @@ async function Turnos({
               {v === "manana" && manana.length > 0 && (
                 <p className="muted text-sm">Tocá «🔔 Recordatorio» en cada turno para mandarle el aviso por WhatsApp.</p>
               )}
-              <BookingList items={views} slug={slug} bizName={biz.name} empty="No hay turnos para mostrar acá." />
+              <BookingList items={views} slug={slug} bizName={biz.name} tz={biz.tz} empty="No hay turnos para mostrar acá." />
             </>
           )}
         </>
@@ -289,9 +290,9 @@ function Resumen({ biz, all }: { biz: Business; all: Booking[] }) {
 async function toggleBooking(slug: string, on: boolean) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const { error } = await supabase.from("businesses").update({ booking: { ...biz.booking, paused: on } }).eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
 }
@@ -299,9 +300,9 @@ async function toggleBooking(slug: string, on: boolean) {
 async function toggleNowa(slug: string, on: boolean) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const { error } = await supabase.from("businesses").update({ booking: { ...biz.booking, nowa: { ...biz.booking.nowa, on } } }).eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
 }
@@ -309,7 +310,7 @@ async function toggleNowa(slug: string, on: boolean) {
 async function save(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const days: Record<string, DaySchedule> = {};
   for (const [k] of DAYS) {
     const from = time(txt(form, `from${k}`, 5), "09:00");
@@ -344,7 +345,7 @@ async function save(slug: string, form: FormData) {
     .from("businesses")
     .update({ booking })
     .eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
 }

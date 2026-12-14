@@ -1,5 +1,7 @@
+import { oops } from "@/lib/oops";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
+import { MiTiendaTabs } from "@/components/mi-tienda-tabs";
 import { FormTabs } from "@/components/form-tabs";
 import { revalidatePath } from "next/cache";
 import { Suspense } from "react";
@@ -33,7 +35,7 @@ const GROUP_ZONE: Record<string, [Zone | Zone[], string]> = {
 const pickKey = (list: { key: string }[], v: FormDataEntryValue | null) =>
   list.some((o) => o.key === v) ? String(v) : "";
 
-export const metadata = { title: "Marca" };
+export const metadata = { title: "Mi tienda" };
 
 export default function Page({ params }: PageProps<"/[slug]/admin/marca">) {
   return (
@@ -46,7 +48,7 @@ export default function Page({ params }: PageProps<"/[slug]/admin/marca">) {
 async function save(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   // «Diseño libre» (interruptor por tienda): colores propios, foto de fondo, secciones e ícono.
   const free = hasFeature(biz, "diseno");
   const hx = (v: FormDataEntryValue | null) => (free ? hexOf(v) : undefined);
@@ -92,7 +94,7 @@ async function save(slug: string, form: FormData) {
       },
     })
     .eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
 }
@@ -117,25 +119,10 @@ async function Marca({
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="title-grad text-3xl">Marca</h1>
+        <h1 className="title-grad text-3xl">Mi tienda</h1>
         <SeeStore slug={slug} compact />
       </div>
-      {["trabajos", "studio", "promo"].some((k) =>
-        hasFeature(biz, k as "promo"),
-      ) && (
-        <Link
-          href={`/${slug}/admin/vidriera`}
-          className="card flex items-center justify-between p-3.5 text-sm"
-        >
-          <span>
-            <b className="block">🖼️ Vidriera</b>
-            <span className="muted">
-              Carrusel de trabajos, página del studio y promo emergente
-            </span>
-          </span>
-          <span className="brand">→</span>
-        </Link>
-      )}
+      <MiTiendaTabs slug={slug} on="marca" vitrina={["trabajos", "studio", "promo"].some((k) => hasFeature(biz, k as "promo"))} />
       <div className="card flex items-center gap-3 p-3 text-[13px] leading-snug">
         <span className="text-2xl">💡</span>
         <span>

@@ -1,3 +1,4 @@
+import { oops } from "@/lib/oops";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -39,7 +40,7 @@ export default function Page({
 async function save(slug: string, id: string | null, form: FormData) {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("servicios")) await oops("NO_AUTORIZADO");
   const kind = form.get("kind") === "product" ? "product" : "service";
   const back = `/${slug}/admin/catalogo?editar=${id ?? "nuevo"}`;
   // Cada servicio tiene su profesional fijo (como Luciana): se elige uno o se carga uno nuevo con sus días y horario.
@@ -100,7 +101,7 @@ async function save(slug: string, id: string | null, form: FormData) {
     if (error.message.includes("LIMITE_SERVICIOS"))
       redirect(`/${slug}/admin/catalogo?error=limite`);
     if (error.message.includes("LIMITE_FOTOS")) redirect(`/${slug}/admin/catalogo?error=fotos`);
-    throw new Error(error.message);
+    await oops(error.message);
   }
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
@@ -110,14 +111,14 @@ async function save(slug: string, id: string | null, form: FormData) {
 async function remove(slug: string, id: string) {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("servicios")) await oops("NO_AUTORIZADO");
   // Los turnos y pedidos guardan una copia del servicio, así que borrar no rompe el historial.
   const { error } = await supabase
     .from("items")
     .delete()
     .eq("id", id)
     .eq("business_id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
   redirect(`/${slug}/admin/catalogo`);
@@ -127,7 +128,7 @@ async function remove(slug: string, id: string) {
 async function saveStaff(slug: string, id: string | null, form: FormData) {
   "use server";
   const { biz, supabase, member, can } = await requireMember(slug);
-  if (!member || !can("servicios")) throw new Error("NO_AUTORIZADO");
+  if (!member || !can("servicios")) await oops("NO_AUTORIZADO");
   const name = txt(form, "name", 60);
   if (!name) redirect(`/${slug}/admin/catalogo`);
   const active = id ? form.get("active") === "on" : true;
@@ -143,7 +144,7 @@ async function saveStaff(slug: string, id: string | null, form: FormData) {
   if (error) {
     if (error.message.includes("LIMITE_PROFESIONALES"))
       redirect(`/${slug}/admin/catalogo?error=pros#equipo`);
-    throw new Error(error.message);
+    await oops(error.message);
   }
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);

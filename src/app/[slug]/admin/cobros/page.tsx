@@ -1,3 +1,4 @@
+import { oops } from "@/lib/oops";
 import { refreshStore } from "@/lib/business";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -6,7 +7,7 @@ import { Suspense } from "react";
 import { Check, Field, NoAccess, Save } from "@/components/form";
 import { requireMember, txt, url } from "@/lib/admin";
 
-export const metadata = { title: "Cobros" };
+export const metadata = { title: "Cómo te pagan" };
 
 export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/cobros">) {
   return (
@@ -19,7 +20,7 @@ export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/
 async function save(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const mplink = url(form, "mplink");
   const { error } = await supabase
     .from("businesses")
@@ -38,7 +39,7 @@ async function save(slug: string, form: FormData) {
       },
     })
     .eq("id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
 }
@@ -46,7 +47,7 @@ async function save(slug: string, form: FormData) {
 async function saveMp(slug: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const token = form.get("off") === "1" ? "" : String(form.get("token") ?? "").trim();
   const { error } = await supabase.rpc("mp_set_token", { p_business: biz.id, p_token: token });
   if (error) redirect(`/${slug}/admin/cobros?mp=${error.message.includes("CLAVE_MP_INVALIDA") ? "mala" : "error"}`);
@@ -102,7 +103,7 @@ async function Cobros({
       </section>
     )}
     <form action={save.bind(null, slug)} className="space-y-4">
-      <h1 className="title-grad text-3xl">Cobros</h1>
+      <h1 className="title-grad text-3xl">Cómo te pagan</h1>
       <h2 className="eyebrow">Transferencia</h2>
       <Check
         label="Aceptar transferencias"

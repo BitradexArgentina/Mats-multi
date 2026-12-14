@@ -1,5 +1,6 @@
 "use server";
 
+import { oops } from "@/lib/oops";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/admin";
@@ -10,18 +11,18 @@ import { createClient } from "@/lib/supabase/server";
 // La base valida que quien llama sea del negocio (is_member) en cada función.
 
 export async function approveOrder(slug: string, orderId: string) {
-  if (!(await requireMember(slug)).can("turnos")) throw new Error("NO_AUTORIZADO");
+  if (!(await requireMember(slug)).can("turnos")) await oops("NO_AUTORIZADO");
   const supabase = await createClient();
   const { error } = await supabase.rpc("order_approve", { p_order: orderId });
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}/admin`);
 }
 
 export async function setBooking(slug: string, bookingId: string, status: "reservado" | "completado" | "cancelado") {
-  if (!(await requireMember(slug)).can("turnos")) throw new Error("NO_AUTORIZADO");
+  if (!(await requireMember(slug)).can("turnos")) await oops("NO_AUTORIZADO");
   const supabase = await createClient();
   const { error } = await supabase.rpc("bk_set", { p_id: bookingId, p_status: status });
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}/admin`);
 }
 
@@ -126,19 +127,19 @@ export async function manualBooking(slug: string, _prev: unknown, form: FormData
 
 /** Lista de espera: marcar como avisada, lista o borrar. */
 export async function waitlistSet(slug: string, id: string, status: "avisada" | "listo" | "borrar"): Promise<void> {
-  if (!(await requireMember(slug)).can("turnos")) throw new Error("NO_AUTORIZADO");
+  if (!(await requireMember(slug)).can("turnos")) await oops("NO_AUTORIZADO");
   const biz = await getBusiness(slug);
   const supabase = await createClient();
   const q = supabase.from("waitlist");
   const { error } = status === "borrar" ? await q.delete().eq("id", id).eq("business_id", biz.id) : await q.update({ status }).eq("id", id).eq("business_id", biz.id);
-  if (error) throw new Error("No se pudo actualizar");
+  if (error) await oops("ERROR");
   revalidatePath(`/${slug}/admin/agenda`);
 }
 
 /** Novedades del Inicio: marca un aviso como leído (y si viene "to", lleva a su sección). */
 export async function markSeen(slug: string, refs: string[], to?: string) {
   const { biz, member } = await requireMember(slug);
-  if (!member) throw new Error("NO_AUTORIZADO");
+  if (!member) await oops("NO_AUTORIZADO");
   const supabase = await createClient();
   const rows = refs.slice(0, 100).map((ref) => ({ business_id: biz.id, ref: ref.slice(0, 80) }));
   if (rows.length) await supabase.from("notice_seen").upsert(rows, { onConflict: "business_id,ref", ignoreDuplicates: true });

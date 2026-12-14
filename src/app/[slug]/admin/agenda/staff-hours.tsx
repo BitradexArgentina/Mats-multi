@@ -1,3 +1,4 @@
+import { oops } from "@/lib/oops";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember, txt } from "@/lib/admin";
@@ -19,7 +20,7 @@ const time = (v: string, d: string) => (/^\d{2}:\d{2}$/.test(v) ? v : d);
 async function saveHours(slug: string, id: string, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
-  if (!owner) throw new Error("NO_AUTORIZADO");
+  if (!owner) await oops("NO_AUTORIZADO");
   const off = [...new Set(txt(form, "off", 2000).split(/[\s,]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   let hours: StaffHours | null = null;
   if (form.get("mode") === "own") {
@@ -34,7 +35,7 @@ async function saveHours(slug: string, id: string, form: FormData) {
     hours = { off };
   }
   const { error } = await supabase.from("staff").update({ hours }).eq("id", id).eq("business_id", biz.id);
-  if (error) throw new Error(error.message);
+  if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
   redirect(`/${slug}/admin/agenda?s=config&ok=${id}#pro-${id}`);

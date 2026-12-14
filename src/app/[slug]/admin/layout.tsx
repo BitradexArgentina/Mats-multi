@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { OopsNote } from "@/components/oops-note";
 import { WhereBar } from "@/components/where-bar";
 import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
@@ -35,6 +37,9 @@ export default async function AdminLayout({
     <div className="repaint space-y-5 pb-28" style={{ "--brand": panelColor(biz) } as React.CSSProperties}>
       <AdminNav params={params} />
       {biz && <WhereBar slug={biz.slug} />}
+      <Suspense fallback={null}>
+        <OopsNote />
+      </Suspense>
       {children}
     </div>
   );

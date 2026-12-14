@@ -197,7 +197,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
               { icon: "🎨", title: "Tu marca", text: "Subí logo y banner, elegí colores y letras con vista previa.", href: `/${slug}/admin/marca` },
               { icon: "💅", title: "Tus servicios", text: "Cargá cada servicio con foto, precio, duración y la persona que lo da.", href: `/${slug}/admin/catalogo` },
               { icon: "👤", title: "Quién atiende", text: "Poné el nombre real de cada profesional y sus días y horarios.", href: `/${slug}/admin/catalogo#equipo` },
-              { icon: "💳", title: "Cobros", text: "Cargá tu alias/CBU y Mercado Pago para recibir señas.", href: `/${slug}/admin/cobros` },
+              { icon: "💳", title: "Cómo te pagan", text: "Cargá tu alias/CBU y Mercado Pago para recibir señas.", href: `/${slug}/admin/cobros` },
               { icon: "🔔", title: "Avisos", text: "Tocá «Activar avisos» para enterarte al instante de cada reserva." },
               { icon: "📲", title: "App del panel", text: "Instalá el panel como app para tenerlo a mano en tu celular." },
               { icon: "🔗", title: "Compartí tu tienda", text: "Link para Instagram y WhatsApp, y QR para imprimir.", href: `/${slug}/admin/compartir` },

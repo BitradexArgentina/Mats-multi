@@ -198,7 +198,7 @@ export function GiftAdmin(p: Props) {
       <p className="card p-3.5 text-[13.5px] text-[var(--soft)]">
         Tus clientes compran una gift card para regalar (un monto o un servicio). Vos confirmás el pago y se activa con un código. La pueden usar al reservar online o en el local.
       </p>
-      {!p.payOk && <p className="card !border-amber-400/40 p-3.5 text-[13.5px] text-amber-200">⚠️ Cargá tus datos de pago (Más → Cobros) para que se muestren en la página.</p>}
+      {!p.payOk && <p className="card !border-amber-400/40 p-3.5 text-[13.5px] text-amber-200">⚠️ Cargá tus datos de pago (Más → Cómo te pagan) para que se muestren en la página.</p>}
 
       <div className="grid grid-cols-3 gap-2 text-center">
         <a href="#gcp" className={`card !rounded-xl px-2 py-2.5 ${pend.length ? "!border-amber-400/50" : ""}`}>
