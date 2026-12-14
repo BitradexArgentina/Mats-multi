@@ -448,6 +448,10 @@ export default function Home() {
           © {new Date().getFullYear()} Mats ·{" "}
           <Link href="/login" className="underline-offset-2 hover:underline">
             Ingresar a mi panel
+          </Link>{" "}
+          ·{" "}
+          <Link href="/legal" className="underline-offset-2 hover:underline">
+            Privacidad y condiciones
           </Link>
         </p>
       </footer>

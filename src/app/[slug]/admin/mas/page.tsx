@@ -31,6 +31,7 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
       text: "Tarjeta de fidelidad y cupones",
       show: can("promos") && ["fidelidad", "cupones", "giftcards"].some((k) => hasFeature(biz, k as "cupones")),
     },
+    { href: `${base}/resenas`, icon: "⭐", title: "Reseñas", text: "Lo que opinan tus clientes después de cada turno", show: owner || can("promos") },
     { href: `${base}/giftcards`, icon: "🎀", title: "Gift cards", text: "Confirmar pagos, enviar, imprimir y descontar", show: can("promos") && hasFeature(biz, "giftcards") },
     { href: `${base}/cobros`, icon: "💳", title: "Cómo te pagan", text: "Alias, CBU y Mercado Pago para recibir señas y pagos", show: owner },
     { href: `${base}/marca`, icon: "🎨", title: "Mi tienda", text: "Logo, fotos, colores, textos, carrusel y promos", show: owner },

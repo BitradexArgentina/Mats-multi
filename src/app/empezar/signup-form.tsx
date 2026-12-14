@@ -172,6 +172,13 @@ export function SignupForm() {
       </button>
       <p className="muted text-center text-xs">Sin tarjeta. Sin comisión por venta. Te llega el acceso por mail al instante.</p>
       <p className="muted text-center text-[11px]">En «actividad reciente» de nuestra web podemos mostrar solo tu nombre de pila y la inicial del apellido. Si no querés, avisanos y lo sacamos.</p>
+      <p className="muted text-center text-[11px]">
+        Al crear tu cuenta aceptás la{" "}
+        <a href="/legal" target="_blank" className="text-[var(--pk)] underline-offset-2 hover:underline">
+          política de privacidad y las condiciones de uso
+        </a>
+        .
+      </p>
     </form>
   );
 }

@@ -52,6 +52,15 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
   const team = ids.length
     ? (((await (await createClient()).from("staff").select("id, name, hours").in("id", ids).eq("active", true)).data ?? []) as { id: string; name: string; hours: StaffHours | null }[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
     : [];
+  const { data: revData } = await (await createClient())
+    .from("reviews")
+    .select("id, name, rating, comment, created_at")
+    .eq("item_id", item.id)
+    .eq("visible", true)
+    .order("created_at", { ascending: false })
+    .limit(40);
+  const revs = (revData ?? []) as { id: string; name: string; rating: number; comment: string | null; created_at: string }[];
+  const avg = revs.length ? revs.reduce((a, r) => a + r.rating, 0) / revs.length : 0;
   const pro = team.find((x) => x.id === item.staff_id) ?? team[0] ?? null;
   const turnero = hasFeature(biz, "turnero") && !biz.booking.paused;
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
@@ -85,6 +94,15 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
         )}
       </div>
       <h1 className="title-grad text-[30px] leading-[1.1]">{item.name}</h1>
+      {revs.length > 0 && (
+        <a href="#opiniones" className="flex items-center gap-1.5 text-[14px] font-medium">
+          <Stars n={avg} />
+          <b>{avg.toFixed(1).replace(".", ",")}</b>
+          <span className="muted">
+            · {revs.length} {revs.length === 1 ? "opinión" : "opiniones"}
+          </span>
+        </a>
+      )}
       {item.category && (
         <span className="tagc">
           <IconTag size={16} /> {item.category}
@@ -170,6 +188,31 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
         )}
         <ShareButton title={item.name} className="btn btn-dark !font-sans" />
       </div>
+      {revs.length > 0 && (
+        <section id="opiniones" className="scroll-mt-20 space-y-2 pt-2">
+          <h2 className="font-head text-[18px] font-bold">Opiniones de clientes</h2>
+          {revs.slice(0, 6).map((r) => (
+            <div key={r.id} className="card space-y-1 !rounded-xl px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-[14px]">{r.name}</b>
+                <Stars n={r.rating} />
+              </div>
+              {r.comment && <p className="whitespace-pre-line text-[14px] leading-snug text-[var(--ink)]">{r.comment}</p>}
+            </div>
+          ))}
+        </section>
+      )}
     </article>
+  );
+}
+
+/** Estrellas con el color de la marca (redondea a la más cercana). */
+function Stars({ n }: { n: number }) {
+  const full = Math.round(n);
+  return (
+    <span className="text-[16px] leading-none tracking-[1px] text-[var(--pk)]" aria-label={`${n.toFixed(1)} de 5 estrellas`}>
+      {"★".repeat(full)}
+      <span className="opacity-25">{"★".repeat(5 - full)}</span>
+    </span>
   );
 }

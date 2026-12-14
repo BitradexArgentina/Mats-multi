@@ -1,3 +1,4 @@
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { getBusiness } from "@/lib/business";
 
@@ -38,6 +39,13 @@ async function Terms({ params }: Pick<PageProps<"/[slug]/terminos">, "params">) 
           <p className="text-[14px] text-[var(--soft)]">{d}</p>
         </section>
       ))}
+      <p className="text-[13px] text-[var(--soft)]">
+        Más detalle sobre tus datos en la{" "}
+        <Link href="/legal#privacidad" className="text-[var(--pk)] underline-offset-2 hover:underline">
+          política de privacidad de Multi Mats
+        </Link>
+        .
+      </p>
     </article>
   );
 }

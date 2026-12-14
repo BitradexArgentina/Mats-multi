@@ -8,6 +8,7 @@ import { storeText } from "@/lib/texts";
 import type { BookingConfig, Brand, Contact, StaffHours } from "@/types/db";
 import { TuTurno, type SelfCfg } from "./tu-turno";
 import { ConfirmVisit } from "./confirm-visit";
+import { ReviewForm } from "./review-form";
 
 export async function generateMetadata({ params }: PageProps<"/pedido/[token]/turno/[id]">) {
   const { token } = await params;
@@ -37,7 +38,9 @@ export default function Page({ params, searchParams }: PageProps<"/pedido/[token
 
 async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/turno/[id]">, "params" | "searchParams">) {
   const { token, id } = await params;
-  const auto = (await searchParams).ok === "1";
+  const sp = await searchParams;
+  const auto = sp.ok === "1";
+  const pre = Math.max(0, Math.min(5, Number(sp.s) || 0));
   const supabase = await createClient();
   const { data } = await supabase.rpc("order_view", { p_token: token });
   if (!data) notFound();
@@ -47,6 +50,8 @@ async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/t
   const b = o.business;
   const logo = withDemoBrand(b.slug, b.brand ?? {}).logo;
   const hours = k.staff ? ((await supabase.from("staff").select("hours").eq("id", k.staff).maybeSingle()).data?.hours as StaffHours | null) : null;
+  const past = ["reservado", "completado"].includes(k.status) && Date.parse(k.s) <= nowMs();
+  const mine = past ? (await supabase.from("reviews").select("rating").eq("booking_id", id).maybeSingle()).data : null;
   const s = b.self ?? { on: false, h: 24, mv: true, cx: true, mx: 1, txt: "" };
 
   return (
@@ -59,6 +64,7 @@ async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/t
           {logo ? <BrandLogo src={logo} alt={b.name} className="h-[84px] w-auto max-w-[70vw]" /> : <span className="font-display text-2xl">{b.name}</span>}
         </div>
         {["pendiente", "reservado"].includes(k.status) && Date.parse(k.s) > nowMs() && <ConfirmVisit token={token} id={id} auto={auto} bizName={b.name} />}
+        {past && <ReviewForm token={token} id={id} bizName={b.name} service={k.service} start={pre} done={Number(mine?.rating ?? 0)} />}
         <TuTurno
           token={token}
           slug={b.slug}

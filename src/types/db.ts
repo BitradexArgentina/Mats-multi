@@ -317,6 +317,7 @@ export type Review = {
   comment: string | null;
   visible: boolean;
   created_at: string;
+  item_id: string | null;
 };
 
 export type Database = {
@@ -464,6 +465,7 @@ export type Database = {
       bk_noshow: { Args: { p_id: string; p_val: boolean }; Returns: boolean };
       bk_client_change: { Args: { p_token: string; p_booking: string; p_start: string | null }; Returns: Json };
       bk_client_ok: { Args: { p_token: string; p_booking: string }; Returns: Json };
+      review_add: { Args: { p_token: string; p_booking: string; p_rating: number; p_comment?: string }; Returns: Json };
       mail_usage: { Args: Record<string, never>; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
       order_approve: { Args: { p_order: string }; Returns: boolean };

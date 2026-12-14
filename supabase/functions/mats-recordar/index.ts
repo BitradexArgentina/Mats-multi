@@ -172,5 +172,44 @@ ${row("💆", `<b>${esc(r.service)}</b>`)}${row("📅", `${esc(when)} h`)}${r.ad
     // Si falla, se pierde ese recordatorio (no se manda dos veces); queda en los logs.
     else console.log("brevo_fail", r.booking, res?.status);
   }
-  return Response.json({ ok: true, sent, total: rows?.length ?? 0 });
+  // «¿Cómo te fue?»: 2 a 30 horas después del turno, pide la reseña con estrellas (una vez por turno).
+  // No es prioritario: si el cupo del día ya pasó los 200 mails, frena y deja lugar a recordatorios y accesos.
+  let asked = 0;
+  const { data: revs } = await sb.rpc("rev_mail_take", { p_limit: 25 });
+  for (const r of revs ?? []) {
+    const { data: bz } = await sb.from("businesses").select("name, slug, brand").eq("id", r.business_id).maybeSingle();
+    if (!bz) continue;
+    const { data: can } = await sb.rpc("mail_take", { p_kind: "resena", p_prio: false });
+    if (can === false) break;
+    const logo = abs(bz.brand?.logo);
+    const first = String(r.name ?? "").trim().split(" ")[0];
+    const link = `${SITE}/pedido/${r.token}/turno/${r.booking_id}?r=1`;
+    const star = (n: number) => `<a href="${esc(`${link}&s=${n}`)}" style="display:inline-block;margin:0 3px;font-size:34px;line-height:1;color:#d4aa55;text-decoration:none">★</a>`;
+    const html = `<div style="background:#070605;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:480px;margin:auto;background:#0f0d0a;border:1px solid #3a2f1c;border-radius:18px;overflow:hidden;color:#f3ede2">
+<div style="padding:26px 24px 8px;text-align:center">
+${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:auto;margin:0 auto 12px;display:block">` : ""}
+<p style="color:#d4aa55;letter-spacing:3px;font-size:11px;text-transform:uppercase;margin:0 0 8px">Tu opinión</p>
+<h1 style="font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:bold">${first ? `¡Hola ${esc(first)}!` : "¡Hola!"} ¿Cómo te fue?</h1>
+<p style="font-size:15px;line-height:1.5;margin:0;color:#cfc6b6">Gracias por elegir <b style="color:#f3ede2">${esc(bz.name)}</b> para tu <b style="color:#f3ede2">${esc(r.service)}</b>. Contanos con un toque qué te pareció: ayuda a otras personas a elegir.</p>
+</div>
+<div style="padding:16px 24px 4px;text-align:center">${[1, 2, 3, 4, 5].map(star).join("")}</div>
+<div style="padding:12px 24px 8px;text-align:center"><a href="${esc(link)}" style="display:block;background:#d4aa55;color:#17130b;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Dejar mi opinión</a></div>
+<p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Te lleva 10 segundos. ¡Muchas gracias! 💛</p>
+</div></div>`;
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { email: sender, name: String(bz.name).slice(0, 60) },
+        to: [{ email: r.email, name: String(r.name ?? "").slice(0, 60) }],
+        subject: `${first ? `${first}, ` : ""}¿cómo te fue en ${bz.name}?`.slice(0, 150),
+        htmlContent: html,
+      }),
+    }).catch(() => null);
+    if (res?.ok) asked++;
+    else console.log("brevo_fail", "resena", res?.status);
+  }
+
+  return Response.json({ ok: true, sent, total: rows?.length ?? 0, asked });
 });
