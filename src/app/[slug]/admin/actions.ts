@@ -116,11 +116,13 @@ export async function manualBooking(slug: string, _prev: unknown, form: FormData
   return {
     ok: false,
     error: m.includes("TURNO_OCUPADO")
-      ? "Ese horario ya tiene otro turno de esa profesional. Elegí otro."
-      : m.includes("SOBRETURNO_DESACTIVADO")
+      ? "Ese horario ya tiene otro turno de ese profesional. Elegí otro."
+      : m.includes("LIMITE_TURNOS")
+        ? "Llegaste al límite de turnos del mes de tu plan. Pasate a un plan mayor desde Mi cuenta → Plan."
+        : m.includes("SOBRETURNO_DESACTIVADO")
         ? "Esta función no está activa en tu plan."
         : m.includes("FALTAN_DATOS")
-          ? "Poné el nombre de el cliente."
+          ? "Poné el nombre del cliente."
           : "No se pudo cargar. Probá de nuevo.",
   };
 }
