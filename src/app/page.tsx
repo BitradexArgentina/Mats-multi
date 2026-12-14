@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { PlanBuy } from "@/components/plan-buy";
-import { Suspense, type ReactNode } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
+import { formatPrice } from "@/lib/format";
 import { MatsBrand } from "@/components/mats-brand";
 import { LandingAcademia } from "@/components/landing-academia";
 import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
@@ -22,6 +23,9 @@ function Phone({ src, alt, className = "" }: { src: string; alt: string; classNa
   return (
     <div className={`relative rounded-[42px] border border-[var(--gold-line)] bg-[#050505] p-[9px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.95),0_0_0_1px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,226,160,.18)] ${className}`}>
       <img src={src} alt={alt} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
+      <span className="absolute -bottom-3.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--gold-line)] bg-[#0a0908] px-3 py-1 text-[9.5px] uppercase tracking-[.16em] text-[var(--soft)] shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)]">
+        Hecho con <img src="/brand/mats-mark-sm.png" alt="Mats" className="h-[18px] w-auto" />
+      </span>
     </div>
   );
 }
@@ -49,14 +53,14 @@ const PAINS = [
 
 const SHOWCASE: { img: string; kicker: string; title: string; text: string; points: string[]; wide?: boolean }[] = [
   {
-    img: "/landing/turnero.jpg",
+    img: "/landing/demo/turnero.jpg",
     kicker: "Turnero 24 h",
     title: "Reservan solos, a cualquier hora",
     text: "Eligen el día y el horario libre, dejan la seña y listo. El sistema bloquea cada horario al instante: dos turnos jamás se pisan.",
     points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "El cliente reprograma o cancela solo"],
   },
   {
-    img: "/landing/servicios.jpg",
+    img: "/landing/demo/servicios.jpg",
     kicker: "Tu vidriera",
     title: "Una tienda que se ve como una marca de lujo",
     text: "Tu banner, tu logo y tus colores. Cada servicio con su foto, duración y precio, para que tu cliente elija sin escribirte.",
@@ -136,6 +140,10 @@ export default function Home() {
             <p className="mx-auto max-w-lg text-[17px] leading-relaxed text-[var(--soft)] lg:mx-0">
               La tienda con turnero que trabaja por vos las 24 horas: tus clientes reservan, dejan la seña si la pedís y reciben su recordatorio. Vos solo atendés.
             </p>
+            <figure className="mx-auto max-w-lg border-l-2 border-[var(--pk)] pl-4 text-left lg:mx-0">
+              <blockquote className="font-display text-[19px] italic leading-snug text-[var(--ink)] sm:text-[21px]">«Tus ingresos pueden crecer únicamente hasta donde crezca tu mente.»</blockquote>
+              <figcaption className="mt-1.5 text-[11px] uppercase tracking-[.18em] text-[var(--soft)]">T. Harv Eker · Los secretos de la mente millonaria</figcaption>
+            </figure>
             <Suspense fallback={<Ctas o={null} />}>
               <OfferCtas />
             </Suspense>
@@ -154,7 +162,7 @@ export default function Home() {
           </div>
           <div className="relative mx-auto w-full max-w-[290px]">
             <div aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
-            <Phone src="/landing/tienda.jpg" alt="Tienda online con turnero" className="relative" />
+            <Phone src="/landing/demo/aura-estetica.jpg" alt="Tienda demo Aura Estética" className="relative" />
             <div className="card !absolute -left-10 bottom-[7%] hidden w-[190px] !rounded-2xl p-3.5 sm:block">
               <p className="eyebrow !text-[9.5px]">Nueva reserva</p>
               <b className="mt-1 block text-[14px]">Lifting de pestañas</b>
@@ -219,6 +227,9 @@ export default function Home() {
             Multi Mats ordena todo eso en <b className="text-[var(--pk)]">un solo link</b>. Tus clientes reservan y pagan solos; vos ves la agenda del día en el celular.
           </p>
         </section>
+
+        {/* DEMOS */}
+        <Demos />
 
         {/* PRODUCTO */}
         <section className="space-y-10 lg:space-y-14">
@@ -411,6 +422,13 @@ export default function Home() {
         </section>
       </div>
 
+      <section className="px-5 pb-12 pt-2 text-center">
+        <p className="mx-auto max-w-2xl font-display text-[26px] italic leading-snug sm:text-[34px]">
+          <span className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">Invertir en tu negocio es invertir en vos.</span>
+        </p>
+        <p className="mt-2 text-[12px] uppercase tracking-[.22em] text-[var(--soft)]">El mejor momento para empezar es hoy</p>
+      </section>
+
       <footer className="border-t border-[var(--gold-soft)] px-5 py-7 text-center">
         <MatsBrand full className="mx-auto w-[170px]" />
         <p className="mt-4 text-[12px] text-[var(--soft)]">
@@ -450,9 +468,9 @@ function Ctas({ o }: { o: Offer | null }) {
         Probar gratis {trial} días <IconArrow size={18} />
       </Link>
       <div className="grid grid-cols-2 gap-3">
-        <Link href="/demo" className="btn btn-outline !rounded-2xl">
-          Ver demo
-        </Link>
+        <a href="#demos" className="btn btn-outline !rounded-2xl">
+          Ver demos
+        </a>
         {o?.wa ? (
           <a href={waLink(o.wa, "Hola, quiero saber más de Multi Mats para mi negocio.")} target="_blank" className="btn btn-outline !rounded-2xl">
             <IconWhatsApp size={18} /> Hablar
@@ -477,6 +495,56 @@ function Ctas({ o }: { o: Offer | null }) {
   );
 }
 
+const DEMOS = [
+  { slug: "aura-estetica", name: "Aura Estética", rubro: "Estética y belleza", tags: ["Turnos con seña", "Productos", "Cursos de colorimetría"] },
+  { slug: "fox-barber", name: "Fox Barber Club", rubro: "Barbería", tags: ["Turnos por barbero", "Productos", "Curso de barbería"] },
+  { slug: "clinica-vitalis", name: "Clínica Vitalis", rubro: "Clínica y odontología", tags: ["Turnos por especialista", "Productos", "Curso de RCP"] },
+  { slug: "lingua-idiomas", name: "Lingua Idiomas", rubro: "Idiomas y clases", tags: ["Clases online", "Gift cards", "Campus de inglés"] },
+  { slug: "bloom-yoga", name: "Bloom Yoga", rubro: "Yoga, pilates y bienestar", tags: ["Clases y pase libre", "Productos", "Profesorado de yoga"] },
+];
+
+/** Las 5 tiendas demo reales: se pueden recorrer, reservar de prueba y ver su academia. */
+function Demos() {
+  return (
+    <section id="demos" className="scroll-mt-6 space-y-6">
+      <div className="space-y-3">
+        <Kicker>Tiendas reales, funcionando</Kicker>
+        <H2>Así se va a ver tu negocio</H2>
+        <Lead>Cinco negocios demo hechos con Multi Mats, cada uno con su tienda, su turnero y su academia. Entrá, mirá y probá cómo reserva tu cliente.</Lead>
+      </div>
+      <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+        {DEMOS.map((d) => (
+          <div key={d.slug} className="w-[230px] shrink-0 snap-center space-y-5 lg:w-auto">
+            <Link href={`/${d.slug}`} className="block transition hover:-translate-y-1">
+              <Phone src={`/landing/demo/${d.slug}.jpg`} alt={`Tienda demo ${d.name}`} />
+            </Link>
+            <div className="space-y-2 pt-1 text-center">
+              <p className="eyebrow !text-[10px]">{d.rubro}</p>
+              <b className="block font-display text-[21px] leading-tight">{d.name}</b>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {d.tags.map((t) => (
+                  <span key={t} className="rounded-full border border-[var(--gold-soft)] px-2.5 py-0.5 text-[11px] text-[var(--soft)]">
+                    {t}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Link href={`/${d.slug}`} className="btn btn-primary !min-h-10 !rounded-xl !px-2 text-[13px]">
+                  Ver tienda
+                </Link>
+                <Link href={`/${d.slug}/academia`} className="btn btn-outline !min-h-10 !rounded-xl !px-2 text-[13px]">
+                  Ver academia
+                </Link>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-center text-[13px] text-[var(--soft)]">Son negocios de demostración: recorré todo y mirá el turnero, la tienda y la academia como los ve tu cliente.</p>
+    </section>
+  );
+}
+
 const HIGHLIGHTS: [string, string][] = [
   ["turnero", "Tienda con tu marca y turnero 24 h con seña"],
   ["academia", "Academia online con campus, cuotas y certificado"],
@@ -490,19 +558,37 @@ const HIGHLIGHTS: [string, string][] = [
   ["soporte", "Soporte directo por WhatsApp"],
 ];
 
+/** Funciones ordenadas como se venden: primero lo que el cliente ve, después lo que ahorra trabajo. */
+const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
+  { title: "Tu tienda y tu turnero", keys: [["turnero", "Turnero online 24 h con seña"], ["fotos", "Logo, banner y fotos de cada servicio"], ["diseno", "Diseño libre: colores, fondo y secciones"], ["trabajos", "Carrusel de trabajos (antes y después)"], ["studio", "Página del studio con reseñas"], ["promo", "Promo emergente al entrar"]] },
+  { title: "Turnos sin trabajo extra", keys: [["reagendar", "El cliente reagenda o cancela solo"], ["semana", "Agenda semanal"], ["espera", "Lista de espera automática"], ["sobreturno", "Turnos extra fuera de agenda"], ["retoque", "Aviso de retoque para que vuelva"]] },
+  { title: "Cobros", keys: [["mp_auto", "Mercado Pago automático"], ["cobros", "Caja del día por medio de pago"], ["stats", "Estadísticas de ingresos y clientes"]] },
+  { title: "Vender más", keys: [["giftcards", "Gift cards con tu marca"], ["cupones", "Cupones de descuento"], ["fidelidad", "Tarjeta de fidelidad con sellos"]] },
+  { title: "Tus clientes", keys: [["clientes", "Ficha de cada cliente con historial"], ["cumple", "Cumpleaños con saludo listo"], ["noshow", "Control de ausencias («No vino»)"]] },
+  { title: "Avisos automáticos", keys: [["push", "Aviso en tu celular por cada reserva"], ["avisos", "Recordatorio por email al cliente"], ["gcal", "Turnos en Google Calendar"]] },
+  { title: "Academia online", keys: [["academia", "Academia con tu marca y campus de estudiantes"], ["aca_cuotas", "Cursos en cuotas"], ["aca_examen", "Examen y certificado verificable"], ["aca_vivo", "Clases en vivo con cupo"], ["aca_comu", "Comunidad de estudiantes"], ["aca_ref", "Código para recomendar"], ["aca_kit", "Kit de materiales"], ["aca_mentoria", "Mentorías individuales"]] },
+  { title: "Tu panel", keys: [["invitados", "Equipo con permisos"], ["backups", "Copias de seguridad"], ["frases", "Frase motivadora del día"], ["musica", "Música en tu panel"], ["soporte", "Soporte directo con Mats"]] },
+];
+
+/** Las partes de la academia vienen con la academia (igual que en hasFeature). */
+const has = (on: readonly string[], f: string) => (f.startsWith("aca_") ? on.includes("academia") : on.includes(f));
+
 async function Price() {
   const [o, meta, plans] = await Promise.all([matsOffer(), planMeta(), planDefaults()]);
   const list = Object.entries(meta)
     .filter(([, v]) => v?.label && Number(v.price) > 0)
     .sort((a, b) => (a[1].order ?? 9) - (b[1].order ?? 9));
   if (!list.length) return null;
+  const all = SALE_GROUPS.flatMap((g) => g.keys.map(([k]) => k));
+  const from = Math.min(...list.map(([, v]) => Number(v.price)));
   return (
-    <section className="mx-auto max-w-6xl space-y-6">
+    <section id="planes" className="mx-auto max-w-6xl scroll-mt-6 space-y-8">
       <div className="space-y-3 text-center">
         <Kicker>Planes</Kicker>
-        <H2>Un plan para cada etapa. Cero comisiones.</H2>
+        <H2>Todo un equipo digital, desde menos de lo que cuesta un café al día</H2>
         <p className="mx-auto max-w-2xl text-[16px] text-[var(--soft)]">
-          Abono mensual fijo: lo que cobrás es 100% tuyo. Contratalo ahora con Mercado Pago o transferencia, o probá {o.trial} días gratis sin tarjeta.
+          Tienda, turnero, cobros, avisos, fidelización y academia: lo que hoy pagarías en varias apps, en un solo abono fijo. Desde{" "}
+          <b className="text-[var(--ink)]">{formatPrice(Math.ceil(from / 30 / 10) * 10, "ARS")} por día</b>, sin comisión: lo que cobrás es 100% tuyo.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -511,7 +597,7 @@ async function Price() {
           const on = planList(k, plans);
           const own = (v.bullets ?? []).filter(Boolean);
           const pts = own.length ? own.slice(0, 6) : HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t).slice(0, 5);
-          const more = own.length ? 0 : Math.max(0, on.length - pts.length);
+          const count = all.filter((f) => has(on, f)).length;
           return (
             <div
               key={k}
@@ -525,7 +611,9 @@ async function Price() {
                   </div>
                   <p className="text-[14px] leading-snug text-[var(--soft)] lg:min-h-[44px]">{v.hint}</p>
                 </div>
-                <ul className="flex-1 space-y-2 text-[14px]">
+                <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={Number(v.pro_price) || 0} top={top} trial={o.trial} />
+                <p className="text-[12px] uppercase tracking-[.16em] text-[var(--pk)]">{count} herramientas incluidas</p>
+                <ul className="space-y-2 text-[14px]">
                   {pts.map((t) => (
                     <li key={t} className="flex items-start gap-2.5">
                       <span className="mt-0.5 text-[var(--pk)]">
@@ -534,14 +622,96 @@ async function Price() {
                       {t}
                     </li>
                   ))}
-                  {more > 0 && <li className="pl-6 text-[13px] text-[var(--soft)]">y {more} funciones más</li>}
                 </ul>
-                <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={Number(v.pro_price) || 0} top={top} trial={o.trial} />
+                <details className="group mt-auto rounded-xl border border-[var(--hair)] [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-[13.5px] font-semibold">
+                    Ver todo lo que incluye
+                    <span className="text-[18px] font-light leading-none text-[var(--pk)] transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <div className="space-y-3 px-3 pb-3">
+                    {SALE_GROUPS.map((g) => {
+                      const inc = g.keys.filter(([f]) => has(on, f));
+                      if (!inc.length) return null;
+                      return (
+                        <div key={g.title}>
+                          <p className="eyebrow !text-[9.5px]">{g.title}</p>
+                          <ul className="mt-1 space-y-1 text-[13px]">
+                            {inc.map(([f, t]) => (
+                              <li key={f} className="flex items-start gap-2">
+                                <span className="mt-0.5 text-[var(--pk)]">
+                                  <IconCheck size={13} />
+                                </span>
+                                {t}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </details>
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* Comparación completa, ordenada por grupos para decidir rápido */}
+      <div className="space-y-3">
+        <h3 className="title-grad text-center text-[26px] leading-tight sm:text-[32px]">Compará los planes</h3>
+        <div className="no-scrollbar card overflow-x-auto !rounded-2xl">
+          <table className="w-full min-w-[560px] table-fixed text-left text-[13px] leading-snug">
+            <thead>
+              <tr className="border-b border-[var(--gold-soft)]">
+                <th className="sticky left-0 z-[1] w-[170px] bg-[#0d0b08] p-3 sm:w-[300px]" />
+                {list.map(([k, v]) => (
+                  <th key={k} className={`p-3 text-center text-[11px] uppercase tracking-[.14em] ${k === "pro" ? "bg-[rgba(212,170,85,.08)] text-[var(--pk)]" : "text-[var(--soft)]"}`}>
+                    {v.label}
+                    <span className="price mt-1 block text-[15px] normal-case tracking-normal">{formatPrice(Number(v.price), "ARS")}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {SALE_GROUPS.map((g) => (
+                <Fragment key={g.title}>
+                  <tr>
+                    <td colSpan={list.length + 1} className="sticky left-0 bg-[#0d0b08] px-3 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[.18em] text-[var(--pk)]">
+                      {g.title}
+                    </td>
+                  </tr>
+                  {g.keys.map(([f, t]) => (
+                    <tr key={f} className="border-b border-[var(--hair)]">
+                      <td className="sticky left-0 z-[1] bg-[#0d0b08] px-3 py-2.5">{t}</td>
+                      {list.map(([k]) => (
+                        <td key={k} className={`px-2 py-2.5 text-center ${k === "pro" ? "bg-[rgba(212,170,85,.08)]" : ""}`}>
+                          {has(planList(k, plans), f) ? (
+                            <span className="inline-flex text-[var(--pk)]">
+                              <IconCheck size={16} />
+                            </span>
+                          ) : (
+                            <span className="text-[var(--soft)] opacity-40">—</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
+              <tr>
+                <td className="sticky left-0 z-[1] bg-[#0d0b08] px-3 py-2.5">Profesionales incluidos</td>
+                {list.map(([k, v]) => (
+                  <td key={k} className={`p-3 text-center font-semibold ${k === "pro" ? "bg-[rgba(212,170,85,.08)]" : ""}`}>
+                    {Math.max(1, Number(v.pros) || 1)}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-center text-[12px] text-[var(--soft)] sm:hidden">Deslizá la tabla para ver todos los planes →</p>
+      </div>
+
       <p className="flex items-center justify-center gap-2 text-center text-[13px] text-[var(--soft)]">
         <IconAward size={15} /> Sin tarjeta para empezar · Sin comisión por venta · Pausás cuando quieras
         {o.months < 12 ? ` · Pagando el año, ${12 - o.months} meses gratis` : ""}
