@@ -8,7 +8,7 @@ function theme(){var r=document.documentElement.style,S=(typeof D!=="undefined"&
 theme();document.title=MATS.title;
 /* funciones que Mats habilita a cada tienda (panel maestro) */
 function P(k){return MATS.allow[k]!==false&&(!D.perm||D.perm[k]!==false)}
-function pPerm(){var L=[["cuotas","Pago en cuotas","Aparece la opción de 2 o 3 cuotas en el checkout. Apagado: solo seña o pago total."],["examen","Examen y certificado","Examen final con nota mínima y certificado verificable."],["live","Clases en vivo (Zoom)","Calendario de clases en vivo y reservas de lugar."],["comu","Comunidad de estudiantes","Botón del grupo de WhatsApp en el campus."],["ref","Código para recomendar","Cada estudiante recibe un código para compartir."],["kit","Kit de materiales","Kit en la academia y oferta después de comprar."],["mentoria","Mentoría individual","Muestra los cursos de tipo mentoría."]];
+function pPerm(){var L=[["cuotas","Pago en cuotas","Aparece la opción de 2 o 3 cuotas en el checkout. Apagado: solo seña o pago total."],["examen","Examen y certificado","Examen final con nota mínima y certificado verificable."],["live","Clases en vivo (Zoom)","Calendario de clases en vivo y reservas de lugar."],["comu","Comunidad de estudiantes","Botón del grupo de WhatsApp en el campus."],["ref","Código para recomendar","Cada estudiante recibe un código para compartir."],["kit","Kit de materiales","Kit en la academia y oferta después de comprar."],["mentoria","Mentoría individual","Muestra los cursos de tipo mentoría."],["resenas","Reseñas de estudiantes","Tus estudiantes dejan su opinión (con foto si quieren). Vos las aprobás y aparecen solas en la web de la academia."]];
  var ok=L.filter(function(x){return MATS.allow[x[0]]!==false}),no=L.filter(function(x){return MATS.allow[x[0]]===false});
  return'<div class="card"><h3>Qué funciones usa la academia</h3><p class="m" style="font-size:13px">Un interruptor por función. Al apagarla desaparece del sitio y del campus. No se borra ningún dato.</p>'+ok.map(function(x){return'<div class="swr"><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div><label class="sw"><input type="checkbox" data-perm="'+x[0]+'"'+(P(x[0])?" checked":"")+'><i></i></label></div>'}).join("")+
  (no.length?'<div class="ban" style="margin-top:12px">No incluidas en tu plan: <b>'+no.map(function(x){return x[1]}).join(", ")+'</b>. Para sumarlas, escribinos.</div>':"")+'</div>'}
@@ -105,7 +105,7 @@ function cxCard(s){var c=course(s.cid);if(!c)return"";
   (nx&&dn>0&&dn<ls.length?'<div class="cxm">Seguís en: <b>'+esc(nx.t)+'</b></div>':"")+
   '<button class="btn w g" style="margin-top:auto" data-cx="'+s.id+'">'+(!ls.length?"Ver curso":dn===0?"Empezar el curso":dn===ls.length?"Repasar el curso":"Seguir donde dejé")+'</button></div></div>'}
 function cxCourse(s){var c=course(s.cid),ls=cxLs(c),dn=ls.filter(function(l){return cxDone(s,l)}).length,pc=ls.length?Math.round(dn*100/ls.length):0,left=cxLeft(s),cu=s.cuotas>1&&s.paidN<s.cuotas,owe=Math.max((s.total||0)-(s.paid||0),0);
- var hasEx=P("examen")&&lines(c.exam).length>0,passed=s.exam&&s.exam.score>=D.pay.passPct,sel=ls.filter(function(l){return l.id===D.sel})[0]||(ls.length?cxNext(s,ls):null),ix=sel?ls.indexOf(sel):-1;
+ var hasEx=exHas(c),passed=exPass(s,c),sel=ls.filter(function(l){return l.id===D.sel})[0]||(ls.length?cxNext(s,ls):null),ix=sel?ls.indexOf(sel):-1;
  var h='<button class="cxbk" id="cxback">← Mis cursos</button><div class="cxhero"><div class="kick">Curso</div><h2>'+esc(c.t)+'</h2><div class="cxp"><i style="width:'+pc+'%"></i></div><div class="cxm" style="margin-top:6px">'+dn+' de '+ls.length+' clases completas · '+pc+'%'+(s.exp&&left<9999?' · Acceso hasta el '+fdate(s.exp):"")+'</div>'+
   (cxComu(c)?'<a class="btn w ok" style="margin-top:12px" target="_blank" rel="noopener" href="'+esc(cxComu(c))+'">'+cxComuLbl(cxComu(c))+'</a>':"")+
   (s.st==="senia"?'<div class="ban" style="margin-top:10px">Tenés el saldo pendiente: '+money(owe)+' · <a href="#/saldo/'+s.id+'" style="text-decoration:underline">Pagar saldo</a></div>':cu?'<div class="ban" style="margin-top:10px">Cuota '+(s.paidN+1)+' de '+s.cuotas+' vence el '+fdate(s.due)+' · <a href="#/saldo/'+s.id+'" style="text-decoration:underline">Pagar cuota</a></div>':"")+'</div>';
@@ -123,7 +123,7 @@ function cxCourse(s){var c=course(s.cid),ls=cxLs(c),dn=ls.filter(function(l){ret
  if(cxTab==="certificado"){var st1=pc===100,st2=!hasEx||passed,auto=!!c.certAuto,ok=certOk(s,c,pc,passed),n=1;
   var row=function(on,t,sub,extra){var k=n++;return'<div class="cxst'+(on?" ok":"")+'"><span class="cxn">'+(on?"✓":k)+'</span><div style="flex:1"><b>'+t+'</b><div class="cxm">'+sub+'</div>'+(extra||"")+'</div></div>'};
   h+='<div class="card">'+row(st1,"Completá todas las clases",dn+" de "+ls.length+" vistas")+
-   (hasEx?row(passed,"Aprobá el examen final","Nota mínima: "+D.pay.passPct+"%"+(s.exam?" · Tu nota: "+s.exam.score+"%":""),st1&&!passed?'<button class="btn s g" style="margin-top:8px" data-ex="'+s.id+'">Rendir examen</button>':""):"")+
+   (hasEx?row(passed,exTitle(c),exSub(s,c),st1&&!passed?exBtn(s,c):""):"")+
    (auto?"":row(!!s.certOk,"La academia aprueba tu certificado",s.certOk?"Aprobado el "+fdate(s.certAt||Date.now()):st1&&st2?"Ya terminaste. "+esc(MATS.name)+" lo revisa y te avisa.":"Cuando termines, lo revisa "+esc(MATS.name)+"."))+
    row(ok,"Descargá tu certificado","En PDF, con tu nombre y un código para verificarlo.",ok?'<button class="btn g" style="margin-top:10px" data-certpdf="'+s.id+'">Descargar certificado (PDF)</button>':"")+'</div>'}
  if(cxTab==="pagos"){var R=function(k,v){return'<div class="cxrow"><span class="cxm">'+k+'</span><b>'+v+'</b></div>'};
@@ -135,15 +135,16 @@ function campus(){var me=D.me?find(D.me):[];
  if(me.some(function(s){return s.must})){forcePass();return}
  var first=me.filter(function(s){return s.pass})[0]||me[0],rc=D.codes.filter(function(x){return x.ref===D.me})[0],uses=D.refUses.filter(function(u){return rc&&u.code===rc.code}).length;
  var cur=me.filter(function(s){var c=course(s.cid);return s.id===cxCur&&c&&c.tipo==="online"&&cxOk(s,c)&&!s.paused&&cxLeft(s)>0})[0];
- var h=head()+'<div class="w cx" style="padding-top:22px"><div class="cxh"><div><div class="kick">Campus · '+esc(MATS.name)+'</div><h2>Hola, '+esc(me[0].name.split(" ")[0])+'</h2></div><div class="cxb"><button class="btn s o" id="ins">Instalar app</button><button class="btn s o" id="ac">Mi cuenta</button><button class="btn s o" id="so">Salir</button></div></div>';
+ var h=head()+'<div class="w cx" style="padding-top:22px"><div class="cxh"><div><div class="kick">Campus · '+esc(MATS.name)+'</div><h2>Hola, '+esc(me[0].name.split(" ")[0])+'</h2></div><div class="cxb"><button class="btn s g" id="mcs">📚 Mis cursos</button><button class="btn s o" id="ins"'+(acaInstalled()?' style="display:none"':'')+'>Instalar app</button><button class="btn s o" id="ac">Mi cuenta</button><button class="btn s o" id="so">Salir</button></div></div>';
  if(cur)h+=cxCourse(cur);
  else{h+='<div class="cxs">Mis cursos</div><div class="cxg">'+me.map(cxCard).join("")+'</div>';
   var ext=liveHtml(me);if(me.some(function(s){return cxOk(s,course(s.cid))})){
+   if(P("resenas"))ext+=revCard();
    if(P("comu")&&D.site.comu)ext+='<div class="card row"><div><b>Comunidad de estudiantes</b><div class="m" style="font-size:13px">Compartí tus trabajos y resolvé dudas</div></div><a class="btn s g" target="_blank" rel="noopener" href="'+esc(D.site.comu)+'">Unirme</a></div>';
    if(P("ref")&&rc)ext+='<div class="card"><h3>Recomendá la academia</h3><p class="m" style="font-size:13px">Con tu código tienen '+rc.val+'% off y vos sumás beneficios.</p>'+cpy(["Tu código",rc.code])+'<div class="row" style="margin:6px 0 0"><span class="m" style="font-size:12px">Lo usaron: <b>'+uses+'</b></span><a class="btn s ok" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Mirá la academia de "+MATS.name+"! Con mi código "+rc.code+" tenés "+rc.val+"% de descuento "+location.origin+location.pathname)+'">Compartir por WhatsApp</a></div></div>'}
   if(ext)h+='<div class="cxs">Más para vos</div>'+ext}
  app.innerHTML=h+'</div>';wire();A("[data-cp]",cpf);
- $("#so").textContent="Cerrar sesión";$("#so").onclick=function(){cxCur="";logoutAll();toast("Sesión cerrada");nav("#/ingresar")};$("#ac").onclick=function(){account(first)};$("#ins").onclick=installApp;
+ $("#so").textContent="Cerrar sesión";$("#so").onclick=function(){cxCur="";logoutAll();toast("Sesión cerrada");nav("#/ingresar")};$("#ac").onclick=function(){account(first)};$("#ins").onclick=installApp;$("#mcs").onclick=function(){myCourses(me)};
  A("[data-cx]",function(b){b.onclick=function(){cxCur=b.getAttribute("data-cx");cxTab="clases";D.sel=null;campus();window.scrollTo(0,0)}});
  var bk=$("#cxback");if(bk)bk.onclick=function(){cxCur="";campus();window.scrollTo(0,0)};
  A("[data-tab]",function(b){b.onclick=function(){cxTab=b.getAttribute("data-tab");campus()}});
@@ -163,12 +164,13 @@ function wizCourse(){if(!matsCanAdd())return;
  var o=modal('<div class="wz" id="wz"></div>');o.onclick=null;var B=$("#wz",o);
  var V=function(id){var e=$("#"+id,o);return e?e.value.trim():""};
  var keep=function(){var c=W.c;if(W.n===1){c.t=V("w_t");c.sub=V("w_s");c.desc=V("w_d");c.tipo=V("w_y")||"online";c.price=Number(V("w_p").replace(/\D/g,""))||0;c.oldp=Number(V("w_o").replace(/\D/g,""))||0;
-   var cq=$("#w_c",o);if(cq)c.cuotas=Number(cq.value)||1;c.sen=V("w_e").replace(/\D/g,"");var a=$("#w_a",o);c.accs=!!(a&&a.checked);c.dates=V("w_f");var cm=$("#w_cm",o);if(cm)W.cm=cm.value.trim()}};
- var steps=["Datos y precio","Foto","Clases","Publicar"];
+   var cq=$("#w_c",o);if(cq)c.cuotas=Number(cq.value)||1;c.sen=V("w_e").replace(/\D/g,"");var a=$("#w_a",o);c.accs=!!(a&&a.checked);c.dates=V("w_f");var cm=$("#w_cm",o);if(cm)W.cm=cm.value.trim()}
+   if(W.n===3){var du=$("#w_du",o);if(du){var dd={m:6,d:30,y:1,c:8}[du.value]||1;c.dur=du.value?{u:du.value,n:c.dur&&c.dur.u===du.value?Math.max(1,Number(V("w_dn"))||dd):dd}:null;if(!c.dur)delete c.dur}var em=$("#w_em",o);if(em)c.exMode=em.value;var sn=$("#w_sn",o);if(sn)c.showN=sn.checked}};
+ var steps=["Datos y precio","Foto","Duración y examen","Publicar"];
  function draw(){var c=W.c,on=c.tipo==="online";var h='<div class="row"><h2 style="margin:0">Nuevo curso</h2><button class="btn s o" id="w_x">Cerrar</button></div><div class="cxm" style="margin-top:4px">Paso '+W.n+' de 4 · '+steps[W.n-1]+'</div><div class="wzs">'+steps.map(function(s,i){return'<i class="'+(i<W.n?"on":"")+'"></i>'}).join("")+'</div>';
-  if(W.n===1)h+='<label class="l">Nombre del curso *</label><input id="w_t" maxlength="70" value="'+esc(c.t)+'" placeholder="Ej: Curso de lifting de pestañas">'+
-   '<label class="l">Frase corta (opcional)</label><input id="w_s" maxlength="90" value="'+esc(c.sub)+'" placeholder="Ej: De cero a profesional en 4 semanas">'+
-   '<label class="l">¿Qué va a aprender? *</label><textarea id="w_d" rows="4" maxlength="600" placeholder="Contalo en 3 o 4 líneas, simple y claro">'+esc(c.desc)+'</textarea>'+
+  if(W.n===1)h+='<label class="l">Nombre del curso * <small class="mmlim">máx. 70</small></label><input id="w_t" maxlength="70" value="'+esc(c.t)+'" placeholder="Ej: Curso de lifting de pestañas">'+
+   '<label class="l">Frase corta (opcional) <small class="mmlim">máx. 90</small></label><input id="w_s" maxlength="90" value="'+esc(c.sub)+'" placeholder="Ej: De cero a profesional en 4 semanas">'+
+   '<label class="l">¿Qué va a aprender? * <small class="mmlim">máx. 600</small></label><textarea id="w_d" rows="4" maxlength="600" placeholder="Contalo en 3 o 4 líneas, simple y claro">'+esc(c.desc)+'</textarea>'+
    '<label class="l">Modalidad</label><select id="w_y"><option value="online"'+(on?" selected":"")+'>Online, con campus y clases grabadas</option><option value="presencial"'+(!on?" selected":"")+'>Presencial</option></select>'+
    (!on?'<label class="l">Fechas, horario y lugar</label><textarea id="w_f" rows="2" placeholder="Una línea por dato">'+esc(c.dates)+'</textarea>':"")+
    '<div class="row2"><div><label class="l">Precio *</label><input id="w_p" inputmode="numeric" value="'+(c.price||"")+'" placeholder="45000"></div><div><label class="l">Precio antes (opcional)</label><input id="w_o" inputmode="numeric" value="'+(c.oldp||"")+'" placeholder="60000"></div></div>'+
@@ -176,20 +178,16 @@ function wizCourse(){if(!matsCanAdd())return;
    (on&&P("comu")?'<label class="l">Link de la comunidad (opcional)</label><input id="w_cm" value="'+esc(W.cm||"")+'" placeholder="Grupo de WhatsApp, Telegram o el que uses">':"")+
    (on?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="w_a" style="width:auto;margin-top:3px"'+(c.accs?" checked":"")+'><span>Con la seña ya puede entrar al campus<br><small class="cxm">Si lo dejás apagado, entra cuando termina de pagar.</small></span></label>':"");
   if(W.n===2)h+='<p class="m" style="font-size:14px;margin:0">Elegí la foto de portada. Se ve en la academia y en el campus.</p><img class="wzimg" src="'+esc(im(c.img))+'" alt=""><label class="btn w o" style="text-align:center;cursor:pointer">Subir foto<input type="file" accept="image/*" id="w_f2" style="display:none"></label><p class="cxm" style="font-size:12px;margin:8px 0 0">Ideal: cuadrada, 1080 × 1080, con buena luz. Podés cambiarla después.</p>';
-  if(W.n===3){if(!on)h+='<p class="m">Los cursos presenciales no llevan clases grabadas. Tocá Siguiente.</p>';
-   else h+='<div class="hint9"><b>Cómo cargar tus videos</b><span>Subilos a YouTube como «No listado» y pegá el link acá. Tus estudiantes los ven solo dentro del campus.</span></div>'+
-    '<label class="l">Módulo</label><input id="w_m" value="'+esc(W.mod)+'" placeholder="Ej: Módulo 1: Introducción">'+
-    '<label class="l">Título de la clase</label><input id="w_lt" placeholder="Ej: Clase 1: Materiales y preparación">'+
-    '<label class="l">Tipo</label><select id="w_ly"><option value="yt">Video de YouTube (no listado)</option><option value="ext">Video de otro reproductor (Vimeo, Bunny, Drive, Loom)</option><option value="pdf">Material (link de PDF o Google Drive)</option></select>'+EXT_HELP+
-    '<label class="l">Link</label><input id="w_lv" placeholder="https://youtu.be/...">'+
-    '<button class="btn w g" style="margin-top:10px" id="w_la">+ Agregar clase</button>'+
-    '<div style="margin-top:12px">'+(W.ls.length?W.ls.map(function(l,i){return'<div class="wzl"><span class="cxn">'+(i+1)+'</span><span><b>'+esc(l.t)+'</b><br><small class="cxm">'+esc(l.mod)+' · '+((l.type==="yt"||l.type==="ext")?"Video":"Material")+'</small></span><button class="btn s no" data-wr="'+i+'">Quitar</button></div>'}).join(""):'<p class="cxm" style="font-size:13px">Todavía no agregaste clases. Podés hacerlo ahora o más tarde desde Clases.</p>')+'</div>'}
-  if(W.n===4)h+='<div class="cxc" style="margin-bottom:12px"><img src="'+esc(im(c.img))+'" alt=""><div class="in"><h3>'+esc(c.t)+'</h3><div class="cxm">'+esc(c.sub||"")+'</div><div><b>'+money(c.price)+'</b>'+(c.oldp?' <s class="cxm">'+money(c.oldp)+'</s>':"")+'</div><div class="cxm">'+(on?"Online · "+W.ls.length+" clases":"Presencial")+(Number(c.cuotas)>1?" · "+c.cuotas+" cuotas":"")+(on&&c.accs?" · Entra con la seña":"")+'</div></div></div>'+
-   '<p class="m" style="font-size:14px">Si lo publicás, aparece en tu academia y en la sección Formación de tu tienda.</p>';
-  h+='<div class="cxnav" style="margin-top:16px">'+(W.n>1?'<button class="btn o" id="w_b">← Atrás</button>':"")+(W.n<4?'<button class="btn g" id="w_n">Siguiente →</button>':'<button class="btn o" id="w_save">Guardar</button><button class="btn g" id="w_pub">Publicar curso</button>')+'</div>';
+  if(W.n===3)h+=(on?durHtml(c,"w_"):'<p class="m" style="font-size:14px">Los cursos presenciales no llevan vencimiento de acceso al campus.</p>')+
+   (P("examen")?'<label class="l">Examen para el certificado</label><select id="w_em">'+[["","Sin examen"],["online","Examen online con preguntas"],["clase","Evaluación individual (clase 1 a 1)"]].map(function(x){return'<option value="'+x[0]+'"'+((c.exMode||"")===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select><small class="cxm">Las preguntas o la forma de evaluar las cargás después en Cursos → 📝 Exámenes.</small>':"")+
+   (on?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="w_sn" style="width:auto;margin-top:3px"'+(c.showN!==false?" checked":"")+'><span>Mostrar en la web cuántas clases tiene<br><small class="cxm">📍 Se ve en la página del curso (web de la academia) apenas cargás las clases. Si lo apagás, solo lo ven los estudiantes dentro del campus.</small></span></label>':"");
+  if(W.n===4)h+='<div class="cxc" style="margin-bottom:12px"><img src="'+esc(im(c.img))+'" alt=""><div class="in"><h3>'+esc(c.t)+'</h3><div class="cxm">'+esc(c.sub||"")+'</div><div><b>'+money(c.price)+'</b>'+(c.oldp?' <s class="cxm">'+money(c.oldp)+'</s>':"")+'</div><div class="cxm">'+(on?"Online · "+durTxt(c):"Presencial")+(Number(c.cuotas)>1?" · "+c.cuotas+" cuotas":"")+(on&&c.accs?" · Entra con la seña":"")+'</div></div></div>'+
+   '<div class="mmw">📍 Si lo publicás, aparece en la <b>web de la academia</b> (Cursos disponibles) y en tu <b>tienda</b>, sección Formación. «Guardar sin publicar» lo deja solo en tu panel.</div>'+
+   (on?'<div class="hint9" style="margin-top:10px"><b>Después: cargá las clases</b><span>Entrá a Cursos → 🎬 Clases, elegí este curso y sumá cada clase (YouTube no listado, Vimeo, Bunny, Drive o Loom). Podés publicar ahora y cargarlas cuando quieras.</span></div>':"");
+  h+='<div class="cxnav" style="margin-top:16px">'+(W.n>1?'<button class="btn o" id="w_b">← Atrás</button>':"")+(W.n<4?'<button class="btn g" id="w_n">Siguiente →</button>':'<button class="btn o" id="w_save">Guardar sin publicar</button><button class="btn g" id="w_pub">Publicar curso</button>')+'</div>';
   B.innerHTML=h;
   $("#w_x",o).onclick=function(){if(W.c.t&&!confirm("¿Cerrar sin guardar el curso?"))return;o.remove()};
-  var y=$("#w_y",o);if(y)y.onchange=function(){keep();draw()};
+  var y=$("#w_y",o);if(y)y.onchange=function(){keep();draw()};var du=$("#w_du",o);if(du)du.onchange=function(){keep();draw()};var dn=$("#w_dn",o);if(dn)dn.oninput=function(){var w=$("#w_dw",o);if(w)w.innerHTML=durWarn({u:$("#w_du",o).value,n:dn.value})};
   var b=$("#w_b",o);if(b)b.onclick=function(){keep();W.n--;draw()};
   var n=$("#w_n",o);if(n)n.onclick=function(){keep();if(W.n===1){if(!c.t){toast("Poné el nombre del curso");return}if(!c.desc){toast("Contá qué va a aprender");return}if(!c.price){toast("Poné el precio");return}}W.n++;draw()};
   var f=$("#w_f2",o);if(f)f.onchange=function(){if(!f.files[0])return;toast("Subiendo foto…");shrink(f.files[0],function(d){W.c.img=d;draw()})};
@@ -197,7 +195,7 @@ function wizCourse(){if(!matsCanAdd())return;
    if(ty==="yt"){var id=ytId(v);if(!/^[A-Za-z0-9_-]{11}$/.test(id||"")){toast("Pegá el link del video de YouTube");return}v=id}else if(!/^https?:\/\//.test(v)){toast("Pegá el link del material");return}
    W.mod=m;W.ls.push({id:"l"+Date.now(),cid:W.c.id,mod:m,t:t,d:"",type:ty,v:v});draw()};
   A("[data-wr]",function(x){x.onclick=function(){W.ls.splice(Number(x.getAttribute("data-wr")),1);draw()}});
-  var fin=function(pub){W.c.act=pub;if(W.cm&&/^https?:\/\//.test(W.cm)){D.comu=D.comu||{};D.comu[W.c.id]=W.cm}if(Number(W.c.cuotas)<=1)W.c.cuotas=1;D.courses.push(W.c);W.ls.forEach(function(l){D.lessons.push(l)});save();o.remove();toast(pub?"Curso publicado ✓":"Curso guardado ✓");editId=null;panel()};
+  var fin=function(pub){W.c.act=pub;if(W.cm&&/^https?:\/\//.test(W.cm)){D.comu=D.comu||{};D.comu[W.c.id]=W.cm}if(Number(W.c.cuotas)<=1)W.c.cuotas=1;D.courses.push(W.c);W.ls.forEach(function(l){D.lessons.push(l)});save();o.remove();toast(pub?"Curso publicado ✓ Ahora cargá las clases":"Curso guardado ✓");editId=null;panel()};
   var sv=$("#w_save",o);if(sv)sv.onclick=function(){fin(false)};var pb=$("#w_pub",o);if(pb)pb.onclick=function(){fin(true)}}
  draw()}
 function pCursos(){if(editId){var c=course(editId);var h=repAll(pCursos_o(),c||{});
@@ -216,9 +214,11 @@ function acaLogin(v){v=String(v||"").trim().toLowerCase();return v&&v.indexOf("@
 function acaShow(e){e=String(e||"");return e.slice(-ACA_DOM.length)===ACA_DOM?e.slice(0,-ACA_DOM.length):e}
 (function(){try{if(CL&&CL.sb){var a=CL.sb.auth,si=a.signInWithPassword.bind(a);a.signInWithPassword=function(o){if(o&&o.email)o.email=acaLogin(o.email);return si(o)}}}catch(e){}})();
 function acaWa(v){var d=String(v||"").replace(/\D/g,"");if(d.length===10)d="549"+d;else if(d.length===11&&d.charAt(0)==="0")d="549"+d.slice(1);else if(d.length===12&&d.indexOf("54")===0&&d.charAt(2)!=="9")d="549"+d.slice(2);return d}
-function pAlumnos(){var out=pAlumnos_o().replace(/>Quitar<\/button>/g,">Expulsar</button>"),ex=D.students.filter(function(s){return s.st==="rechazado"&&s.motivo==="Acceso retirado por la academia"});
- return'<div class="card" style="margin-bottom:12px"><div class="row" style="margin:0"><div><b>Dar acceso sin pago</b><div class="m" style="font-size:13px">Creás el usuario y la clave y se lo mandás por WhatsApp.</div></div><button class="btn s g" id="aln">+ Nuevo estudiante</button></div></div>'+out+
-  (ex.length?'<div class="cxs">Expulsados</div>'+ex.map(function(s){var c=course(s.cid);return'<div class="card row" style="margin:0 0 8px"><div><b>'+esc(s.name)+'</b><div class="m" style="font-size:12px">'+esc(c?c.t:"")+'</div></div><button class="btn s o" data-ra="'+s.id+'">Volver a habilitar</button></div>'}).join(""):"")}
+function pAlumnos(){var out=pAlumnos_o().replace(/>Quitar<\/button>/g,">Expulsar</button>").replace(/<button class="ch" data-nk="([^"]+)"/g,'<button class="ch" data-vx="$1">📅 Vencimiento</button>$&'),ex=D.students.filter(function(s){return s.st==="rechazado"&&s.motivo==="Acceso retirado por la academia"}),act=D.students.filter(function(s){return s.st==="pagado"});
+ out=noExpTxt(out);
+ return'<div class="card" style="margin-bottom:12px"><div class="row" style="margin:0"><div><b>Dar acceso sin pago</b><div class="m" style="font-size:13px">Creás el usuario y la clave y se lo mandás por WhatsApp.</div></div><button class="btn s g" id="aln">+ Nuevo estudiante</button></div></div>'+
+  '<details class="card mmdd" open><summary>🟢 Activos <span class="al9n" style="background:#10b981">'+act.length+'</span></summary>'+out+'</details>'+
+  '<details class="card mmdd"><summary>⛔ Expulsados <span class="al9n" style="background:#6b7280">'+ex.length+'</span></summary>'+(ex.length?ex.map(function(s){var c=course(s.cid);return'<div class="row" style="margin:0;padding:10px 0;border-top:1px solid var(--l)"><div><b>'+esc(s.name)+'</b><div class="m" style="font-size:12px">'+esc(c?c.t:"")+'</div></div><div style="display:flex;gap:6px"><button class="btn s o" data-ra="'+s.id+'">Volver a habilitar</button><button class="mmx s" data-dx="'+s.id+'" data-dm="ex" title="Borrar del todo">✕</button></div></div>'}).join(""):'<p class="m" style="margin:8px 0 0">No hay estudiantes expulsados.</p>')+'</details>'}
 function addStudent(){var cs=D.courses.filter(function(c){return!c.src&&c.tipo!=="pack"});if(!cs.length){toast("Primero creá un curso");return}
  var o=modal('<div class="row"><h2 style="margin:0">Nuevo estudiante</h2><button class="btn s o" id="x">Cerrar</button></div><p class="m" style="font-size:13px;margin:6px 0 0">Entra al campus sin pagar. Ideal para becas, regalos o para resolver un problema rápido.</p>'+
   '<label class="l">Nombre y apellido *</label><input id="a_n" placeholder="Ej: Sofía Pérez">'+
@@ -247,8 +247,8 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  var byId=function(a){return D.students.filter(function(x){return x.id===t.getAttribute(a)})[0]};
  if(t.id==="aln"){e.preventDefault();addStudent();return}
  e.stopPropagation();e.preventDefault();
- if(t.hasAttribute("data-rv")){var s=byId("data-rv");if(!s||!confirm("¿Expulsar a "+s.name+"? Pierde el acceso al campus en el momento. Podés volver a habilitarlo cuando quieras."))return;s.st="rechazado";s.motivo="Acceso retirado por la academia";save();toast("Estudiante expulsado");panel();return}
- if(t.hasAttribute("data-ra")){var r=byId("data-ra");if(!r)return;r.st="pagado";r.motivo="";if(!r.exp||r.exp<Date.now())r.exp=Date.now()+(D.pay.meses||12)*30*DAY;save();toast("Acceso habilitado de nuevo");panel();return}
+ if(t.hasAttribute("data-rv")){var s=byId("data-rv");if(!s||!confirm("¿Expulsar a "+s.name+"? Pierde el acceso al campus en el momento. Podés volver a habilitarlo cuando quieras."))return;s.st="rechazado";s.motivo="Acceso retirado por la academia";save();toast(mailOk(s)?"Estudiante expulsado. Le avisamos por mail.":"Estudiante expulsado. No tiene email: avisale por WhatsApp.");panel();return}
+ if(t.hasAttribute("data-ra")){var r=byId("data-ra");if(!r)return;r.st="pagado";r.motivo="";if(!r.exp||r.exp<Date.now())r.exp=acaExpNew(r);save();toast(mailOk(r)?"Acceso habilitado de nuevo. Le avisamos por mail.":"Acceso habilitado de nuevo. No tiene email: avisale por WhatsApp.");panel();return}
  if(t.hasAttribute("data-nk")){var k=byId("data-nk");if(!k||!k.rid){toast("Esperá unos segundos y probá de nuevo");return}if(!confirm("¿Crear una clave nueva para "+k.name+"? La anterior deja de funcionar."))return;
   CL.sb.rpc("academia_set_pass",{p_student:k.rid,p_pass:null}).then(function(r){var d=r.data||{};if(r.error||!d.ok){toast(d.error||"No se pudo cambiar la clave");return}
    if(!d.password){toast("Esa cuenta también se usa en otro lado: que entre con «Olvidé mi contraseña»");return}k.pass=d.password;k.must=true;credModal(k,d.password)})}},true);
@@ -286,7 +286,7 @@ function forgotModal(pre){var o=modal('<div id="fg1"><h2>Recuperar tu clave</h2>
   var u=await CL.sb.auth.updateUser({password:p,data:{must_change:false}});await CL.sb.auth.signOut();CL.ses=null;if(u.error){toast("No se pudo cambiar: "+u.error.message);return}o.remove();toast("Clave actualizada. Ya podés ingresar.");ingresar();var iu=$("#iu");if(iu)iu.value=em}}
 /* ===== Certificado profesional: lo aprueba la academia (o automático por curso), PDF en un clic, diseño propio opcional ===== */
 var CW=1754,CH=1240;
-function certOk(s,c,pc,passed){if(!s||!c)return false;var hasEx=P("examen")&&lines(c.exam).length>0;if(c.certAuto)return pc===100&&(!hasEx||passed);return!!s.certOk}
+function certOk(s,c,pc,passed){if(!s||!c)return false;var hasEx=exHas(c);if(c.certAuto)return pc===100&&(!hasEx||passed);return!!s.certOk}
 function acaIni(){return String(MATS.name||"AC").split(/\s+/).filter(Boolean).slice(0,3).map(function(w){return w.charAt(0)}).join("").toUpperCase().replace(/[^A-Z0-9]/g,"")||"AC"}
 function certCode(s){return s.certCode||(s.exam&&s.exam.code)||(acaIni()+"-CERT-"+String(s.ord||s.id||"").replace(/\D/g,"").slice(-5))}
 function certImgLoad(src,cb){if(!src){cb(null);return}var i=new Image();i.crossOrigin="anonymous";i.onload=function(){cb(i)};i.onerror=function(){cb(null)};i.src=src}
@@ -487,3 +487,280 @@ function acaDemo(){var C=[
   who:"Personas que empiezan de cero\nProfesionales que quieren sumar un servicio",dates:"Acceso inmediato · Clases grabadas",cupos:0,cuotas:ci===2?1:3,faqs:"",exam:""});
   c[4].forEach(function(m,mi){for(var k=1;k<=3;k++)lessons.push({id:"l"+(ci+1)+(mi+1)+k,cid:c[0],mod:"Módulo "+(mi+1)+": "+m,t:"Clase "+(mi*3+k)+(k===1?": introducción":k===2?": práctica guiada":": repaso y ejercicios"),d:"Clase de muestra. Reemplazala por tu video o material.",type:"img",v:"k:aca"})})});
  return{courses:courses,lessons:lessons}}
+
+/* =====================================================================
+   Ronda 15 (Maty): portada completa, cursos con duración, reseñas, calendario en vivo,
+   «Mis cursos», instalar app, trabajos, dónde se ve cada cosa, exámenes, limpieza y mails.
+   Todo queda dentro de la academia de ESTA tienda (D es el estado propio de cada academia).
+   ===================================================================== */
+var NOEXP=4102444800000;
+(function(){var st=document.createElement("style");st.textContent=
+".mmw{font-size:12.5px;line-height:1.45;padding:9px 12px;border-radius:12px;border:1px dashed rgba(var(--mgr),.55);background:rgba(var(--mgr),.07);margin:0 0 12px;color:var(--t,#eee)}"+
+".mmlim{font-weight:400;opacity:.6;font-size:11px;margin-left:4px}.mmcc{display:block;text-align:right;font-size:11px;opacity:.55;margin-top:3px}.mmcc.full{color:#f59e0b;opacity:1}"+
+".mmx{border:1px solid var(--l);background:rgba(255,255,255,.04);color:inherit;border-radius:50%;width:30px;height:30px;flex:none;cursor:pointer;font-size:13px;line-height:1}.mmx:hover{border-color:#ef4444;color:#ef4444}.sc9 .mmx{position:absolute;top:8px;right:8px}"+
+".mmdd>summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px}.mmdd{margin-bottom:12px}"+
+".mmcr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--l);background:rgba(255,255,255,.03);color:inherit;border-radius:14px;padding:10px;margin:8px 0;font:inherit;cursor:pointer}.mmcr img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none}.mmcr span{flex:1;min-width:0}.mmcr small{display:block;opacity:.7;font-size:12px;margin-top:2px}.mmcr em{font-style:normal;opacity:.6}.mmcr[disabled]{opacity:.55;cursor:default}"+
+".rvg{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.rvc{border:1px solid var(--l);border-radius:16px;padding:14px;background:rgba(255,255,255,.03)}.rvc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin-top:10px}.rvs{color:#fcd34d;letter-spacing:1px;font-size:13px}"+
+".rvst{display:flex;gap:6px;margin:6px 0}.rvst button{font-size:26px;background:none;border:0;cursor:pointer;color:#5b5444;padding:0}.rvst button.on{color:#fcd34d}"+
+".lvm{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--g);font-weight:600;margin:14px 0 6px}.lvr{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--l)}.lvd{flex:none;width:52px;text-align:center;border:1px solid var(--l);border-radius:12px;padding:6px 0;line-height:1.1}.lvd b{display:block;font-size:20px}.lvd small{font-size:11px;opacity:.7;text-transform:uppercase}.lvr .in{flex:1;min-width:0}.lvr .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}"+
+".exm{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:6px}.exm button{border:1px solid var(--l);background:none;color:inherit;border-radius:12px;padding:10px;font:inherit;font-size:13px;cursor:pointer;text-align:left}.exm button b{display:block;font-size:14px}.exm button.on{border-color:var(--g);background:rgba(var(--mgr),.12)}"+
+".exq{border:1px solid var(--l);border-radius:12px;padding:10px 12px;margin:8px 0}.exq ol{margin:6px 0 0;padding-left:20px;font-size:13px}.exq li.ok{color:#10b981;font-weight:600}"+
+"html.mm-inst #ins{display:none!important}";
+document.head.appendChild(st)})();
+function mmW(t){return'<div class="mmw">📍 '+t+'</div>'}
+function mailOk(s){var e=String(s&&s.email||"").toLowerCase();return e.indexOf("@")>0&&e.slice(-ACA_DOM.length)!==ACA_DOM}
+
+/* ---------- Contadores de caracteres en todos los campos con límite ---------- */
+var MMLIM={t:70,sub:90,desc:600,learn:600,who:400,mods:900,faqs:1500,dates:300,kick:40,t1:30,acc:40,q:120,about:600,trust:90,tiles:400,nums:200,areas:500,steps:500,tv:160,cap:60,h1a:30,h1b:30,h2a:30,h2b:30,h3a:30,h3b:30,wsub:90,cta:40,hvidT:30,wbtn:30,exTxt:300};
+function mmCounters(){document.querySelectorAll("input:not([data-cc]):not([type=checkbox]):not([type=file]):not([type=color]):not([type=number]):not([type=date]):not([type=time]):not([type=datetime-local]),textarea:not([data-cc])").forEach(function(e){
+  e.setAttribute("data-cc","1");var k=e.getAttribute("data-f")||e.getAttribute("data-c")||(e.hasAttribute("data-wc")?"cap":"");if(!e.hasAttribute("maxlength")&&k&&MMLIM[k])e.setAttribute("maxlength",MMLIM[k]);
+  var mx=Number(e.getAttribute("maxlength"));if(!mx||mx>5000)return;var n=document.createElement("small");n.className="mmcc";e.insertAdjacentElement("afterend",n);mmCount(e);
+  var lb=e.previousElementSibling;if(lb&&lb.tagName==="LABEL"&&!lb.querySelector(".mmlim"))lb.insertAdjacentHTML("beforeend",' <small class="mmlim">máx. '+mx+'</small>')})}
+function mmCount(e){var n=e.nextElementSibling;if(!n||!n.classList.contains("mmcc"))return;var mx=Number(e.getAttribute("maxlength")),l=String(e.value||"").length;n.textContent=l+" / "+mx;n.classList.toggle("full",l>=mx)}
+document.addEventListener("input",function(e){if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("maxlength"))mmCount(e.target)});
+try{new MutationObserver(function(){mmCounters();mmInstTidy()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+
+/* ---------- Duración del acceso por curso ---------- */
+var fdate_m=fdate;fdate=function(t){return Number(t)>=NOEXP-400*DAY?"sin vencimiento":fdate_m(t)};
+function noExpTxt(h){return String(h).replace(/Acceso hasta el sin vencimiento/g,"Acceso sin vencimiento").replace(/Vence el sin vencimiento \(\d+ días\)/g,"Sin vencimiento").replace(/ · \d{4,} días/g," · sin vencimiento")}
+function durMs(d){if(!d||!d.u)return(D.pay.meses||12)*30*DAY;if(d.u==="none"||d.u==="c")return null;var n=Math.max(1,Number(d.n)||1);return d.u==="d"?n*DAY:d.u==="y"?n*365*DAY:n*30*DAY}
+function acaExpNew(s){var c=course(s.cid),ms=durMs(c&&c.dur);return ms===null?NOEXP:Date.now()+ms}
+function durTxt(c){var d=c&&c.dur;if(!d||!d.u)return"Acceso por "+(D.pay.meses||12)+" meses";var n=Math.max(1,Number(d.n)||1);if(d.u==="none")return"Acceso sin vencimiento";if(d.u==="c")return n+(n===1?" clase":" clases");return"Acceso por "+n+" "+({d:n===1?"día":"días",m:n===1?"mes":"meses",y:n===1?"año":"años"})[d.u]}
+function durWarn(d){if(d&&d.u==="none")return'<span style="color:#f59e0b">⚠️ Sin vencimiento no es lo aconsejable: el acceso para siempre baja el compromiso y te quita renovaciones.</span>';var ms=d&&d.u&&d.u!=="c"?durMs(d):0;return ms>365*DAY?'<span style="color:#f59e0b">⚠️ Más de 1 año no es aconsejable. Recomendamos 12 meses como máximo.</span>':""}
+function durHtml(c,pre){var d=c.dur||{},u=d.u||"",def=u==="m"?6:u==="d"?30:u==="y"?1:8;
+ return'<label class="l">Duración del acceso al campus</label><div class="row2" style="display:grid;grid-template-columns:'+(u&&u!=="none"?"1fr 110px":"1fr")+';gap:8px"><select id="'+pre+'du">'+[["","Regla general ("+(D.pay.meses||12)+" meses)"],["d","Días"],["m","Meses"],["y","Años"],["c","Cantidad de clases"],["none","Sin vencimiento"]].map(function(x){return'<option value="'+x[0]+'"'+(u===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select>'+
+  (u&&u!=="none"?'<input id="'+pre+'dn" type="number" min="1" max="999" inputmode="numeric" value="'+(Number(d.n)||def)+'">':"")+'</div>'+
+  '<div class="hint9" style="margin-top:8px"><b>Sugerencia</b><span>Masterclass o curso corto: 3 meses. Curso completo: 6 meses. Formación larga: 12 meses. No aconsejamos más de 1 año. '+(u==="c"?"Con «cantidad de clases» la web muestra cuántas clases dura el curso y el acceso no vence por fecha.":"Al vencer, el campus se bloquea solo para ese estudiante y puede renovar.")+'</span></div><div id="'+pre+'dw" style="font-size:13px;margin-top:6px">'+durWarn(d)+'</div>'}
+var pCursos_r15=pCursos;
+pCursos=function(){var h=pCursos_r15();if(!editId)return h;var c=course(editId);if(!c||c.src)return h;
+ var on=c.tipo==="online",n=D.students.filter(function(s){return s.cid===c.id&&s.st==="pagado"}).length;
+ return'<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:4px">Duración y vencimiento</h3>'+mmW("Se ve en la página del curso (web de la academia) y bloquea el campus al vencer.")+(on?durHtml(c,"e_")+
+  (n?'<button class="btn s o" style="margin-top:10px" id="e_dap">Aplicar a los '+n+' estudiantes actuales</button><small class="cxm" style="display:block;margin-top:4px">Si no lo tocás, la duración nueva rige para las inscripciones que vienen. A cada estudiante también le podés cambiar el vencimiento desde Estudiantes → 📅 Vencimiento.</small>':"")+
+  '<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="e_sn" style="width:auto;margin-top:3px"'+(c.showN!==false?" checked":"")+'><span>Mostrar en la web cuántas clases tiene ('+cxLs(c).length+' cargadas)<br><small class="cxm">Si lo apagás, la cantidad solo la ven los estudiantes dentro del campus.</small></span></label>':'<p class="m" style="font-size:13px;margin:0">Los cursos presenciales no tienen vencimiento de campus.</p>')+'</div>'+h};
+document.addEventListener("change",function(e){var t=e.target;if(!t||!editId)return;var c=course(editId);if(!c)return;
+ if(t.id==="e_du"){if(t.value)c.dur={u:t.value,n:(c.dur&&c.dur.n)||(t.value==="m"?6:t.value==="d"?30:t.value==="y"?1:8)};else delete c.dur;save();toast("Duración guardada");panel();return}
+ if(t.id==="e_dn"){c.dur=c.dur||{u:"m"};c.dur.n=Math.max(1,Math.min(999,Number(t.value)||1));save();toast("Duración guardada");var w=$("#e_dw");if(w)w.innerHTML=durWarn(c.dur);return}
+ if(t.id==="e_sn"){c.showN=t.checked;save();toast("Guardado")}});
+document.addEventListener("click",function(e){var t=e.target;if(!t||t.id!=="e_dap"||!editId)return;var c=course(editId);if(!c)return;
+ var L=D.students.filter(function(s){return s.cid===c.id&&s.st==="pagado"});if(!confirm("¿Recalcular el vencimiento de "+L.length+" estudiantes con la duración nueva («"+durTxt(c)+"»), contando desde que se inscribió cada uno?"))return;
+ var ms=durMs(c.dur);L.forEach(function(s){s.exp=ms===null?NOEXP:(s.at||Date.now())+ms});save();toast("Vencimientos actualizados");panel()});
+/* vencimiento de un estudiante: cambiar la fecha o quitar el límite */
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-vx]"):null;if(!b)return;e.preventDefault();e.stopPropagation();
+ var s=D.students.filter(function(x){return x.id===b.getAttribute("data-vx")})[0];if(!s)return;var c=course(s.cid),no=Number(s.exp)>=NOEXP-400*DAY,d=new Date(no||!s.exp?Date.now()+180*DAY:s.exp);
+ var o=modal('<div class="row"><h2 style="margin:0">Vencimiento</h2><button class="btn s o" id="x">Cerrar</button></div><p class="m" style="font-size:13px">'+esc(s.name)+' · '+esc(c?c.t:"")+'</p>'+mmW("Al llegar la fecha, el campus se bloquea solo para este estudiante.")+
+  '<label class="l">Acceso hasta</label><input type="date" id="vxd" value="'+d.toISOString().slice(0,10)+'"><button class="btn w g" style="margin-top:12px" id="vxs">Guardar fecha</button><button class="btn w o" style="margin-top:8px" id="vxn">Quitar el límite (sin vencimiento)</button>'+(no?'<p class="cxm" style="font-size:12px;margin:8px 0 0">Hoy no tiene vencimiento.</p>':""));
+ $("#x",o).onclick=function(){o.remove()};
+ $("#vxs",o).onclick=function(){var v=$("#vxd",o).value;if(!v){toast("Elegí una fecha");return}s.exp=new Date(v+"T23:59:00").getTime();save();o.remove();toast("Vencimiento guardado");panel()};
+ $("#vxn",o).onclick=function(){s.exp=NOEXP;save();o.remove();toast("Listo: acceso sin vencimiento");panel()}},true);
+/* página del curso: cantidad de clases y duración (si el dueño lo deja visible) */
+var pre_r15=pre;pre=function(id){var r=pre_r15.apply(this,arguments);try{var c=course(id);if(c&&c.act&&c.tipo==="online"){var ls=cxLs(c),mo=modsOf(c.id).length,bits=[];
+  if(c.showN!==false&&ls.length)bits.push("🎬 "+ls.length+(ls.length===1?" clase":" clases")+(mo>1?" en "+mo+" módulos":""));if(c.dur&&c.dur.u)bits.push("⏳ "+durTxt(c));
+  var hh=app.querySelector("h1")||app.querySelector("h2");if(bits.length&&hh&&!app.querySelector(".mmcinfo"))hh.insertAdjacentHTML("afterend",'<div class="mmcinfo m" style="font-size:13px;margin:6px 0 10px">'+bits.join(" · ")+'</div>')}}catch(e){}return r};
+
+/* ---------- Exámenes: examen online o evaluación 1 a 1, por curso ---------- */
+function exHas(c){if(!c||!P("examen"))return false;if(c.exMode==="clase")return true;if(c.exMode==="none")return false;return lines(c.exam).length>0}
+function exPct(c){return Number(c&&c.pass)||Number(D.pay.passPct)||70}
+function exPass(s,c){return!!(s&&s.exam&&Number(s.exam.score)>=exPct(c))}
+function exTitle(c){return c.exMode==="clase"?"Aprobá tu evaluación 1 a 1":"Aprobá el examen final"}
+function exSub(s,c){if(c.exMode==="clase")return esc(c.exTxt||"Coordinamos una clase individual para evaluarte.")+(s.exam?" · Resultado: "+(exPass(s,c)?"aprobado":"a recuperar"):"");return"Nota mínima: "+exPct(c)+"%"+(s.exam?" · Tu nota: "+s.exam.score+"%":"")}
+function exBtn(s,c){if(c.exMode==="clase"){var m="Hola! Soy "+s.name+". Terminé el curso «"+c.t+"» y quiero coordinar mi evaluación 1 a 1.";return MATS.wa?'<a class="btn s g" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/'+esc(MATS.wa)+'?text='+encodeURIComponent(m)+'">Coordinar mi evaluación</a>':""}return'<button class="btn s g" style="margin-top:8px" data-ex="'+s.id+'">Rendir examen</button>'}
+function exQs(c){return lines(c.exam).map(function(l){var p=l.split("|"),a=Number(p.pop());return{q:p.shift(),o:p.filter(function(x){return String(x).trim()}),a:a}}).filter(function(q){return q.q&&q.o.length>1})}
+examModal=function(s,c){var qs=exQs(c),pct=exPct(c);if(!qs.length){toast("Este curso todavía no tiene preguntas");return}
+ var o=modal('<div class="row"><h2 style="margin:0">📝 Examen final</h2><button class="btn s o" id="x">Cerrar</button></div><p class="m" style="font-size:13px">'+esc(c.t)+' · Necesitás al menos '+pct+'% para obtener tu certificado.</p>'+qs.map(function(q,i){return'<div class="card"><b>'+(i+1)+'. '+esc(q.q)+'</b>'+q.o.map(function(t,j){return'<label class="pay" style="margin:6px 0"><input type="radio" name="q'+i+'" value="'+(j+1)+'" style="width:auto"> <span>'+esc(t)+'</span></label>'}).join("")+'</div>'}).join("")+'<button class="btn w g" id="ex">Enviar examen</button>');
+ $("#x",o).onclick=function(){o.remove()};
+ $("#ex",o).onclick=function(){var ok=0;for(var i=0;i<qs.length;i++){var r=$('input[name="q'+i+'"]:checked',o);if(!r){toast("Respondé todas las preguntas");return}if(Number(r.value)===qs[i].a)ok++}
+  var sc=Math.round(ok*100/qs.length);if(sc>=pct){var code=certCode(s);s.exam={score:sc,at:Date.now(),code:code};D.certs=D.certs||[];D.certs.push({code:code,name:s.name,cid:c.id,at:Date.now(),score:sc});save();o.remove();toast("¡Aprobaste con "+sc+"%!");campus()}
+  else{$(".md",o).innerHTML='<h2>Casi…</h2><p class="m">Sacaste '+sc+'%. Necesitás '+pct+'%. Repasá las clases y volvé a intentarlo.</p><button class="btn w g" id="x2">Entendido</button>';$("#x2",o).onclick=function(){o.remove()}}}};
+var exSel="";
+function pExamenes(){var cs=D.courses.filter(function(c){return!c.src&&c.tipo!=="pack"});
+ var top="";
+ if(!P("examen"))return top+'<div class="card">El examen y el certificado están apagados. Prendelos en Config → 🔘 Permisos («Examen y certificado»).</div>';
+ if(!cs.length)return top+'<div class="card">Primero creá un curso en Cursos → 📚 Cursos.</div>';
+ var c=course(exSel);if(!c||c.src)c=cs[0];exSel=c.id;var md=c.exMode||(lines(c.exam).length?"online":"none"),qs=exQs(c),L=D.students.filter(function(s){return s.cid===c.id&&s.st==="pagado"});
+ var h=top+'<div class="card"><label class="l" style="margin-top:0">Curso</label><select id="exc">'+cs.map(function(x){return'<option value="'+x.id+'"'+(x.id===c.id?" selected":"")+'>'+esc(x.t)+'</option>'}).join("")+'</select>'+
+  '<label class="l">¿Cómo se evalúa?</label><div class="exm">'+[["none","Sin examen","El certificado sale al terminar las clases."],["online","Examen online","Preguntas con opciones. Se corrige solo."],["clase","Evaluación 1 a 1","Una clase individual en vivo. Vos marcás si aprobó."]].map(function(x){return'<button data-exm="'+x[0]+'" class="'+(md===x[0]?"on":"")+'"><b>'+x[1]+'</b>'+x[2]+'</button>'}).join("")+'</div>'+
+  (md!=="none"?'<label class="l">Nota mínima para aprobar (%)</label><input id="expct" type="number" min="10" max="100" value="'+exPct(c)+'">':"")+'</div>';
+ if(md==="online"){h+='<div class="card"><h3 style="margin-bottom:6px">Preguntas ('+qs.length+')</h3>'+(qs.length?qs.map(function(q,i){return'<div class="exq"><div class="row" style="margin:0;align-items:flex-start"><b style="flex:1">'+(i+1)+'. '+esc(q.q)+'</b><div style="display:flex;gap:6px">'+(i?'<button class="mmx" data-exu="'+i+'" title="Subir">↑</button>':"")+'<button class="mmx" data-exd="'+i+'" title="Quitar">✕</button></div></div><ol>'+q.o.map(function(t,j){return'<li class="'+(j+1===q.a?"ok":"")+'">'+esc(t)+(j+1===q.a?" ✓":"")+'</li>'}).join("")+'</ol></div>'}).join(""):'<p class="m" style="font-size:13px">Todavía no hay preguntas. Sumá entre 5 y 10: cortas y claras.</p>')+'</div>'+
+  '<div class="card"><h3 style="margin-bottom:6px">Nueva pregunta</h3><label class="l">Pregunta</label><input id="exqt" maxlength="200" placeholder="Ej: ¿Cuál es el primer paso antes de empezar?">'+[1,2,3,4].map(function(n){return'<label class="l">Opción '+n+(n>2?" (opcional)":"")+'</label><input id="exo'+n+'" maxlength="120">'}).join("")+
+  '<label class="l">¿Cuál es la correcta?</label><select id="exa">'+[1,2,3,4].map(function(n){return'<option value="'+n+'">Opción '+n+'</option>'}).join("")+'</select><button class="btn w g" style="margin-top:12px" id="exadd">+ Agregar pregunta</button></div>'}
+ if(md==="clase"){h+='<div class="card"><label class="l" style="margin-top:0">Cómo es la evaluación (lo lee el estudiante)</label><textarea id="ext" maxlength="300" rows="3" placeholder="Ej: Videollamada de 30 minutos donde mostrás la técnica paso a paso.">'+esc(c.exTxt||"")+'</textarea><small class="cxm">El estudiante la coordina con vos por WhatsApp desde su campus.</small></div>'}
+ if(md!=="none"){var dn=L.filter(function(s){return s.exam}).length;h+='<details class="card mmdd"'+(md==="clase"?" open":"")+'><summary>Resultados <span class="al9n">'+dn+' / '+L.length+'</span></summary>'+(L.length?L.map(function(s){var r=s.exam,ok=exPass(s,c);return'<div class="row" style="margin:0;padding:9px 0;border-top:1px solid var(--l)"><div><b>'+esc(s.name)+'</b><div class="m" style="font-size:12px">'+(r?(ok?"✅ Aprobó":"⏳ A recuperar")+(md==="online"?" · "+r.score+"%":"")+" · "+fdate(r.at):"Sin evaluar")+'</div></div>'+(md==="clase"?'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn s ok" data-exok="'+s.id+'">Aprobó</button><button class="btn s o" data-exno="'+s.id+'">A recuperar</button>'+(s.wa?'<a class="btn s o" target="_blank" rel="noopener" href="https://wa.me/'+esc(s.wa)+'?text='+encodeURIComponent("Hola "+s.name.split(" ")[0]+"! Coordinemos tu evaluación de «"+c.t+"». ¿Qué día y horario te queda bien?")+'">WhatsApp</a>':"")+'</div>':(r?'<button class="mmx" data-exr="'+s.id+'" title="Borrar resultado (puede rendir de nuevo)">✕</button>':""))+'</div>'}).join(""):'<p class="m" style="margin:8px 0 0">Todavía no hay estudiantes en este curso.</p>')+'</details>'}
+ return h}
+document.addEventListener("change",function(e){var t=e.target;if(!t)return;var c=course(exSel);
+ if(t.id==="exc"){exSel=t.value;panel();return}if(!c)return;
+ if(t.id==="expct"){c.pass=Math.max(10,Math.min(100,Number(t.value)||70));save();toast("Nota mínima guardada");return}
+ if(t.id==="ext"){c.exTxt=t.value.trim().slice(0,300);save();toast("Guardado")}});
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("[data-exm],#exadd,[data-exd],[data-exu],[data-exok],[data-exno],[data-exr]"):null;if(!t)return;var c=course(exSel);if(!c)return;
+ var by=function(a){return D.students.filter(function(x){return x.id===t.getAttribute(a)})[0]};
+ if(t.hasAttribute("data-exm")){c.exMode=t.getAttribute("data-exm");save();panel();return}
+ if(t.id==="exadd"){var q=$("#exqt").value.trim().replace(/\|/g,"/"),op=[1,2,3,4].map(function(n){return $("#exo"+n).value.trim().replace(/\|/g,"/")}),a=Number($("#exa").value);
+  if(!q){toast("Escribí la pregunta");return}if(!op[0]||!op[1]){toast("Completá al menos 2 opciones");return}if(!op[a-1]){toast("La opción correcta está vacía");return}
+  var keep=[],na=0;op.forEach(function(x,i){if(x){keep.push(x);if(i+1===a)na=keep.length}});c.exam=lines(c.exam).concat([[q].concat(keep).concat([na]).join("|")]).join("\n");c.exMode="online";save();toast("Pregunta agregada");panel();return}
+ if(t.hasAttribute("data-exd")){if(!confirm("¿Quitar esta pregunta?"))return;var L=lines(c.exam);L.splice(Number(t.getAttribute("data-exd")),1);c.exam=L.join("\n");save();panel();return}
+ if(t.hasAttribute("data-exu")){var L2=lines(c.exam),i=Number(t.getAttribute("data-exu")),x=L2[i];L2[i]=L2[i-1];L2[i-1]=x;c.exam=L2.join("\n");save();panel();return}
+ if(t.hasAttribute("data-exok")){var s=by("data-exok");if(!s)return;s.exam={score:100,at:Date.now(),code:certCode(s),mode:"clase"};save();toast("Marcado como aprobado");panel();return}
+ if(t.hasAttribute("data-exno")){var s2=by("data-exno");if(!s2)return;s2.exam={score:0,at:Date.now(),mode:"clase"};save();toast("Marcado para recuperar");panel();return}
+ if(t.hasAttribute("data-exr")){var s3=by("data-exr");if(!s3||!confirm("¿Borrar el resultado de "+s3.name+"? Va a poder rendir de nuevo."))return;delete s3.exam;save();panel()}});
+
+/* ---------- Reseñas de estudiantes (con foto opcional, aprobadas por el dueño) ---------- */
+var RV={list:null,at:0};
+function revStars(n){n=Math.max(1,Math.min(5,Number(n)||5));return"★★★★★".slice(0,n)+'<span style="opacity:.25">'+"★★★★★".slice(n)+'</span>'}
+function revCardHtml(r){return'<div class="rvc"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(r.name)+'</b><span class="rvs">'+revStars(r.stars)+'</span></div><p class="m" style="margin:8px 0 0;font-size:14px;line-height:1.5">“'+esc(r.txt)+'”</p>'+(r.photo?'<img loading="lazy" src="'+esc(r.photo)+'" alt="">':"")+'</div>'}
+async function revLoad(force){if(!P("resenas")||!(CL&&CL.sb))return[];if(RV.list&&!force&&Date.now()-RV.at<120000)return RV.list;
+ try{var r=await CL.sb.from("academia_reviews").select("id,name,txt,stars,photo,created_at").eq("business_id",BIZ).eq("status","aprobada").order("created_at",{ascending:false}).limit(12);RV.list=r.error?[]:(r.data||[]);RV.at=Date.now()}catch(e){RV.list=[]}return RV.list}
+function revHome(){if(!P("resenas"))return;revLoad().then(function(L){if(!L.length||document.getElementById("mmrv"))return;var cta=app.querySelector(".cta9");if(!cta)return;
+ cta.insertAdjacentHTML("beforebegin",'<div id="mmrv" style="margin:18px 0"><h2 style="font-family:Poppins,sans-serif">Opiniones de <span class="acc">estudiantes</span></h2><div class="rvg">'+L.map(revCardHtml).join("")+'</div></div>')})}
+function revCard(){return'<div class="card row"><div><b>⭐ Contanos tu experiencia</b><div class="m" style="font-size:13px">Tu opinión ayuda a otras personas a elegir. Podés sumar una foto.</div></div><button class="btn s g" id="rvnew">Dejar mi reseña</button></div>'}
+function revModal(){var st=5,ph="";var o=modal('<div class="row"><h2 style="margin:0">Tu reseña</h2><button class="btn s o" id="x">Cerrar</button></div>'+mmW("Se publica en la web de la academia cuando "+esc(MATS.name)+" la aprueba. Aparece con tu nombre y la inicial del apellido.")+
+  '<label class="l">¿Cuántas estrellas?</label><div class="rvst">'+[1,2,3,4,5].map(function(n){return'<button data-st="'+n+'" class="on">★</button>'}).join("")+'</div>'+
+  '<label class="l">Tu opinión</label><textarea id="rvt" rows="4" maxlength="400" placeholder="¿Qué te gustó del curso? ¿Qué lograste?"></textarea>'+
+  '<label class="l">Foto (opcional)</label><img id="rvi" alt="" style="display:none;width:100%;border-radius:12px;margin-bottom:8px"><label class="btn w o" style="text-align:center;cursor:pointer">📷 Sumar una foto<input type="file" accept="image/*" id="rvf" style="display:none"></label>'+
+  '<button class="btn w g" style="margin-top:14px" id="rvs">Enviar reseña</button>');o.onclick=null;
+ $("#x",o).onclick=function(){o.remove()};
+ A("[data-st]",function(b){b.onclick=function(){st=Number(b.getAttribute("data-st"));A("[data-st]",function(x){x.classList.toggle("on",Number(x.getAttribute("data-st"))<=st)},o)}},o);
+ $("#rvf",o).onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var i=new Image();i.onload=function(){var M=720,sc=Math.min(1,M/Math.max(i.width,i.height)),cv=document.createElement("canvas");cv.width=Math.round(i.width*sc);cv.height=Math.round(i.height*sc);cv.getContext("2d").drawImage(i,0,0,cv.width,cv.height);ph=cv.toDataURL("image/jpeg",.72);var im2=$("#rvi",o);im2.src=ph;im2.style.display="block"};i.src=rd.result};rd.readAsDataURL(f)};
+ $("#rvs",o).onclick=async function(){var t=$("#rvt",o).value.trim(),b=this;if(t.length<10){toast("Escribí un poquito más");return}if(!(CL&&CL.sb&&CL.ses)){toast("Entrá al campus para dejar tu reseña");return}
+  b.disabled=true;b.textContent="Enviando…";var me=D.me?find(D.me):[],cid=cxCur?((me.filter(function(s){return s.id===cxCur})[0]||{}).cid||null):null;
+  var r=await CL.sb.rpc("aca_review_add",{p_business:BIZ,p_txt:t,p_stars:st,p_photo:ph||null,p_course:cid});var d=r.data||{};
+  if(r.error||!d.ok){toast(d.error||"No se pudo enviar. Probá de nuevo.");b.disabled=false;b.textContent="Enviar reseña";return}
+  $(".md",o).innerHTML='<h2>¡Gracias! 💛</h2><p class="m">Recibimos tu reseña. Aparece en la web de la academia cuando '+esc(MATS.name)+' la apruebe.</p><button class="btn w g" id="x3">Listo</button>';$("#x3",o).onclick=function(){o.remove()}}}
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="rvnew")revModal()});
+var RVP={tab:"pendiente"};
+function pResenas(){var on=P("resenas");setTimeout(revPanelLoad,0);
+ return'<div class="card"><label class="swr"><div><b>Reseñas de estudiantes</b><small>'+(on?"Prendidas: tus estudiantes ven «Dejar mi reseña» en el campus.":"Apagadas: no se piden ni se muestran.")+'</small></div><span class="sw"><input type="checkbox" data-perm="resenas"'+(on?" checked":"")+'><i></i></span></label>'+
+  '<p class="m" style="font-size:12.5px;margin:10px 0 0;line-height:1.5"><b>Cómo funciona:</b> 1. El estudiante escribe su opinión desde el campus (puede sumar una foto). 2. Te llega un aviso. 3. Vos la aprobás o la rechazás acá. 4. Las aprobadas aparecen solas en la web.</p></div>'+
+  '<div class="cxt" style="margin-top:12px">'+[["pendiente","Para aprobar"],["aprobada","Publicadas"],["rechazada","Rechazadas"]].map(function(x){return'<button data-rvt="'+x[0]+'" class="'+(RVP.tab===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div><div id="rvp"><p class="m">Cargando…</p></div>'}
+async function revPanelLoad(){var box=document.getElementById("rvp");if(!box||!(CL&&CL.sb))return;
+ var r=await CL.sb.from("academia_reviews").select("id,name,txt,stars,photo,status,created_at,course_id").eq("business_id",BIZ).eq("status",RVP.tab).order("created_at",{ascending:false}).limit(60);
+ box=document.getElementById("rvp");if(!box)return;var L=r.data||[];
+ box.innerHTML=L.length?L.map(function(v){var c=course(v.course_id);return'<div class="card"><div class="row" style="margin:0;align-items:flex-start"><div style="min-width:0"><b>'+esc(v.name)+'</b> <span class="rvs">'+revStars(v.stars)+'</span><div class="m" style="font-size:12px">'+esc(c?c.t:"")+' · '+fdate(new Date(v.created_at).getTime())+'</div></div><button class="mmx" data-rvd="'+v.id+'" title="Borrar">✕</button></div><p class="m" style="margin:8px 0 0;font-size:14px">“'+esc(v.txt)+'”</p>'+(v.photo?'<img src="'+esc(v.photo)+'" alt="" style="width:100%;max-width:320px;border-radius:12px;margin-top:8px">':"")+
+  '<div class="chs" style="margin-top:10px">'+(v.status!=="aprobada"?'<button class="ch ok" data-rva="'+v.id+'">✅ Aprobar y publicar</button>':'<button class="ch" data-rvr="'+v.id+'">Quitar de la web</button>')+(v.status==="pendiente"?'<button class="ch no" data-rvr="'+v.id+'">Rechazar</button>':"")+'</div></div>'}).join(""):'<div class="card m">'+(RVP.tab==="pendiente"?"No hay reseñas para aprobar.":RVP.tab==="aprobada"?"Todavía no publicaste reseñas.":"No hay reseñas rechazadas.")+'</div>'}
+document.addEventListener("click",async function(e){var t=e.target&&e.target.closest?e.target.closest("[data-rvt],[data-rva],[data-rvr],[data-rvd]"):null;if(!t)return;
+ if(t.hasAttribute("data-rvt")){RVP.tab=t.getAttribute("data-rvt");panel();return}
+ var id=Number(t.getAttribute("data-rva")||t.getAttribute("data-rvr")||t.getAttribute("data-rvd"));if(!id||!(CL&&CL.sb))return;
+ if(t.hasAttribute("data-rvd")){if(!confirm("¿Borrar esta reseña? No se puede deshacer."))return;var d=await CL.sb.from("academia_reviews").delete().eq("id",id);toast(d.error?"No se pudo borrar":"Reseña borrada")}
+ else{var ap=t.hasAttribute("data-rva"),u=await CL.sb.from("academia_reviews").update({status:ap?"aprobada":"rechazada"}).eq("id",id);toast(u.error?"No se pudo guardar":ap?"Publicada en la web ✓":"Listo")}
+ RV.list=null;revPanelLoad()});
+
+/* ---------- Calendario de clases en vivo (descargable al celular en un toque, .ics) ---------- */
+function icsEsc(t){return String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n")}
+function icsDt(ms){return new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
+function icsFile(ls,me){var url=location.origin+location.pathname+"#/campus",L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Multi Mats//Academia//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:"+icsEsc("Clases en vivo · "+MATS.name)];
+ ls.forEach(function(l){var c=course(l.cid),show=!me||(l.res||[]).indexOf(D.me)>-1;
+  L.push("BEGIN:VEVENT","UID:"+l.id+"@"+MATS.slug+".multimats","DTSTAMP:"+icsDt(Date.now()),"DTSTART:"+icsDt(l.at),"DTEND:"+icsDt(l.at+(Number(l.dur)||60)*60000),"SUMMARY:"+icsEsc(l.t+" · "+MATS.name),
+   "DESCRIPTION:"+icsEsc((c?"Curso: "+c.t+"\n":"")+(show&&l.link?"Entrar a la clase: "+l.link+"\n":"Reservá tu lugar desde el campus.\n")+"Campus: "+url),"LOCATION:"+icsEsc(show&&l.link?l.link:"Online"),
+   "BEGIN:VALARM","TRIGGER:-PT30M","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(l.t),"END:VALARM","END:VEVENT")});
+ L.push("END:VCALENDAR");return L.join("\r\n")}
+function icsDown(ls,me,name){if(!ls.length){toast("No hay clases próximas");return}var b=new Blob([icsFile(ls,me)],{type:"text/calendar;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(name||"clases-en-vivo")+".ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);toast("Abrí el archivo y tocá «Agregar» en tu calendario")}
+function lvNext(cids){var now=Date.now();return(D.lives||[]).filter(function(l){return l.at>now-2*3600e3&&(!cids||cids.indexOf(l.cid)>-1)}).sort(function(a,b){return a.at-b.at})}
+function lvRows(ls,me){var mo="",h="";ls.forEach(function(l){var d=new Date(l.at),m=d.toLocaleDateString("es-AR",{month:"long",year:"numeric"}),c=course(l.cid),res=l.res||[],r=res.indexOf(D.me)>-1,left=Math.max((Number(l.cupo)||0)-res.length,0),end=new Date(l.at+(Number(l.dur)||60)*60000);
+  if(m!==mo){mo=m;h+='<div class="lvm">'+esc(m)+'</div>'}
+  h+='<div class="lvr"><div class="lvd"><small>'+d.toLocaleDateString("es-AR",{weekday:"short"})+'</small><b>'+d.getDate()+'</b></div><div class="in"><b>'+esc(l.t)+'</b><div class="m" style="font-size:12.5px">'+d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false})+' a '+end.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false})+' h'+(c?' · '+esc(c.t):"")+(me?(l.cupo?' · '+left+' lugares':""):' · '+res.length+(l.cupo?'/'+l.cupo:"")+' reservas')+'</div></div><div class="bt">'+
+   (me?(r&&l.link?'<a class="btn s ok" target="_blank" rel="noopener" href="'+esc(l.link)+'">Entrar</a>':r?'<span class="tag ok">Reservado</span>':'<button class="btn s g" data-rl="'+l.id+'"'+(l.cupo&&!left?" disabled":"")+'>Reservar</button>'):'<button class="mmx" data-lvx="'+l.id+'" title="Quitar">✕</button>')+
+   '<button class="mmx" data-lvi="'+l.id+'" title="Agregar a mi calendario">📅</button></div></div>'});return h}
+pLive=function(){var top="";
+ if(!P("live"))return top+'<div class="card">Las clases en vivo están apagadas. Prendelas en Config → 🔘 Permisos («Clases en vivo»).</div>';
+ var ls=lvNext(),cs=D.courses.filter(function(c){return c.tipo==="online"&&!c.src});
+ return top+'<div class="card"><div class="row" style="margin:0"><h3 style="margin:0">Calendario ('+ls.length+')</h3>'+(ls.length?'<button class="btn s g" id="lvall">📅 Pasar todo a mi celular</button>':"")+'</div>'+(ls.length?lvRows(ls,false):'<p class="m" style="margin:10px 0 0">No hay clases en vivo próximas. Cargá la primera abajo.</p>')+'</div>'+
+  '<div class="card"><h3>Nueva clase en vivo</h3><label class="l">Título</label><input id="lvt" maxlength="80" placeholder="Ej: Práctica en vivo y preguntas"><label class="l">Curso</label><select id="lvc">'+cs.map(function(c){return'<option value="'+c.id+'">'+esc(c.t)+'</option>'}).join("")+'</select>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="l">Día</label><input id="lvd" type="date"></div><div><label class="l">Hora</label><input id="lvh" type="time" value="19:00"></div></div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="l">Duración</label><select id="lvu">'+[30,45,60,90,120].map(function(n){return'<option value="'+n+'"'+(n===60?" selected":"")+'>'+(n<60?n+" min":n===60?"1 hora":n===90?"1 h 30 min":"2 horas")+'</option>'}).join("")+'</select></div><div><label class="l">Cupo</label><input id="lvq" type="number" min="0" value="15"></div></div>'+
+  '<label class="l">Link de la clase (Zoom, Meet o Jitsi)</label><input id="lvl" placeholder="https://zoom.us/j/...">'+
+  '<label class="l">Repetir</label><select id="lvr"><option value="1">Solo esa fecha</option>'+[2,3,4,6,8,12].map(function(n){return'<option value="'+n+'">Todas las semanas, '+n+' veces</option>'}).join("")+'</select>'+
+  '<button class="btn w g" style="margin-top:12px" id="lvadd">Agregar al calendario</button></div>'};
+liveHtml=function(me){if(!P("live"))return"";var now=Date.now(),cids=me.filter(function(s){return s.st==="pagado"&&!s.paused&&s.exp>now}).map(function(s){return s.cid}),ls=lvNext(cids);if(!ls.length)return"";
+ return'<div class="card"><div class="row" style="margin:0"><h3 style="margin:0">🎥 Clases en vivo</h3><button class="btn s g" id="lvme">📅 Agregar a mi calendario</button></div>'+lvRows(ls,true)+'</div>'};
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("#lvadd,#lvall,#lvme,[data-lvi],[data-lvx]"):null;if(!t)return;
+ if(t.id==="lvadd"){var ti=$("#lvt").value.trim(),c=$("#lvc").value,d=$("#lvd").value,h=$("#lvh").value,lk=$("#lvl").value.trim(),n=Number($("#lvr").value)||1;
+  if(!ti){toast("Poné el título");return}if(!c){toast("Primero creá un curso online");return}if(!d||!h){toast("Elegí día y hora");return}if(lk&&!/^https?:\/\//.test(lk)){toast("Pegá el link completo (https://…)");return}
+  var at=new Date(d+"T"+h).getTime();if(at<Date.now()-3600e3){toast("Esa fecha ya pasó");return}D.lives=D.lives||[];
+  for(var k=0;k<n;k++)D.lives.push({id:"v"+Date.now()+k,t:ti,cid:c,at:at+k*7*DAY,dur:Number($("#lvu").value)||60,link:lk,cupo:Number($("#lvq").value)||0,res:[]});save();toast(n>1?n+" clases agregadas":"Clase agregada");panel();return}
+ if(t.id==="lvall"){icsDown(lvNext(),false,"clases-en-vivo-"+MATS.slug);return}
+ if(t.id==="lvme"){var me=D.me?find(D.me):[],now=Date.now();icsDown(lvNext(me.filter(function(s){return s.st==="pagado"&&!s.paused&&s.exp>now}).map(function(s){return s.cid})),true,"mis-clases-en-vivo");return}
+ if(t.hasAttribute("data-lvi")){var l=(D.lives||[]).filter(function(x){return x.id===t.getAttribute("data-lvi")})[0];if(l)icsDown([l],!!(D.me&&!CL.owner),"clase-"+String(l.t).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30));return}
+ if(t.hasAttribute("data-lvx")){if(!confirm("¿Quitar esta clase del calendario?"))return;D.lives=(D.lives||[]).filter(function(x){return x.id!==t.getAttribute("data-lvx")});save();panel()}});
+
+/* ---------- «Mis cursos»: cada curso por su nombre ---------- */
+function myCourses(me){var o=modal('<div class="row"><h2 style="margin:0">📚 Mis cursos</h2><button class="btn s o" id="x">Cerrar</button></div>'+me.map(function(s){var c=course(s.cid);if(!c)return"";var on=c.tipo==="online",ok=on&&cxOk(s,c)&&!s.paused&&cxLeft(s)>0,ls=cxLs(c),dn=ls.filter(function(l){return cxDone(s,l)}).length;
+  return'<button class="mmcr" data-mc="'+s.id+'"'+(ok?"":" disabled")+'><img src="'+esc(im(c.img))+'" alt=""><span><b>'+esc(c.t)+'</b><small>'+(ok?dn+" de "+ls.length+" clases vistas":!on?"Presencial · lugar confirmado":s.paused?"Acceso en pausa":!cxOk(s,c)?"Esperando la confirmación del pago":"Acceso vencido")+'</small></span><em>›</em></button>'}).join(""));
+ $("#x",o).onclick=function(){o.remove()};A("[data-mc]",function(b){b.onclick=function(){o.remove();cxCur=b.getAttribute("data-mc");cxTab="clases";D.sel=null;campus();window.scrollTo(0,0)}},o)}
+
+/* ---------- Instalar app: se esconde si ya está instalada y vuelve si la desinstalan ---------- */
+var INSK="mm-inst-aca-"+MATS.slug;
+function acaInstalled(){try{return window.matchMedia("(display-mode: standalone)").matches||!!navigator.standalone||localStorage.getItem(INSK)==="1"}catch(e){return false}}
+function mmInstTidy(){var on=acaInstalled();document.documentElement.classList.toggle("mm-inst",on);if(on)document.querySelectorAll(".mi").forEach(function(a){if(/Instalar app/.test(a.textContent))a.style.display="none"})}
+window.addEventListener("beforeinstallprompt",function(){try{localStorage.removeItem(INSK)}catch(e){}mmInstTidy()});
+window.addEventListener("appinstalled",function(){try{localStorage.setItem(INSK,"1")}catch(e){}mmInstTidy();var b=document.getElementById("ins");if(b)b.style.display="none"});
+var installApp_m=installApp;installApp=function(){var p=window.__dip;if(p){p.prompt();window.__dip=null;try{p.userChoice.then(function(r){if(r&&r.outcome==="accepted"){try{localStorage.setItem(INSK,"1")}catch(e){}mmInstTidy()}})}catch(e){}return}return installApp_m()};
+mmInstTidy();
+
+/* ---------- Portada de la academia: todo editable, con límite y dónde se ve ---------- */
+function fldM(k,l,max,ta,ph,hint){var v=String((D.site||{})[k]==null?"":D.site[k]);return'<label class="l">'+l+'</label>'+(ta?'<textarea data-o="site" data-f="'+k+'" maxlength="'+max+'" rows="'+(ta===1?3:ta)+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+'>'+esc(v)+'</textarea>':'<input data-o="site" data-f="'+k+'" maxlength="'+max+'" value="'+esc(v)+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+'>')+(hint?'<small class="cxm" style="display:block;margin-top:3px">'+hint+'</small>':"")}
+function siteCard(t,where,body){return'<details class="card mmdd"><summary>'+t+'</summary>'+mmW(where)+body+'</details>'}
+pSite=function(){var N=MATS.name;D.site=D.site||{};
+ return designCard()+banCard()+
+  '<div style="margin:0 0 8px"><button class="btn s o" id="banv">👀 Ver cómo queda mi academia</button></div>'+
+  siteCard("1. Título principal","Arriba de todo, sobre el banner.",fldM("kick","Frase chica de arriba",40,0,"Ej: ACADEMIA "+N.toUpperCase())+fldM("t1","Título (parte blanca)",30,0,"Ej: Aprendé con")+fldM("acc","Título (parte de color)",40,0,"Ej: "+N)+
+   fldM("hvid","Video de presentación (link de YouTube, opcional)",120,0,"https://youtu.be/…","Si lo cargás, aparece el botón para verlo.")+fldM("hvidT","Texto del botón del video",30,0,"Conocé a "+N))+
+  siteCard("2. Números de confianza","Franja de números debajo del banner.",fldM("nums","Una línea por número: número|texto",200,4,"8000|Estudiantes\n12|Años de experiencia","Solo números (sin «+» ni puntos): se animan al cargar la página."))+
+  siteCard("3. Tu método (fichas)","Bloque «Tu carrera, nuestro método».",'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>'+fldM("h1a","Título",30,0,"Tu carrera,")+'</div><div>'+fldM("h1b","Parte de color",30,0,"nuestro método")+'</div></div>'+fldM("tiles","Fichas: ícono|título|texto (una por línea)",400,4,"🎬|Clases grabadas|Aprendé a tu ritmo"))+
+  siteCard("4. Resultados reales","Bloque de trabajos. Las fotos se cargan en la pestaña 🖼 Trabajos.",'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>'+fldM("h2a","Título",30,0,"Resultados")+'</div><div>'+fldM("h2b","Parte de color",30,0,"reales")+'</div></div>'+fldM("wsub","Bajada",90,0,"Trabajos de "+N+" y de sus estudiantes.")+fldM("trust","Frase de confianza (con ★)",90,0)+fldM("wbtn","Texto del botón",30,0,"Quiero este resultado →")+'<button class="btn s o" style="margin-top:10px" data-t="works">Cargar o cambiar las fotos →</button>')+
+  siteCard("5. Cursos","Listado «Cursos disponibles». Los cursos se crean en Cursos → 📚 Cursos.",'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>'+fldM("h3a","Título",30,0,"Cursos")+'</div><div>'+fldM("h3b","Parte de color",30,0,"disponibles")+'</div></div>')+
+  siteCard("6. Preguntas frecuentes","Bloque «Preguntas frecuentes», al final.",fldM("faqs","Una por línea: pregunta|respuesta",1500,6))+
+  siteCard("7. Cierre","Franja final con el botón «Ver cursos».",fldM("cta","Frase de cierre",40,0,"¿Empezamos hoy?"))+
+  siteCard("8. Contacto y redes","Botones de WhatsApp, Instagram y dirección de la web de la academia.",'<p class="m" style="font-size:13px;margin:0 0 10px">Se toman de tu tienda para no cargarlos dos veces. Si los cambiás allá, cambian acá.</p><a class="btn s g" href="'+MATS.admin+'/marca">Cambiar en Marca → Contacto</a>')+
+  siteCard("9. Promoción","Cartel de promoción de la portada.",'<button class="btn s o" data-t="promo">Ir a 🎁 Promoción →</button>')};
+document.addEventListener("change",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-o")==="site"&&t.getAttribute("data-f")==="hvid"){var v=t.value.trim(),id=ytId(v);if(v&&!/^[A-Za-z0-9_-]{11}$/.test(id||"")){toast("Pegá el link completo del video de YouTube");return}D.site.hvid=id||"";save()}});
+/* aplica los textos propios en la portada y completa lo que falta */
+function acaHomeFix(){var S=D.site||{},h2=app.querySelectorAll("h2"),N=MATS.name;
+ var set=function(el,a,b){if(el&&(a||b))el.innerHTML=esc(a||"")+' <span class="acc">'+esc(b||"")+'</span>'};
+ h2.forEach(function(h){var t=h.textContent;if(/^Tu carrera/.test(t))set(h,S.h1a||"Tu carrera,",S.h1b||"nuestro método");else if(/^Resultados/.test(t)){set(h,S.h2a||"Resultados",S.h2b||"reales");var p=h.nextElementSibling;if(p&&S.wsub)p.textContent=S.wsub}else if(/^Cursos/.test(t))set(h,S.h3a||"Cursos",S.h3b||"disponibles")});
+ var cta=app.querySelector(".cta9 span");if(cta&&S.cta)cta.textContent=S.cta;var hv=document.getElementById("hv");if(hv&&S.hvidT)hv.textContent=S.hvidT;
+ var wb=app.querySelector('.trust9+button[data-go="cursos"]');if(wb&&S.wbtn)wb.textContent=S.wbtn;
+ /* sin trabajos propios: se muestran los predeterminados (los de la tienda) */
+ if(!(D.works||[]).some(function(x){return x.on})&&!document.getElementById("mmws")){var W=(MATS.works||[]).filter(function(w){return w&&w.url}).slice(0,12),tl=app.querySelector(".tiles");
+  if(W.length&&tl&&tl.parentNode){tl.parentNode.insertAdjacentHTML("afterend",'<div class="w" id="mmws" style="padding-top:20px"><h2 style="font-family:Poppins,sans-serif;font-size:30px">'+esc(S.h2a||"Resultados")+' <span class="acc">'+esc(S.h2b||"reales")+'</span></h2><p class="m" style="margin:0 0 8px">'+esc(S.wsub||"Trabajos de "+N+".")+'</p>'+(S.trust?'<div class="trust9">★ '+esc(S.trust)+'</div>':"")+'<button class="btn s o" data-go2="cursos" style="margin:8px 0">'+esc(S.wbtn||"Quiero este resultado →")+'</button><div class="car">'+W.map(function(x){return'<figure><img loading="lazy" src="'+esc(x.url)+'" alt=""><figcaption>'+esc(x.caption||"")+'</figcaption></figure>'}).join("")+'</div></div>');
+   var b=app.querySelector("[data-go2]");if(b)b.onclick=function(){go("cursos")}}}
+ revHome()}
+var academia_r15=academia;academia=function(){var r=academia_r15.apply(this,arguments);try{acaHomeFix()}catch(e){}return r};
+/* Trabajos: cómo se manejan */
+var pWorks_r15=pWorks;
+pWorks=function(){var own=(D.works||[]).filter(function(x){return x.on}).length,def=(MATS.works||[]).length;
+ return'<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Cómo funciona</h3><p class="m" style="font-size:13px;margin:0;line-height:1.55">'+
+  (own?"Estás mostrando <b>"+own+" trabajos propios</b> de la academia.":"Todavía no cargaste trabajos propios: la web muestra "+(def?"los <b>trabajos de tu tienda</b> ("+def+") como predeterminados":"el bloque oculto hasta que subas el primero")+".")+'<br>1. Tocá «Subir foto nueva» (se achica sola). 2. Escribí una frase corta (máx. 60). 3. Usá «Mostrar» para que aparezca o no. 4. «Quitar» la borra. Ideal: fotos cuadradas de 1080 × 1080, con buena luz.</p></div>'+pWorks_r15()};
+
+/* ---------- Limpieza: borrar con ✕ y mover cada cosa a su sección ---------- */
+var mmHome=false;
+var pagoCard_r15=pagoCard;pagoCard=function(s,mode){var h=pagoCard_r15(s,mode);h=h.replace('<div class="sc9">','<div class="sc9" style="position:relative;padding-right:44px"><button class="mmx" data-dx="'+s.id+'" data-dm="'+mode+'" title="'+(mode==="h"&&s.st==="pagado"?"Quitar del historial":"Eliminar")+'">✕</button>');
+ if(mmHome)h=h.replace(/<\/div><\/div>$/,'<button class="ch" data-mvh="'+s.id+'">↪ Mover a Pagos</button></div></div>');return h};
+var pPagos_r15=pPagos;pPagos=function(){var all=D.students;D.students=all.filter(function(s){return!s.hid});try{return pPagos_r15()}finally{D.students=all}};
+var pResumen_r15=pResumen;pResumen=function(){var all=D.students;D.students=all.filter(function(s){return!(s.ihome&&s.ihome===s.st)});mmHome=true;try{return pResumen_r15().replace(/(\d+) interesada\(s\)/g,"$1 interesado(s)").replace(/>Activas</g,">Activos<")}finally{mmHome=false;D.students=all}};
+var alCard_r15=alCard;alCard=function(a,seen){var h=alCard_r15(a,seen).replace(">Marcar como vista<",">↪ Mover a "+esc(a.sec)+"<");if(a.k&&a.k.indexOf("l:")===0)h=h.replace('<div class="al9b">','<div class="al9b"><button class="mmx" data-ldx="'+esc(a.k.slice(2))+'" title="Borrar interesado">✕</button>');return h};
+var pLeads_r15=pLeads;pLeads=function(){var h=pLeads_r15();
+ (D.students||[]).filter(function(s){return s.st==="reservado"}).forEach(function(s){h=h.replace('<b>'+esc(s.name)+'</b><div class="m" style="font-size:13px">'+esc((course(s.cid)||{}).t||""),'<b>'+esc(s.name)+'</b><div class="m" style="font-size:13px">'+esc((course(s.cid)||{}).t||"")+' <button class="mmx" style="width:24px;height:24px;font-size:11px;margin-left:6px" data-dx="'+s.id+'" data-dm="res" title="Borrar">✕</button>')});
+ (D.leads||[]).forEach(function(l){h=h.replace('<b>'+esc(l.name)+'</b><div class="m" style="font-size:13px">'+esc(l.src),'<b>'+esc(l.name)+'</b><div class="m" style="font-size:13px"><button class="mmx" style="width:24px;height:24px;font-size:11px;margin-right:6px" data-ldx="'+esc(l.id)+'" title="Borrar">✕</button>'+esc(l.src))});
+ return h.replace(/Pidieron la clase de muestra/,"Pidieron información o la clase de muestra")};
+async function mmDel(s,mode){if(!s)return;
+ if(s.st==="pagado"&&mode==="h"){s.hid=true;save();toast("Quitado del historial. Sigue con su acceso.");panel();return}
+ if(s.st==="pagado"){toast("Tiene acceso al campus: primero expulsalo desde Estudiantes");return}
+ var c=course(s.cid)||{},msg=s.st==="senia"?"¿Borrar el registro de la seña de "+s.name+" («"+(c.t||"")+"»)? Se borra también del historial de pagos. No se puede deshacer.":"¿Borrar a "+s.name+" («"+(c.t||"")+"»)? No se puede deshacer.";
+ if(!confirm(msg))return;
+ if(s.rid&&CL&&CL.sb){var r=await CL.sb.from("academia_students").delete().eq("id",s.rid);if(r.error){toast("No se pudo borrar. Probá de nuevo.");return}}
+ D.students=D.students.filter(function(x){return x!==s});try{delete CL.sh[s.id]}catch(e){}saveLocal();save();toast("Borrado");panel()}
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("[data-dx],[data-ldx],[data-mvh]"):null;if(!t)return;e.preventDefault();e.stopPropagation();
+ if(t.hasAttribute("data-dx")){mmDel(D.students.filter(function(x){return x.id===t.getAttribute("data-dx")})[0],t.getAttribute("data-dm"));return}
+ if(t.hasAttribute("data-mvh")){var s=D.students.filter(function(x){return x.id===t.getAttribute("data-mvh")})[0];if(!s)return;s.ihome=s.st;save();toast("Movido a Pagos. Ya no aparece en el Inicio.");panel();return}
+ if(t.hasAttribute("data-ldx")){var id=t.getAttribute("data-ldx"),l=(D.leads||[]).filter(function(x){return String(x.id)===id})[0];if(!l||!confirm("¿Borrar a "+l.name+" de interesados?"))return;D.leads=D.leads.filter(function(x){return x!==l});save();toast("Borrado");panel()}},true);
+
+/* ---------- Dónde se ve cada cosa: una línea arriba de cada sección del panel ---------- */
+GR.forEach(function(g){if(g[0]==="alum"&&g[3].indexOf("resenas")<0)g[3].push("resenas");if(g[0]==="cur"&&g[3].indexOf("examenes")<0)g[3].push("examenes")});
+TL.resenas="⭐ Reseñas";TL.examenes="📝 Exámenes";TL.alumnos="🎓 Estudiantes";
+var WH={resumen:"Solo en tu panel: lo que tenés que mirar hoy.",pagos:"Solo en tu panel. ✕ borra el registro, o lo saca del historial si ya tiene acceso.",leads:"Solo en tu panel. ✕ borra a quien ya no te interesa seguir.",alumnos:"Solo en tu panel. Cada estudiante ve su acceso en el campus y recibe un mail cuando lo expulsás o lo volvés a habilitar.",live:"Campus de estudiantes (Clases en vivo) y el calendario del celular de quien lo descargue. El link solo lo ven quienes reservaron.",
+ cursos:"Web de la academia (Cursos disponibles) y tu tienda (sección Formación). Los cursos sin publicar solo los ves vos.",clases:"Solo dentro del campus, para estudiantes con acceso a ese curso. En la web se ve el temario y, si lo dejás prendido, la cantidad de clases.",
+ ventas:"Checkout de la academia (cupones y ofertas al pagar).",perm:"Web de la academia y campus: lo que apagás desaparece de los dos.",msgs:"Mensajes de WhatsApp que mandás desde el panel (no se publican).",
+ promo:"Portada de la web de la academia.",site:"Web de la academia (no cambia tu tienda). Tocá cada bloque para abrirlo: se guarda solo.",works:"Web de la academia, bloque «Resultados reales» (no cambia tu tienda).",ajustes:"Checkout de la academia y comprobantes. Los datos de cobro salen de tu tienda.",resenas:"Web de la academia, sección «Opiniones de estudiantes» (solo las aprobadas).",examenes:"Campus de estudiantes, pestaña Certificado. Solo lo ven quienes tienen el curso."};
+HELP.resenas=["Tus estudiantes dejan su opinión desde el campus (con foto si quieren). Vos aprobás o rechazás cada una.","Sí, las aprobadas"];
+HELP.examenes=["Elegís cómo se evalúa cada curso: sin examen, examen online con preguntas o evaluación individual 1 a 1.","No, solo en el campus"];
+HELP.leads=HELP.leads||["Personas que pidieron información o reservaron sin pagar. Escribiles, movelas o borralas con ✕.","No, es solo para vos"];
+hint=function(t){var h=HELP[t],w=WH[t];if(!h&&!w)return"";return'<div class="hint9"><b>Para qué sirve</b><span>'+(h?h[0]:"")+'</span><em>📍 Dónde se ve: '+(w||h[1])+'</em></div>'};
+var panel_r15=panel;panel=function(){var r=panel_r15.apply(this,arguments);try{var pb=document.getElementById("pb9");if(pb&&!pb.querySelector(".mmw,.hint9")&&WH[tab])pb.insertAdjacentHTML("afterbegin",mmW(WH[tab]))}catch(e){}return r};

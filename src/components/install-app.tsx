@@ -15,16 +15,38 @@ export function InstallApp({ className = "" }: { className?: string }) {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
     if (standalone) return;
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    const t = setTimeout(() => setMode(ios ? "ios" : "manual"), 0);
+    // Ya instalada en este equipo: el botón se esconde. Si la desinstala, el navegador vuelve a
+    // ofrecer la instalación (beforeinstallprompt) y el botón reaparece solo.
+    const KEY = "mm-inst";
+    const installed = () => {
+      try {
+        return localStorage.getItem(KEY) === "1";
+      } catch {
+        return false;
+      }
+    };
+    const t = setTimeout(() => setMode(installed() ? "hidden" : ios ? "ios" : "manual"), 0);
     const on = (e: Event) => {
       e.preventDefault();
+      try {
+        localStorage.removeItem(KEY);
+      } catch {}
       setEvt(e as BIP);
       setMode("prompt");
     };
+    const done = () => {
+      try {
+        localStorage.setItem(KEY, "1");
+      } catch {}
+      setEvt(null);
+      setMode("hidden");
+    };
     window.addEventListener("beforeinstallprompt", on);
+    window.addEventListener("appinstalled", done);
     return () => {
       clearTimeout(t);
       window.removeEventListener("beforeinstallprompt", on);
+      window.removeEventListener("appinstalled", done);
     };
   }, []);
 
@@ -37,8 +59,13 @@ export function InstallApp({ className = "" }: { className?: string }) {
         onClick={async () => {
           if (evt) {
             await evt.prompt();
-            await evt.userChoice;
+            const r = await evt.userChoice;
             setEvt(null);
+            if (r?.outcome === "accepted") {
+              try {
+                localStorage.setItem("mm-inst", "1");
+              } catch {}
+            }
             setMode("hidden");
           } else setHelp((h) => !h);
         }}

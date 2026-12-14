@@ -1,4 +1,5 @@
-// Mail de la academia: comprobante de cada pago (seña, cuota, saldo o total) y accesos al campus.
+// Mail de la academia: comprobante de cada pago (seña, cuota, saldo o total), accesos al campus
+// y avisos al expulsar o volver a habilitar a un estudiante.
 // Lo llama la base (aca_mail_queue) con la clave secreta de los avisos. Espera unos segundos para juntar
 // en UN solo mail el pago y el acceso de la misma inscripción, y lo manda con Brevo con la marca de la tienda.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -52,6 +53,48 @@ Deno.serve(async (req: Request) => {
   const wa = String(biz.contact?.whatsapp ?? "").replace(/\D/g, "");
   const base = `${SITE}/${biz.slug}/academia`;
   const login = `${base}#/ingresar/${encodeURIComponent(String(st.email).toLowerCase())}`;
+
+  // Expulsión o vuelta al campus: mail corto e informativo (sin comprobante).
+  const stateRows = list.filter((r) => r.kind === "baja" || r.kind === "reactiva");
+  if (stateRows.length && !list.some((r) => r.kind === "pago" || r.kind === "acceso")) {
+    const on = stateRows[stateRows.length - 1].kind === "reactiva";
+    const cur0 = esc(course?.t ?? "tu curso");
+    const exp = Number(s.exp ?? 0);
+    const until = exp && exp < 4102444800000 - 86400000 * 400
+      ? new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "long", year: "numeric" }).format(new Date(exp))
+      : "";
+    const msg = on
+      ? `Ya podés volver a entrar al campus de <b>${esc(name)}</b> y seguir con <b>${cur0}</b>${until ? ` (acceso hasta el ${esc(until)})` : ""}. Entrás con tu usuario y tu clave de siempre.`
+      : `Te contamos que tu acceso a <b>${cur0}</b> en el campus de <b>${esc(name)}</b> quedó desactivado. Si creés que es un error o querés volver, escribinos y lo vemos juntos.`;
+    const btn = on
+      ? `<a href="${esc(login)}" style="display:inline-block;background:${color};color:#ffffff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Entrar al campus</a>`
+      : wa
+        ? `<a href="https://wa.me/${wa}" style="display:inline-block;background:${color};color:#ffffff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Escribir por WhatsApp</a>`
+        : "";
+    const html0 = `<div style="background:#f3efe7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:520px;margin:auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e6dfd2">
+<div style="background:#14110d;padding:22px;text-align:center">${logo ? `<img src="${esc(logo)}" alt="${esc(name)}" height="60" style="height:60px;width:auto;display:block;margin:0 auto">` : `<b style="color:#fff;font-size:20px">${esc(name)}</b>`}
+<p style="margin:10px 0 0;color:#d8cdb8;font-size:12px;letter-spacing:2px;text-transform:uppercase">Academia ${esc(name)}</p></div>
+<div style="padding:24px">
+<h1 style="margin:0 0 10px;font-size:22px;line-height:1.3;color:#1d1a15">${first ? `¡Hola ${esc(first)}! ` : "¡Hola! "}${on ? "Tu acceso está activo de nuevo" : "Tu acceso al campus se desactivó"}</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#4a443a">${msg}</p>
+${btn ? `<div style="text-align:center;margin-top:20px">${btn}</div>` : ""}
+</div>
+<div style="padding:0 24px 24px;text-align:center;font-size:13px;color:#7a7365;line-height:1.6">Gracias por formar parte de ${esc(name)}.</div></div>
+<p style="text-align:center;font-size:11px;color:#a59d8e;margin:14px 0 0">${esc(name)} · Plataforma Multi Mats</p></div>`;
+    const r0 = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { email: sender, name: `Academia ${name}`.slice(0, 60) },
+        to: [{ email: String(st.email).toLowerCase(), name: String(st.name ?? "").slice(0, 60) }],
+        subject: (on ? `Tu acceso al campus está activo de nuevo · ${name}` : `Tu acceso al campus se desactivó · ${name}`).slice(0, 150),
+        htmlContent: html0,
+      }),
+    }).catch(() => null);
+    if (!r0?.ok) await sb.rpc("aca_mail_fail", { p_ids: list.map((r) => r.id), p_pass: null });
+    return Response.json({ ok: !!r0?.ok, sent: list.length });
+  }
 
   const pays = list.filter((r) => r.kind === "pago");
   const acc = list.filter((r) => r.kind === "acceso");

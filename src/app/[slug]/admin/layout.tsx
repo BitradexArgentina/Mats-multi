@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WhereBar } from "@/components/where-bar";
 import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
 import { daysLeft, hasFeature, isLive } from "@/lib/features";
@@ -33,6 +34,7 @@ export default async function AdminLayout({
   return (
     <div className="repaint space-y-5 pb-28" style={{ "--brand": panelColor(biz) } as React.CSSProperties}>
       <AdminNav params={params} />
+      {biz && <WhereBar slug={biz.slug} />}
       {children}
     </div>
   );

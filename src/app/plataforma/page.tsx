@@ -132,6 +132,7 @@ async function update(id: string, form: FormData) {
     max_items: intOrNull(form, "max_items"),
     max_staff: Math.max(1, intOrNull(form, "max_staff", 50) ?? 1),
     max_courses: intOrNull(form, "max_courses"),
+    max_photos: Math.min(10, Math.max(1, intOrNull(form, "max_photos", 10) ?? 2)),
   };
   // Vigencia: "Sin vencimiento" borra la fecha; N días renueva desde hoy (y reactiva).
   const vig = String(form.get("vigencia") ?? "keep");
@@ -661,6 +662,15 @@ async function Master({
                       min={0}
                       defaultValue={b.max_courses ?? ""}
                       hint="vacío = sin límite"
+                    />
+                    <Field
+                      label="Fotos por producto o servicio"
+                      name="max_photos"
+                      type="number"
+                      min={1}
+                      max={10}
+                      defaultValue={b.max_photos ?? 2}
+                      hint="de 1 a 10 · se ve en el panel de la tienda"
                     />
                   </div>
                   <label className="block space-y-1 text-sm">

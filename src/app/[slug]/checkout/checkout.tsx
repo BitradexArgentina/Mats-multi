@@ -379,8 +379,8 @@ export function Checkout(props: Props) {
       {step === 1 && (
         <>
           <div>
-            <h1 className="title-grad text-[30px] leading-tight">Finalizar reserva</h1>
-            <p>Completá tus datos para reservar tu turno.</p>
+            <h1 className="title-grad text-[30px] leading-tight">{services < lines.length ? "Finalizar compra" : "Finalizar reserva"}</h1>
+            <p>{services < lines.length ? (services ? "Completá tus datos para tu compra y tu turno." : "Completá tus datos para tu compra.") : "Completá tus datos para reservar tu turno."}</p>
           </div>
           <section className="card space-y-2.5 !rounded-xl px-3 py-2.5">
             <h2 className="flex items-center gap-3 font-head text-[15px] font-semibold">

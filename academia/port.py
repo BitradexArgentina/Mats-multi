@@ -78,6 +78,10 @@ rep('fld("pay","alias","Alias")+fld("pay","cbu","CBU / CVU")+fld("pay","titular"
     "matsPayNote()+'", 2)
 
 rep('id="so7">Salir', 'id="so7">Cerrar sesión', 3)
+# pestañas nuevas del panel (ronda 15): reseñas y exámenes (las funciones están en mats-layer.js)
+rep('promo:pPromo,site:pSite,works:pWorks,ajustes:pAjustes};', 'promo:pPromo,site:pSite,works:pWorks,ajustes:pAjustes,resenas:pResenas,examenes:pExamenes};', 1)
+# el examen y el vencimiento siguen la configuración de cada curso
+rep('s.exp=Date.now()+D.pay.meses*30*DAY;', 's.exp=acaExpNew(s);', 2)
 rep('async function cloudSession(){', 'async function cloudSession_o(){', 1)
 rep('async function cloudPush(){', 'async function cloudPush_o(){', 1)
 rep('function pubState(){', 'function pubState_o(){', 1)

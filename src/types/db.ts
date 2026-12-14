@@ -124,6 +124,8 @@ export type Business = {
   buy_at?: string | null;
   /** Máximo de cursos de la academia (null = sin límite). */
   max_courses?: number | null;
+  /** Fotos por producto o servicio (las fija Mats; por defecto 2). */
+  max_photos?: number | null;
   /** Plan pago elegido (inicial, pro, academia, total). plan dice si está en prueba ('free') o pagando ('pro'). */
   tier?: string | null;
   /** Extras del panel del dueño (música, etc.). */

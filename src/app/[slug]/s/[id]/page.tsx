@@ -52,7 +52,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
     : null;
   const turnero = hasFeature(biz, "turnero") && !biz.booking.paused;
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
-  const photos = item.media.filter((m) => m.type === "image").map((m) => m.url).slice(0, 2);
+  const photos = item.media.filter((m) => m.type === "image").map((m) => m.url).slice(0, Math.min(10, Math.max(1, biz.max_photos ?? 2)));
   const image = photos[0];
   const isService = item.kind === "service" && item.duration_min;
   const price = Number(item.price);
@@ -72,7 +72,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
             </div>
             <PhotoWaves seed={item.id} className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 w-full" />
             <span className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-[var(--gold-line)] bg-black/60 px-2.5 py-1 text-[11.5px] font-semibold tracking-wide">
-              2 fotos · deslizá
+              {photos.length} fotos · deslizá
             </span>
           </>
         ) : image ? (

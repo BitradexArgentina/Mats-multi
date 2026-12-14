@@ -60,8 +60,9 @@ async function save(slug: string, id: string | null, form: FormData) {
     } else if (pick) staffId = pick;
     else redirect(`${back}&error=pro_falta`);
   }
-  const image = url(form, "image");
-  const image2 = url(form, "image2");
+  // Fotos: tantas como Mats le habilita a esta tienda (por defecto 2).
+  const maxPhotos = Math.min(10, Math.max(1, biz.max_photos ?? 2));
+  const images = Array.from({ length: maxPhotos }, (_, i) => url(form, i ? `image${i + 1}` : "image"));
   const depRaw = txt(form, "deposit_pct", 5);
   const stockRaw = txt(form, "stock", 6);
   const row = {
@@ -83,7 +84,7 @@ async function save(slug: string, id: string | null, form: FormData) {
       kind === "product" && stockRaw !== ""
         ? num(form, "stock", 0, 1e6, 0)
         : null,
-    media: [image, image2].filter(Boolean).map((u) => ({ url: u as string, type: "image" as const })),
+    media: images.filter(Boolean).map((u) => ({ url: u as string, type: "image" as const })),
     active: form.get("active") === "on",
     sort: num(form, "sort", -1e6, 1e6, 0),
     staff_id: staffId,
@@ -98,6 +99,7 @@ async function save(slug: string, id: string | null, form: FormData) {
   if (error) {
     if (error.message.includes("LIMITE_SERVICIOS"))
       redirect(`/${slug}/admin/catalogo?error=limite`);
+    if (error.message.includes("LIMITE_FOTOS")) redirect(`/${slug}/admin/catalogo?error=fotos`);
     throw new Error(error.message);
   }
   revalidatePath(`/${slug}`, "layout");
@@ -218,11 +220,12 @@ async function Catalogo({
         {hasFeature(biz, "fotos") ? (
           <div className="space-y-3">
             <p className="text-[12.5px] text-[var(--soft)]">
-              Hasta 2 fotos por servicio. Ideal cuadradas de 1080 × 1080 px, fotos reales de tu trabajo con buena luz. Se achican solas para que tu tienda cargue rápido.
+              {(biz.max_photos ?? 2) === 1 ? "1 foto" : `Hasta ${Math.min(10, biz.max_photos ?? 2)} fotos`} por producto o servicio. Ideal cuadradas de 1080 × 1080 px, fotos reales de tu trabajo con buena luz. Se achican solas para que tu tienda cargue rápido. 📍 Se ven en la tienda: la primera en la lista y todas en la ficha del servicio.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <ImageUpload label="Foto 1 (la principal)" name="image" businessId={biz.id} folder="items" max={1080} defaultValue={it?.media[0]?.url} />
-              <ImageUpload label="Foto 2 (opcional)" name="image2" businessId={biz.id} folder="items" max={1080} defaultValue={it?.media[1]?.url} />
+              {Array.from({ length: Math.min(10, Math.max(1, biz.max_photos ?? 2)) }, (_, i) => (
+                <ImageUpload key={i} label={i ? `Foto ${i + 1} (opcional)` : "Foto 1 (la principal)"} name={i ? `image${i + 1}` : "image"} businessId={biz.id} folder="items" max={1080} defaultValue={it?.media[i]?.url} />
+              ))}
             </div>
           </div>
         ) : (
@@ -361,6 +364,7 @@ async function Catalogo({
           servicios y productos que permite tu plan.
         </p>
       )}
+      {sp.error === "fotos" && <p className="card p-3 text-sm text-red-300">Cargaste más fotos de las que permite tu plan. Sacá alguna y guardá de nuevo.</p>}
       {sp.error === "limite" && (
         <p className="card p-3 text-sm text-red-300">
           Llegaste al máximo de servicios de tu plan. Borrá uno o pedí ampliar
