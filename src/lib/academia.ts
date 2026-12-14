@@ -24,7 +24,7 @@ function lighten(h: string, t: number) {
 const plain = (s: string) => s.replace(/["'`\\<>&]/g, "").trim();
 
 /** Arma la academia de una tienda: la de Luciana con el nombre, logo, colores, WhatsApp y cobro de la tienda. */
-export function academiaHtml(biz: Business, items: Item[], origin: string) {
+export function academiaHtml(biz: Business, items: Item[], origin: string, staff = false) {
   const br = biz.brand ?? {};
   const free = hasFeature(biz, "diseno");
   const pal = br.palette && (free || !isHex(br.palette)) ? paletteOf(br.palette).c : brandColor(br.primary);
@@ -44,6 +44,8 @@ export function academiaHtml(biz: Business, items: Item[], origin: string) {
   const mats = {
     id: biz.id,
     slug: biz.slug,
+    // Dueño con sesión del panel: usa esa sesión. Alumnos: sesión propia de esta academia.
+    staff,
     name,
     title: `Academia ${name}`,
     home: `/${biz.slug}`,

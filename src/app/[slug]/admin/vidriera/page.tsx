@@ -1,5 +1,4 @@
 import Loading from "@/app/[slug]/admin/loading";
-import { NotInPlan } from "@/components/mats-wa";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -9,10 +8,13 @@ import { ImageUpload } from "@/components/image-upload";
 import { LimitedField } from "@/components/limited-field";
 import { requireMember, txt, url } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
+import { listItems } from "@/lib/business";
+import { SeeStore } from "@/components/store-spot";
+import { WorksAdmin } from "./works-admin";
 
 export const metadata = { title: "Vidriera" };
 
-const WORKS = 9;
+const WORKS = 16;
 const FAQS = 6;
 
 export default function Page({ params }: PageProps<"/[slug]/admin/vidriera">) {
@@ -29,8 +31,26 @@ async function save(slug: string, form: FormData) {
   if (!owner) throw new Error("NO_AUTORIZADO");
   const brand = { ...biz.brand };
   if (hasFeature(biz, "trabajos")) {
-    brand.works = Array.from({ length: WORKS }, (_, i) => ({ url: url(form, `w${i}`) ?? "", caption: txt(form, `wc${i}`, 60) })).filter((w) => w.url);
+    // Solo fotos y videos guardados en la carpeta de ESTA tienda (aislamiento total).
+    const own = (u: unknown) => typeof u === "string" && /^https:\/\/[^\s]+\/storage\/v1\/object\/public\/media\//.test(u) && u.includes(`/media/${biz.id}/`);
+    let raw: unknown[] = [];
+    try {
+      raw = JSON.parse(String(form.get("works_json") ?? "[]"));
+    } catch {}
+    brand.works = (Array.isArray(raw) ? raw : [])
+      .filter((w): w is Record<string, unknown> => !!w && typeof w === "object" && own((w as Record<string, unknown>).url))
+      .slice(0, WORKS)
+      .map((w) => ({
+        url: String(w.url),
+        caption: String(w.caption ?? "").slice(0, 60),
+        ...(w.t === "v" ? { t: "v" as const, po: own(w.po) ? String(w.po) : "" } : {}),
+        ...(typeof w.svc === "string" && /^[0-9a-f-]{36}$/.test(w.svc) ? { svc: w.svc } : {}),
+      }));
+    brand.wkpro = txt(form, "wkpro", 90);
   }
+  // Recomendados del checkout: hasta 8, en el orden tildado.
+  const recs = form.getAll("recs").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 8);
+  brand.recs = recs;
   if (hasFeature(biz, "studio")) {
     brand.studio = {
       about: txt(form, "about", 800),
@@ -62,9 +82,13 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
   const tr = hasFeature(biz, "trabajos");
   const st = hasFeature(biz, "studio");
   const pr = hasFeature(biz, "promo");
-  if (!tr && !st && !pr) return <NotInPlan what="La vidriera" biz={biz} />;
+
   const b = biz.brand;
   const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
+
+  const items = await listItems(biz.id);
+  const services = items.filter((i) => i.kind === "service").map((i) => ({ id: i.id, name: i.name }));
+  const picks = b.recs ?? [];
 
   return (
     <form action={save.bind(null, slug)} className="max-w-xl space-y-6">
@@ -74,48 +98,82 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
           ← Marca
         </Link>
       </div>
+      <div className="card space-y-2 p-3.5 text-[13.5px] leading-relaxed">
+        <p>
+          La <b>vidriera</b> es lo que hace que tu tienda venda sola: muestra tus resultados, responde dudas antes de que te escriban y ofrece algo más en el momento justo. Completá lo que quieras: lo que dejes vacío no aparece en tu tienda.
+        </p>
+        <SeeStore slug={slug} />
+      </div>
 
       {tr && (
         <fieldset className="space-y-3">
-          <legend className="eyebrow mb-2">📸 Carrusel de trabajos</legend>
-          <p className="muted text-[13px]">Hasta {WORKS} fotos de tus trabajos. Se ven en la tienda en un carrusel que se desliza.</p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {Array.from({ length: WORKS }, (_, i) => (
-              <div key={i} className="space-y-1.5">
-                <ImageUpload label={`Foto ${i + 1}`} name={`w${i}`} businessId={biz.id} folder="trabajos" defaultValue={b.works?.[i]?.url} max={1200} />
-                <input name={`wc${i}`} maxLength={60} defaultValue={b.works?.[i]?.caption ?? ""} placeholder="Epígrafe (opcional)" className={`${f} text-xs`} />
-              </div>
-            ))}
-          </div>
+          <legend className="eyebrow mb-2">📸 Carrusel «Nuestros trabajos»</legend>
+          <Guide
+            what="Muestra fotos y videos cortos de tus trabajos reales en la portada. Se mueve solo de lado a lado y, al tocar una foto, la clienta la ve grande y puede reservar ese servicio directo."
+            fill={["Subí tus mejores resultados (hasta 16). Cambiá el orden con las flechas: la primera es la que se ve primero.", "Texto (opcional): una frase corta que va sobre la foto, por ejemplo «Lifting + tinte».", "Servicio: elegí qué servicio se hizo en esa foto. Así la clienta ve el precio y lo reserva con un toque.", "Frase de confianza: va al lado del título, por ejemplo tus años de experiencia."]}
+            size="Fotos verticales 4:5, ideal 1080 × 1350 px (JPG o PNG). Videos verticales 9:16, ideal 1080 × 1920, de 10 segundos como máximo. Buena luz, fondo prolijo y el resultado al centro."
+          />
+          <WorksAdmin businessId={biz.id} initial={b.works ?? []} pro={b.wkpro ?? ""} services={services} />
         </fieldset>
       )}
+
+      <fieldset className="space-y-3">
+        <legend className="eyebrow mb-2">✨ Recomendados al pagar</legend>
+        <Guide
+          what="Cuando la clienta está por pagar, le mostramos otros servicios o productos para sumar a la misma compra. Si es un servicio, elige día y horario ahí mismo; si es un producto, la cantidad. No sale del pago ni pierde lo que completó."
+          fill={["Tildá hasta 8 servicios o productos en el orden en que querés que aparezcan.", "Si no tildás ninguno, mostramos tus servicios automáticamente.", "Nunca se muestra algo que la clienta ya tiene en el carrito."]}
+          size="Usa la foto de cada servicio (cuadrada, 1080 × 1080 px). Sin foto se muestra un dibujo elegante del rubro."
+        />
+        <div className="grid gap-2 sm:grid-cols-2">
+          {items
+            .filter((i) => Number(i.price) > 0)
+            .map((i) => (
+              <label key={i.id} className="flex items-center gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm">
+                <input type="checkbox" name="recs" value={i.id} defaultChecked={picks.includes(i.id)} className="h-5 w-5 accent-[var(--pk)]" />
+                <span className="min-w-0">
+                  <b className="block truncate">{i.name}</b>
+                  <small className="muted">{i.kind === "service" ? "Servicio" : "Producto"}</small>
+                </span>
+              </label>
+            ))}
+        </div>
+      </fieldset>
 
       {st && (
         <fieldset className="space-y-3">
           <legend className="eyebrow mb-2">🏛️ Página del studio</legend>
+          <Guide
+            what="Una página aparte de tu tienda con tu historia, tus reglas y las preguntas que más te hacen. Da confianza y te ahorra responder lo mismo por WhatsApp."
+            fill={["Sobre nosotros: quién sos, desde cuándo trabajás y qué te diferencia (hasta 800 letras).", "Políticas: una regla por renglón, por ejemplo tolerancia de llegada, señas y cancelaciones.", "Preguntas frecuentes: hasta 6, cada una con su respuesta corta."]}
+            size="No lleva fotos: usa tu logo y tus colores. Las reseñas de tus clientas aparecen solas."
+          />
           <LimitedField label="Sobre nosotros" name="about" max={800} defaultValue={b.studio?.about ?? ""} multiline />
           <LimitedField label="Políticas (una por renglón)" name="policies" max={1200} defaultValue={b.studio?.policies ?? ""} multiline />
           <p className="muted text-[13px]">Preguntas frecuentes</p>
           {Array.from({ length: FAQS }, (_, i) => (
             <div key={i} className="card space-y-2 p-3">
-              <input name={`q${i}`} maxLength={120} defaultValue={b.studio?.faq?.[i]?.q ?? ""} placeholder={`Pregunta ${i + 1}`} className={`${f} text-sm`} />
-              <textarea name={`a${i}`} maxLength={400} defaultValue={b.studio?.faq?.[i]?.a ?? ""} placeholder="Respuesta" rows={2} className={`${f} text-sm`} />
+              <input name={`q${i}`} maxLength={120} defaultValue={b.studio?.faq?.[i]?.q ?? ""} placeholder={`Pregunta ${i + 1} (ej: ¿Cuánto dura el turno?)`} className={`${f} text-sm`} />
+              <textarea name={`a${i}`} maxLength={400} defaultValue={b.studio?.faq?.[i]?.a ?? ""} placeholder="Respuesta corta y clara" rows={2} className={`${f} text-sm`} />
             </div>
           ))}
-          <p className="muted text-[12px]">Las reseñas de tus clientas aparecen solas en esa página.</p>
         </fieldset>
       )}
 
       {pr && (
         <fieldset className="space-y-3">
           <legend className="eyebrow mb-2">🎉 Promo emergente</legend>
+          <Guide
+            what="Un cartel que aparece una sola vez cuando alguien entra a tu tienda. Sirve para lanzar una oferta, un servicio nuevo o una fecha especial."
+            fill={["Prendé «Mostrar la promo» para que aparezca.", "Título: corto y directo, por ejemplo «20% OFF en lifting» (40 letras).", "Texto: qué incluye y hasta cuándo (160 letras).", "Texto del botón: por ejemplo «Quiero mi turno» (24 letras).", "Fecha: el último día que se muestra; después se apaga sola."]}
+            size="Imagen horizontal 1200 × 800 px (3:2), liviana, con el producto o el resultado al centro y sin textos chiquitos."
+          />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="p_on" defaultChecked={b.promo?.on} className="h-4 w-4 accent-[var(--pk)]" /> Mostrar la promo al entrar a la tienda
           </label>
           <LimitedField label="Título" name="p_title" max={40} defaultValue={b.promo?.title ?? ""} />
           <LimitedField label="Texto" name="p_text" max={160} defaultValue={b.promo?.text ?? ""} multiline />
           <LimitedField label="Texto del botón" name="p_cta" max={24} defaultValue={b.promo?.cta ?? ""} />
-          <ImageUpload label="Imagen (opcional)" name="p_img" businessId={biz.id} folder="marca" defaultValue={b.promo?.img} max={1200} wide />
+          <ImageUpload label="Imagen (opcional) · 1200 × 800 px" name="p_img" businessId={biz.id} folder="marca" defaultValue={b.promo?.img} max={1200} wide />
           <label className="block space-y-1 text-sm">
             <span className="muted">Se deja de mostrar el (opcional)</span>
             <input type="date" name="p_until" defaultValue={b.promo?.until ?? ""} className={f} />
@@ -123,7 +181,33 @@ async function Vidriera({ params }: Pick<PageProps<"/[slug]/admin/vidriera">, "p
         </fieldset>
       )}
 
-      <Save>Guardar vidriera</Save>
+      <div className="sticky bottom-24 z-[5]">
+        <Save>Guardar vidriera</Save>
+      </div>
     </form>
+  );
+}
+
+/** Explicación de cada parte: para qué sirve, qué completar y medidas de las fotos. */
+function Guide({ what, fill, size }: { what: string; fill: string[]; size: string }) {
+  return (
+    <div className="space-y-2 rounded-xl border border-[var(--gold-line)] bg-[color-mix(in_srgb,var(--pk)_6%,transparent)] p-3 text-[13px] leading-relaxed">
+      <p>
+        <b className="text-[var(--pk)]">Para qué sirve: </b>
+        {what}
+      </p>
+      <div>
+        <b className="text-[var(--pk)]">Qué completar:</b>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          {fill.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </div>
+      <p>
+        <b className="text-[var(--pk)]">Medidas recomendadas: </b>
+        {size}
+      </p>
+    </div>
   );
 }

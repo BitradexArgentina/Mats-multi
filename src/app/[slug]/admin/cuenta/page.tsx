@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MusicEditor } from "../music-player";
 import { musicList } from "@/lib/music";
 import { headers } from "next/headers";
@@ -105,9 +106,9 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
         <section className="space-y-2">
           <h2 className="eyebrow">💾 Copia de seguridad</h2>
           <p className="muted text-[13px]">Descargá todos los datos de tu tienda (servicios, turnos, pedidos, clientas, promos) en un archivo.</p>
-          <a href={`/${slug}/admin/backup`} className="btn btn-outline">
-            Descargar copia
-          </a>
+          <Link href={`/${slug}/admin/backup`} className="btn btn-outline">
+            Ver mis copias de seguridad
+          </Link>
         </section>
       )}
     </>

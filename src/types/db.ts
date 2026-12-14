@@ -30,7 +30,13 @@ export type Brand = {
   /** Textos editables de la tienda (ver lib/texts.ts). */
   texts?: Record<string, string>;
   /** Carrusel de trabajos (fotos con epígrafe). */
-  works?: { url: string; caption?: string }[];
+  works?: { url: string; caption?: string; t?: "v"; po?: string; svc?: string }[];
+  /** Frase de confianza al lado de «Nuestros trabajos». */
+  wkpro?: string;
+  /** Servicios y productos recomendados en el checkout (orden que eligió el dueño). */
+  recs?: string[];
+  /** Banner principal de la academia (si no, el de la tienda). */
+  aca_cover?: string;
   /** Página del studio. */
   studio?: { about?: string; policies?: string; faq?: { q: string; a: string }[] };
   /** Orden y visibilidad de secciones de la tienda (módulo «diseno»). */
@@ -79,7 +85,12 @@ export type BookingConfig = {
   self?: { on?: boolean; h?: number; mv?: boolean; cx?: boolean; mx?: number; txt?: string };
   loyalty?: { every?: number; reward?: string }; // tarjeta de fidelidad
   gc?: Partial<GiftCfg>; // gift cards (como Luciana)
+  paused?: boolean; // el dueño apagó el turnero (no se toman reservas nuevas; nada se borra)
 };
+
+/** Plan pago tal como lo edita Mats en Panel maestro → Planes. */
+export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[] };
+export type MatsBank = { alias?: string; cbu?: string; titular?: string; banco?: string; cuit?: string };
 
 export type Business = {
   id: string;
@@ -107,6 +118,8 @@ export type Business = {
   max_items?: number | null;
   /** Máximo de profesionales activos en el turnero. */
   max_staff?: number;
+  extra_pros?: number;
+  buy_at?: string | null;
   /** Máximo de cursos de la academia (null = sin límite). */
   max_courses?: number | null;
   /** Plan pago elegido (inicial, pro, academia, total). plan dice si está en prueba ('free') o pagando ('pro'). */
@@ -330,15 +343,26 @@ export type Database = {
       signup_ref: { Args: { p_slug: string; p_ref: string }; Returns: undefined };
       biz_wins: { Args: { p_business: string }; Returns: { turnos: number; plata: number; clientas: number } | null };
       ref_count: { Args: { p_business: string }; Returns: number };
-      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; days: number; tier?: string; plans?: Record<string, { label?: string; price?: number | null; hint?: string; order?: number }> } | null };
+      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; days: number; tier?: string; plans?: Record<string, PlanInfoDb>; extra?: number; pros?: number; max_staff?: number } | null };
       platform_trials: {
         Args: Record<string, never>;
         Returns: { id: string; slug: string; name: string; plan: string; status: string; created_at: string; active_until: string | null; servicios: number; turnos: number; plata: number; email: string | null; phone: string | null; last_in: string | null; logo: boolean }[];
       };
       plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
-      plan_meta: { Args: Record<string, never>; Returns: Record<string, { label?: string; price?: number | null; hint?: string; order?: number }> };
-      platform_set_plan_meta: { Args: { p: Record<string, { label?: string; price?: number | null; hint?: string; order?: number }> }; Returns: undefined };
+      plan_meta: { Args: Record<string, never>; Returns: Record<string, PlanInfoDb> };
+      platform_set_plan_meta: { Args: { p: Record<string, PlanInfoDb> }; Returns: undefined };
+      abono_set_extra: { Args: { p_business: string; p_n: number }; Returns: undefined };
+      biz_max_staff: { Args: { p_biz: string }; Returns: number };
+      mats_bank: { Args: Record<string, never>; Returns: MatsBank };
+      platform_set_bank: { Args: { p: MatsBank }; Returns: undefined };
+      plan_buy: { Args: { p_business: string; p_slug: string; p_owner: string; p_email: string; p_phone: string; p_tier: string; p_extra?: number; p_device?: string | null }; Returns: { ok: boolean; slug: string; id: string; email: string; pass: string; amount: number | null } };
+      abono_transfer: { Args: { p_business: string; p_path: string; p_year?: boolean; p_note?: string }; Returns: number };
+      platform_transfers: { Args: Record<string, never>; Returns: { id: number; business_id: string; slug: string; name: string; tier: string; extra_pros: number; amount: number; year: boolean; path: string; note: string; status: string; created_at: string; phone: string | null }[] };
+      platform_transfer_review: { Args: { p_id: number; p_ok: boolean }; Returns: string };
+      bday_ask: { Args: { p_token: string }; Returns: boolean };
+      bday_set: { Args: { p_token: string; p_bd: string }; Returns: boolean };
+      aca_login: { Args: { p_business: string; p_login: string }; Returns: string | null };
       abono_set_tier: { Args: { p_business: string; p_tier: string }; Returns: undefined };
       signup_trial: {
         Args: { p_business: string; p_slug: string; p_owner: string; p_email: string; p_phone: string; p_city?: string | null; p_ref?: string | null; p_device?: string | null; p_tier?: string | null };

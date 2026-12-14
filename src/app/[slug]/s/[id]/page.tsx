@@ -50,7 +50,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
   const pro = item.staff_id
     ? (await (await createClient()).from("staff").select("id, name, hours").eq("id", item.staff_id).eq("active", true).maybeSingle()).data
     : null;
-  const turnero = hasFeature(biz, "turnero");
+  const turnero = hasFeature(biz, "turnero") && !biz.booking.paused;
   const pct = item.deposit_pct ?? biz.booking.dep ?? 30;
   const photos = item.media.filter((m) => m.type === "image").map((m) => m.url).slice(0, 2);
   const image = photos[0];

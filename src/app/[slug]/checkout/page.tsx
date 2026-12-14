@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getBusiness } from "@/lib/business";
+import { buildRecs } from "@/lib/recs";
 import { hasFeature } from "@/lib/features";
 import { Checkout } from "./checkout";
 
@@ -18,6 +19,7 @@ export default function CheckoutPage({ params }: PageProps<"/[slug]/checkout">) 
 async function CheckoutLoader({ params }: Pick<PageProps<"/[slug]/checkout">, "params">) {
   const { slug } = await params;
   const biz = await getBusiness(slug);
+  const { recs, booking } = await buildRecs(biz);
   return (
     <Checkout
       slug={biz.slug}
@@ -29,9 +31,13 @@ async function CheckoutLoader({ params }: Pick<PageProps<"/[slug]/checkout">, "p
       transfer={biz.payments.transfer !== false}
       mp={Boolean(biz.payments.mp)}
       policy={biz.booking.policy || DEFAULT_POLICY}
-      askBirthday={hasFeature(biz, "cumple")}
       gift={hasFeature(biz, "giftcards")}
       coupons={hasFeature(biz, "cupones")}
+      recs={recs}
+      tz={biz.tz}
+      booking={biz.booking}
+      bookingOn={booking}
+      whatsapp={biz.contact.whatsapp}
     />
   );
 }

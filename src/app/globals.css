@@ -125,6 +125,11 @@ body { background-color: #080808; }
 .day.on { background: var(--metal); border-color: transparent; color: #17130b; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 16px -10px rgba(0,0,0,.9); }
 .day.on small, .day.on span { color: #4a3d24; }
 .day:disabled { opacity: .3; }
+/* Cada mes con su tono suave (fondo y filo), para ver cuándo cambia de mes. */
+.day[data-m] { background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 16%, var(--layer2)), var(--layer2) 75%); border-color: color-mix(in srgb, var(--mc) 55%, transparent) !important; }
+.day[data-m] small:last-child { color: color-mix(in srgb, var(--mc) 80%, #fff); font-weight: 600; }
+.day[data-m].on { background: var(--metal); border-color: transparent !important; }
+.day[data-m].on small:last-child { color: #4a3d24; }
 
 /* Imágenes con tratamiento editorial: gradación cálida suave y viñeta */
 .editorial { position: relative; overflow: hidden; }
@@ -249,3 +254,39 @@ select option { background: var(--s1); color: var(--ink); }
 .gcl { width: 100%; aspect-ratio: 1550 / 1015; border-radius: 3.55cqw; container-type: inline-size; position: relative; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .55)); }
 .gcl img { display: block; width: 100%; height: 100%; }
 .gcl-wait { position: absolute; inset: 0; border-radius: 3.6cqw; background: #0b0908; border: 1px solid color-mix(in srgb, var(--pk) 30%, transparent); }
+
+/* ===== «Nuestros trabajos»: mismo tamaño y funciones que Luciana Moyano Studio (con la estética de Mats) ===== */
+.wk { position: relative; margin: 0 -16px; padding: 8px 0 6px; }
+.wkh { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 18px; margin: 0 16px 12px; }
+.wkh h2 { margin: 0; font: 600 36px/1.02 var(--font-display, "Cormorant Garamond"), Georgia, serif; letter-spacing: .005em; background: linear-gradient(180deg, #fff 30%, color-mix(in srgb, var(--pk) 45%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wkh small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; font-weight: 300; color: color-mix(in srgb, var(--pk) 18%, #fff); }
+.wkcta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wkpro { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--gold-line); background: linear-gradient(135deg, rgba(212,170,85,.14), rgba(212,170,85,.04)); color: #f8e3b0; font-size: 12.5px; line-height: 1.3; font-weight: 500; }
+.wkpro i { font-style: normal; color: #f8d98a; font-size: 14px; }
+.wkgo { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 999px; background: var(--metal); color: #17130b; font-weight: 700; font-size: 14px; }
+.wkv { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.wkv::-webkit-scrollbar { display: none; }
+.wkt { display: flex; gap: 12px; width: max-content; padding: 6px 16px 10px; }
+.wki { position: relative; flex: 0 0 auto; width: 150px; aspect-ratio: 9/14; border-radius: 18px; overflow: hidden; background: #000; cursor: pointer; user-select: none; -webkit-user-select: none; box-shadow: 0 10px 26px rgba(0,0,0,.6), 0 0 0 1px var(--gold-line); }
+@media (min-width: 620px) { .wki { width: 190px; } }
+.wki img, .wki video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.wki::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 25%, transparent 60%, rgba(0,0,0,.75)); pointer-events: none; }
+.wkc { position: absolute; left: 10px; right: 10px; bottom: 9px; z-index: 1; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 6px #000; }
+.wkpl { position: absolute; top: 9px; right: 9px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.4); color: #fff; font-size: 10px; }
+@media (max-width: 760px) { .wkcta { width: 100%; } .wkpro { font-size: 11.5px; padding: 6px 12px; } .wkgo { min-height: 38px; font-size: 13px; padding: 0 14px; } }
+@media (min-width: 1100px) { .wkh h2 { font-size: 58px; } .wkh small { font-size: 18px; } .wkpro { font-size: 14px; padding: 9px 18px; } .wkgo { min-height: 50px; font-size: 15.5px; padding: 0 24px; } }
+.wk2 { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6,5,3,.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.wk2x { position: absolute; top: 14px; right: 14px; z-index: 3; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); background: rgba(255,255,255,.08); color: #fff; font-size: 20px; }
+.wk2b { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: min(560px, 94vw); }
+.wk2m { position: relative; border-radius: 22px; overflow: hidden; background: #000; line-height: 0; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px var(--gold-line); }
+.wk2m img, .wk2m video { display: block; max-width: min(560px, 94vw); max-height: calc(100vh - 230px); width: auto; height: auto; object-fit: contain; }
+.wk2a { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.4); color: #fff; font-size: 26px; line-height: 1; }
+.wk2a.l { left: 10px; } .wk2a.r { right: 10px; }
+.wk2n { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.wk2c { display: flex; align-items: center; gap: 14px; width: 100%; min-width: min(340px, 94vw); padding: 12px 12px 12px 18px; border-radius: 20px; border: 1px solid var(--gold-line); background: linear-gradient(160deg, #1a150d, #0c0a07); }
+.wk2t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: #fff; }
+.wk2t b { font: 600 22px/1.1 var(--font-display, "Cormorant Garamond"), Georgia, serif; }
+.wk2t small { font-size: 13px; line-height: 1.35; color: var(--soft); }
+.wk2t em { font-style: normal; font-weight: 700; color: var(--pk); }
+.wk2r { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: var(--metal); color: #17130b; font-weight: 700; font-size: 14px; }
+@media (max-width: 520px) { .wk2c { flex-direction: column; align-items: stretch; text-align: center; gap: 10px; } .wk2m img, .wk2m video { max-height: calc(100vh - 290px); } }

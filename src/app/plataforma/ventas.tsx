@@ -163,11 +163,81 @@ async function saveMatsMp(form: FormData) {
   redirect(`/plataforma?s=config&mp=${error ? "error" : off ? "off" : "ok"}#ventas`);
 }
 
-export async function VentasConfig({ supabase, mp, saved }: { supabase: Sb; mp?: string; saved?: boolean }) {
-  const [{ data: cfg }, { data: offer }] = await Promise.all([
+async function saveBank(form: FormData) {
+  "use server";
+  const supabase = await admin();
+  const v = (k: string, n: number) => String(form.get(k) ?? "").trim().slice(0, n);
+  await supabase.rpc("platform_set_bank", { p: { alias: v("alias", 40), cbu: v("cbu", 30), titular: v("titular", 80), banco: v("banco", 60), cuit: v("cuit", 20) } });
+  revalidateTag("stores", { expire: 0 });
+  forget("mats-bank");
+  redirect("/plataforma?s=config&ok_bank=1#banco");
+}
+
+async function reviewTransfer(id: number, ok: boolean) {
+  "use server";
+  const supabase = await admin();
+  const { error } = await supabase.rpc("platform_transfer_review", { p_id: id, p_ok: ok });
+  revalidatePath("/", "layout");
+  redirect(`/plataforma?s=solicitudes${error ? `&error=${encodeURIComponent(error.message.slice(0, 120))}` : ""}#transferencias`);
+}
+
+/** Planes pagados por transferencia: Mats mira el comprobante y aprueba (activa el plan) o rechaza. */
+export async function Transferencias({ supabase }: { supabase: Sb }) {
+  const { data } = await supabase.rpc("platform_transfers");
+  const list = data ?? [];
+  if (!list.length) return null;
+  const { data: meta } = await supabase.rpc("plan_meta");
+  const pub = (path: string) => supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+  return (
+    <section id="transferencias" className="scroll-mt-4 space-y-3">
+      <h2 className="title-grad text-2xl">Planes pagados por transferencia</h2>
+      <p className="muted text-sm">Mirá el comprobante. Si la plata entró, tocá Aprobar y el plan se activa solo.</p>
+      {list.map((t) => (
+        <div key={t.id} className="card flex flex-wrap items-center gap-3 p-3">
+          <a href={pub(t.path)} target="_blank" rel="noreferrer" className="block h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={pub(t.path)} alt="Comprobante" className="h-full w-full object-cover" />
+          </a>
+          <div className="min-w-0 flex-1 text-sm">
+            <b className="block">{t.name}</b>
+            <small className="muted block">
+              /{t.slug} · {meta?.[t.tier]?.label ?? t.tier}
+              {t.extra_pros ? ` + ${t.extra_pros} prof.` : ""} · {t.year ? "1 año" : "1 mes"} · ${Number(t.amount).toLocaleString("es-AR")}
+            </small>
+            <small className="muted block">
+              {fmt(t.created_at)} · {t.status === "pendiente" ? "⏳ Pendiente" : t.status === "aprobada" ? "✅ Aprobada" : "❌ Rechazada"}
+            </small>
+          </div>
+          {t.status === "pendiente" && (
+            <div className="flex gap-2">
+              <form action={reviewTransfer.bind(null, t.id, true)}>
+                <button className="btn btn-primary !min-h-10 !w-auto px-4 text-sm">Aprobar</button>
+              </form>
+              <form action={reviewTransfer.bind(null, t.id, false)}>
+                <button className="btn btn-outline !min-h-10 !w-auto px-4 text-sm">Rechazar</button>
+              </form>
+            </div>
+          )}
+          {t.phone && (
+            <a href={waLink(t.phone, t.status === "aprobada" ? `¡Hola! Ya activamos tu plan de Multi Mats para ${t.name}. ¡Gracias por elegirnos!` : `¡Hola! Te escribo de Multi Mats por la transferencia de ${t.name}.`)} target="_blank" rel="noreferrer" className="text-[12.5px] text-[var(--pk)] underline">
+              WhatsApp
+            </a>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export async function VentasConfig({ supabase, mp, saved, bankSaved }: { supabase: Sb; mp?: string; saved?: boolean; bankSaved?: boolean }) {
+  const [{ data: cfg }, { data: offer }, { data: bank }] = await Promise.all([
     supabase.from("platform_cfg").select("price_month, trial_days, plan_days, early_pct, grace_days, founder_price, founder_slots, year_months").eq("id", 1).maybeSingle(),
     supabase.rpc("mats_offer"),
+    supabase.rpc("mats_bank"),
   ]);
+  const b = bank ?? {};
   const connected = Boolean((offer as { mp?: boolean } | null)?.mp);
   const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
   return (
@@ -239,6 +309,29 @@ export async function VentasConfig({ supabase, mp, saved }: { supabase: Sb; mp?:
           </form>
         )}
       </div>
+
+      <form id="banco" action={saveBank} className="card scroll-mt-4 space-y-3 p-4">
+        <b className="block">🏦 Tus datos para cobrar planes por transferencia</b>
+        <p className="muted text-xs">Los ve quien contrata un plan desde la página de ventas y elige transferencia. Para terminar tiene que subir el comprobante, sí o sí. Te llega a Solicitudes para aprobarlo.</p>
+        <div className="grid gap-2 text-sm sm:grid-cols-2">
+          {(
+            [
+              ["alias", "Alias", 40],
+              ["cbu", "CBU / CVU", 30],
+              ["titular", "Titular de la cuenta", 80],
+              ["banco", "Banco o billetera", 60],
+              ["cuit", "CUIT / CUIL (opcional)", 20],
+            ] as const
+          ).map(([k, t, n]) => (
+            <label key={k} className="space-y-1">
+              <span className="muted">{t}</span>
+              <input name={k} maxLength={n} defaultValue={b[k] ?? ""} className={field} />
+            </label>
+          ))}
+        </div>
+        {bankSaved && <p className="text-sm text-emerald-300">✓ Guardado</p>}
+        <button className="btn btn-primary !w-auto px-5">Guardar datos</button>
+      </form>
     </div>
   );
 }

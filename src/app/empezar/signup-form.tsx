@@ -17,7 +17,7 @@ const ERR: Record<string, string> = {
 };
 
 /** Identificador del dispositivo (una prueba gratis por dispositivo). */
-function deviceId() {
+export function deviceId() {
   try {
     let d = localStorage.getItem("mats-dev");
     if (!d) {
@@ -37,7 +37,7 @@ const KINDS = [
   { k: "total", t: "Las dos", d: "Turnos y academia juntos" },
 ] as const;
 
-const toSlug = (s: string) =>
+export const toSlug = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

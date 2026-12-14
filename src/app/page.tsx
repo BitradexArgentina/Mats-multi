@@ -1,12 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { PlanBuy } from "@/components/plan-buy";
 import { Suspense, type ReactNode } from "react";
 import { MatsBrand } from "@/components/mats-brand";
 import { LandingAcademia } from "@/components/landing-academia";
 import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
 import { matsOffer, planDefaults, planMeta } from "@/lib/business";
 import { planList } from "@/lib/features";
-import { formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 
 export const metadata = {
@@ -503,15 +503,16 @@ async function Price() {
         <Kicker>Planes</Kicker>
         <H2>Un plan para cada etapa. Cero comisiones.</H2>
         <p className="mx-auto max-w-2xl text-[16px] text-[var(--soft)]">
-          Abono mensual fijo: lo que cobrás es 100% tuyo. Probá {o.trial} días gratis, sin tarjeta, y elegí el plan cuando quieras.
+          Abono mensual fijo: lo que cobrás es 100% tuyo. Contratalo ahora con Mercado Pago o transferencia, o probá {o.trial} días gratis sin tarjeta.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {list.map(([k, v]) => {
           const top = k === "pro";
           const on = planList(k, plans);
-          const pts = HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t).slice(0, 5);
-          const more = Math.max(0, on.length - pts.length);
+          const own = (v.bullets ?? []).filter(Boolean);
+          const pts = own.length ? own.slice(0, 6) : HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t).slice(0, 5);
+          const more = own.length ? 0 : Math.max(0, on.length - pts.length);
           return (
             <div
               key={k}
@@ -525,10 +526,6 @@ async function Price() {
                   </div>
                   <p className="text-[14px] leading-snug text-[var(--soft)] lg:min-h-[44px]">{v.hint}</p>
                 </div>
-                <div>
-                  <b className="price block text-[40px] leading-none">{formatPrice(Number(v.price), "ARS")}</b>
-                  <span className="mt-1 block text-[13px] text-[var(--soft)]">por mes</span>
-                </div>
                 <ul className="flex-1 space-y-2 text-[14px]">
                   {pts.map((t) => (
                     <li key={t} className="flex items-start gap-2.5">
@@ -540,9 +537,7 @@ async function Price() {
                   ))}
                   {more > 0 && <li className="pl-6 text-[13px] text-[var(--soft)]">y {more} funciones más</li>}
                 </ul>
-                <Link href="/empezar" className={`btn ${top ? "btn-primary" : "btn-outline"} !min-h-[52px] !rounded-2xl text-[15px]`}>
-                  Probar {o.trial} días gratis
-                </Link>
+                <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={Number(v.pro_price) || 0} top={top} trial={o.trial} />
               </div>
             </div>
           );

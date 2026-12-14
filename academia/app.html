@@ -1590,5 +1590,36 @@ function mmOwnerNav(){var c=document.querySelector(".hero9 .chs");if(!c||c.getAt
 /* Sin repetidos: un menú de secciones con una sola opción no se muestra, y el Inicio no lleva el cartel «Para qué sirve». */
 function mmTidy(){document.querySelectorAll(".sbox:not([data-mt])").forEach(function(b){b.setAttribute("data-mt","1");var c=b.querySelector(".chs");if(c&&c.children.length<2)b.style.display="none"});
  if(typeof tab!=="undefined"&&tab==="resumen")document.querySelectorAll(".hint9:not([data-mt])").forEach(function(h){h.setAttribute("data-mt","1");h.style.display="none"})}
+/* ===== Banner propio de cada academia (lo elige el dueño en Panel → Sitio) ===== */
+function acaBan(){return D.site&&D.site.ban?im(D.site.ban):""}
+var _academiaBan=academia;
+academia=function(){var r=_academiaBan.apply(this,arguments);try{var u=acaBan(),b=document.querySelector(".ban9");if(u&&b)b.style.backgroundImage="linear-gradient(90deg,rgba(10,10,10,.92) 35%,rgba(10,10,10,.35)),url('"+u.replace(/'/g,"%27")+"')"}catch(e){}return r};
+function banCard(){var u=acaBan();
+ return'<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:4px">Banner principal de tu academia</h3><p class="m" style="font-size:13px;margin:0 0 10px">Es la imagen grande de arriba de tu web académica, detrás del título. '+(u?"Estás usando <b>tu propio banner</b>.":"Ahora se usa una foto de tus trabajos. Subí la tuya para darle tu sello.")+'</p>'+
+  (u?'<div style="border-radius:14px;overflow:hidden;border:1px solid var(--l);margin-bottom:10px;aspect-ratio:16/6;background:#000 url(\''+esc(u)+'\') center/cover"></div>':"")+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn s g" style="cursor:pointer">'+(u?"Cambiar banner":"Subir mi banner")+'<input type="file" id="banu" accept="image/png,image/jpeg,image/webp" style="display:none"></label>'+(u?'<button class="btn s o" id="banx">Quitar</button>':"")+(u?'<button class="btn s o" id="banv">Ver mi web</button>':"")+'</div>'+
+  '<p class="m" style="font-size:12.5px;margin:10px 0 0;line-height:1.5"><b>Medida recomendada:</b> 1920 × 720 px horizontal (JPG o PNG). Dejá lo importante en el centro y a la derecha: a la izquierda va el título encima, sobre un velo oscuro. Sin textos chiquitos en la imagen.</p></div>'}
+function banUpload(f){if(!f)return;if(!/^image\//.test(f.type)){toast("Subí una imagen JPG o PNG");return}if(!(CL&&CL.sb&&CL.owner)){toast("Entrá como dueño para subirlo");return}
+ var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){if(i.width<i.height){toast("El banner tiene que ser horizontal (1920 × 720 px)");return}
+  var W=1920,H=720,cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d"),sc=Math.max(W/i.width,H/i.height),w=i.width*sc,h=i.height*sc;x.drawImage(i,(W-w)/2,(H-h)/2,w,h);
+  cv.toBlob(function(bl){var path=BIZ+"/academia/banner-"+Date.now()+".jpg";toast("Subiendo banner…");
+   CL.sb.storage.from("media").upload(path,bl,{contentType:"image/jpeg",cacheControl:"31536000"}).then(function(up){if(up.error){toast("No se pudo subir");return}D.site.ban=CL.sb.storage.from("media").getPublicUrl(path).data.publicUrl;save();toast("Listo: tu banner ya se ve en tu academia");panel()})},"image/jpeg",.86)};i.src=r.result};r.readAsDataURL(f)}
+var _pSiteBan=pSite;pSite=function(){return banCard()+_pSiteBan()};
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="banu")banUpload(e.target.files[0])});
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("#banx,#banv"):null;if(!t)return;if(t.id==="banx"){if(!confirm("¿Quitar tu banner?"))return;delete D.site.ban;save();panel();return}window.open(location.pathname+"#/academia","_blank")},true);
+/* ===== Accesos separados por academia: el mismo email tiene usuario, clave y sesión propios en cada academia ===== */
+(function(){try{if(!(CL&&CL.sb)||MATS.staff)return;var a=CL.sb.auth,si=a.signInWithPassword.bind(a),vo=a.verifyOtp.bind(a);
+ var deny=function(){return{data:{user:null,session:null},error:{message:"Invalid login credentials",status:400}}};
+ var own=async function(e){try{var r=await CL.sb.rpc("aca_login",{p_business:BIZ,p_login:e});return r.data||""}catch(x){return""}};
+ a.signInWithPassword=async function(o){var e=acaLogin(o&&o.email);if(!e)return si(o);var syn=await own(e);
+  if(syn)return si({email:syn,password:o.password});
+  /* ¿Es el dueño? Entra con la cuenta de su panel y abre el panel de la academia. */
+  try{var P=window.supabase.panel(MATS.sb.url,MATS.sb.key),r=await P.auth.signInWithPassword({email:e,password:o.password});
+   if(!r.error){var ow=await P.rpc("is_owner",{p_business:BIZ});if(ow.data){location.hash="#/panel";location.reload();return new Promise(function(){})}await P.auth.signOut({scope:"local"})}}catch(x){}
+  return deny()};
+ a.verifyOtp=async function(o){if(o&&o.email&&o.type==="recovery"){var syn=await own(String(o.email).trim().toLowerCase());if(syn)o=Object.assign({},o,{email:syn})}return vo(o)};
+}catch(e){}})();
+var matsSelf_p=matsSelf;
+matsSelf=async function(e){if(MATS.staff)return matsSelf_p(e);var r=await CL.sb.rpc("aca_set_email",{p_business:BIZ,p_email:e});var d=r.data||{};return d.ok?{data:{ok:true},error:null}:{data:{ok:false,error:d.error||"No se pudo guardar el correo"},error:null}};
 
 </script></body></html>

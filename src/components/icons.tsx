@@ -12,6 +12,7 @@ export const IconHeart = (p: P) => (<S {...p}><path d="M12 20s-7.5-4.6-7.5-10.2A
 export const IconTag = (p: P) => (<S {...p}><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9-9-9Z" /><circle cx="7.5" cy="7.5" r="1.3" /></S>);
 export const IconCheck = (p: P) => (<S {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></S>);
 export const IconArrow = (p: P) => (<S {...p}><path d="M5 12h14M13 6l6 6-6 6" /></S>);
+export const IconPlus = (p: P) => (<S {...p}><path d="M12 5v14M5 12h14" /></S>);
 export const IconBack = (p: P) => (<S {...p}><path d="m15 5-7 7 7 7" /></S>);
 export const IconUser = (p: P) => (<S {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></S>);
 export const IconMail = (p: P) => (<S {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></S>);

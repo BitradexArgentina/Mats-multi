@@ -171,7 +171,8 @@ async function Catalogo({
     .order("sort")
     .order("created_at");
   const staff = (staffRows ?? []) as Staff[];
-  const maxStaff = biz.max_staff ?? 1;
+  const { data: maxRpc } = await supabase.rpc("biz_max_staff", { p_biz: biz.id });
+  const maxStaff = Number(maxRpc ?? biz.max_staff ?? 1);
   const activeStaff = staff.filter((x) => x.active).length;
   const atLimit =
     biz.max_items != null && (items ?? []).length >= biz.max_items;

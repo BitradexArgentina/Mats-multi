@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { createClient as createJsClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Clave nueva desde el link del mail (mats-recuperar). Funciona en cualquier navegador:
  *  el token se usa recién al tocar Guardar, así los antivirus de correo no lo gastan. */
-export function LinkForm({ th, back, backLabel }: { th: string; back: string; backLabel: string }) {
+export function LinkForm({ th, back, backLabel, aca = false }: { th: string; back: string; backLabel: string; aca?: boolean }) {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "ok" | "short" | "mismatch" | "expired" | "error">("idle");
@@ -15,7 +17,8 @@ export function LinkForm({ th, back, backLabel }: { th: string; back: string; ba
     if (a.length < 8) return setState("short");
     if (a !== b) return setState("mismatch");
     setState("saving");
-    const auth = createClient().auth;
+    // Academia: el usuario es solo de esa academia, así que no se guarda sesión (no pisa la del panel).
+    const auth = aca ? createJsClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }).auth : createClient().auth;
     const v = await auth.verifyOtp({ type: "recovery", token_hash: th });
     if (v.error) return setState("expired");
     const u = await auth.updateUser({ password: a, data: { must_change: false } });

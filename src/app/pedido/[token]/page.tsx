@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { BdayAsk } from "@/components/bday-ask";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton, ShareButton } from "@/components/copy-button";
 import { BrandLogo } from "@/components/brand-logo";
-import { ServiceArt } from "@/components/service-art";
 import { IconArrow, IconBank, IconCal, IconCheck, IconCoins, IconDoc, IconHourglass, IconLock, IconPin, IconStore, IconWhatsApp } from "@/components/icons";
-import { brandColor, withDemoBrand } from "@/lib/business";
+import { brandColor, getBusiness, withDemoBrand } from "@/lib/business";
+import { buildRecs } from "@/lib/recs";
+import { CartProvider } from "@/components/cart";
+import { Recs } from "@/components/recs";
 import { formatPrice } from "@/lib/format";
 import { nowMs, whenLabel, whenShort } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -90,11 +93,9 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
     vipMode || o.pay_status === "pagado" ? "¡Gracias! Quedo atenta a la confirmación 😊" : "Adjunto el comprobante de pago 🧾",
   ].join("\n");
 
-  // Sumar algo más (como en Luciana)
-  const { data: biz } = await supabase.from("businesses").select("id").eq("slug", b.slug).maybeSingle();
-  const { data: more } = biz
-    ? await supabase.from("items").select("id,name,price,old_price,media").eq("business_id", biz.id).eq("active", true).order("sort").limit(8)
-    : { data: [] };
+  // Sumar algo más: se elige día y horario (o cantidad) acá mismo y se paga en un paso, con los datos ya cargados.
+  const full_biz = o.pay_status === "no_pago" ? null : await getBusiness(b.slug).catch(() => null);
+  const more = full_biz ? await buildRecs(full_biz) : null;
 
   const { data: loy } = await supabase.rpc("loyalty_view", { p_token: token });
   const card = loy as { every: number; stamps: number; reward: string } | null;
@@ -347,35 +348,12 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           <IconStore /> Volver a la tienda
         </Link>
 
-        {(more ?? []).length > 0 && (
-          <section className="card space-y-2.5 px-4 py-3">
-            <h2 className="font-display text-2xl">Sumá algo más a tu reserva</h2>
-            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
-              {(more ?? []).map((i) => {
-                const img = (i.media as { url: string; type: string }[]).find((m) => m.type === "image")?.url;
-                const off = Number(i.old_price) > Number(i.price) ? Math.round((1 - Number(i.price) / Number(i.old_price)) * 100) : 0;
-                return (
-                  <Link key={i.id} href={`/${b.slug}/s/${i.id}`} className="card-soft w-40 shrink-0 overflow-hidden">
-                    <div className="grid aspect-[16/10] place-items-center overflow-hidden">
-                      {img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
-                      ) : (
-                        <ServiceArt name={i.name} seed={i.id} className="h-full w-full" />
-                      )}
-                    </div>
-                    <div className="space-y-1 px-3 pb-2.5 pt-2">
-                      <b className="block truncate text-sm leading-tight">{i.name}</b>
-                      <span className="text-sm">
-                        {$(Number(i.price))} {off > 0 && <span className="brand">-{off}%</span>}
-                      </span>
-                      <span className="btn btn-primary !min-h-8 !text-sm">+ Sumar</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+        <BdayAsk token={token} brand={b.name} />
+
+        {full_biz && more && more.recs.length > 0 && (
+          <CartProvider slug={full_biz.slug} tz={full_biz.tz}>
+            <Recs slug={full_biz.slug} tz={full_biz.tz} config={full_biz.booking} currency={full_biz.currency} recs={more.recs} whatsapp={full_biz.contact.whatsapp} booking={more.booking} after title="✨ Sumá algo más a tu reserva" />
+          </CartProvider>
         )}
       </section>
     </div>

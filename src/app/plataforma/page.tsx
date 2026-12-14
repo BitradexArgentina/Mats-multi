@@ -16,7 +16,7 @@ import { txt } from "@/lib/admin";
 import { FEATURE_GROUPS, FEATURES, PAID, PLANS, planKey, planLabel, planList, daysLeft, hasFeature, isLive, type PlanMap, type PlanMeta } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/db";
-import { Solicitudes, VentasConfig } from "./ventas";
+import { Solicitudes, Transferencias, VentasConfig } from "./ventas";
 import { Seguimiento } from "./seguimiento";
 
 export const metadata = { title: "Panel maestro" };
@@ -185,6 +185,13 @@ async function savePlans(form: FormData) {
       price: Math.max(0, Math.round(Number(String(form.get(`price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
       hint: txt(form, `hint_${k}`, 110),
       order: i + 1,
+      pros: Math.min(50, Math.max(1, Math.round(Number(form.get(`pros_${k}`)) || 1))),
+      pro_price: Math.max(0, Math.round(Number(String(form.get(`pro_price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
+      bullets: String(form.get(`bullets_${k}`) ?? "")
+        .split("\n")
+        .map((l) => l.trim().slice(0, 70))
+        .filter(Boolean)
+        .slice(0, 6),
     }]),
   );
   if (!error) await supabase.rpc("platform_set_plan_meta", { p: meta });
@@ -319,6 +326,7 @@ async function Master({
         </div>
       )}
 
+      {sec === "solicitudes" && <Transferencias supabase={supabase} />}
       {sec === "solicitudes" && <Solicitudes supabase={supabase} />}
 
       {sec === "seguimiento" && <Seguimiento supabase={supabase} />}
@@ -362,6 +370,18 @@ async function Master({
                       <label className="space-y-1 text-sm sm:col-span-2">
                         <span className="muted">Texto corto (lo ven en la página de ventas y en los mails)</span>
                         <input name={`hint_${p.key}`} maxLength={110} defaultValue={meta[p.key]?.hint ?? ""} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        <span className="muted">Profesionales incluidos</span>
+                        <input name={`pros_${p.key}`} type="number" min={1} max={50} defaultValue={meta[p.key]?.pros ?? 1} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        <span className="muted">Profesional extra ($ por mes)</span>
+                        <input name={`pro_price_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.pro_price ?? ""} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm sm:col-span-2">
+                        <span className="muted">Qué incluye (un renglón por punto, hasta 6). Se ve así en la página de ventas.</span>
+                        <textarea name={`bullets_${p.key}`} rows={5} defaultValue={(meta[p.key]?.bullets ?? []).join("\n")} className={field} />
                       </label>
                     </div>
                   )}
@@ -408,7 +428,7 @@ async function Master({
         </label>
         <button className="btn btn-primary !w-auto px-4">Guardar</button>
       </form>
-      <VentasConfig supabase={supabase} mp={typeof sp.mp === "string" ? sp.mp : undefined} saved={sp.ok_ventas === "1"} />
+      <VentasConfig supabase={supabase} mp={typeof sp.mp === "string" ? sp.mp : undefined} saved={sp.ok_ventas === "1"} bankSaved={sp.ok_bank === "1"} />
       <p className="card p-4 text-sm text-[var(--soft)]">
         👑 Como dueño de la plataforma tenés <b className="text-[var(--ink)]">todos los permisos</b> en cada tienda: entrás a cualquier panel desde
         «Tiendas → Panel» y podés cambiar todo, igual que su dueño.

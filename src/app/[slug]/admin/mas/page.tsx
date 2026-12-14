@@ -36,11 +36,11 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
       href: `${base}/vidriera`,
       icon: "🖼️",
       title: "Vidriera",
-      text: "Trabajos, página del studio y promo emergente",
-      show: owner && ["trabajos", "studio", "promo"].some((k) => hasFeature(biz, k as "promo")),
+      text: "Trabajos, recomendados al pagar, página del studio y promo",
+      show: owner,
     },
     { href: `${base}/cuenta`, icon: "👤", title: "Cuenta y equipo", text: "Contraseña, invitados y permisos", show: owner },
-    { href: `${base}/backup`, icon: "💾", title: "Copia de seguridad", text: "Descargá todos tus datos", show: owner && hasFeature(biz, "backups") },
+    { href: `${base}/backup`, icon: "💾", title: "Copia de seguridad", text: "Tus datos ordenados, para leer, imprimir o guardar", show: owner && hasFeature(biz, "backups") },
   ];
   return (
     <section className="space-y-4">
@@ -58,7 +58,7 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
             );
             const cls = "card flex min-h-[112px] flex-col gap-1.5 !rounded-xl p-3.5 transition hover:brightness-125";
             // La copia de seguridad es una descarga y la academia es una página aparte: links comunes.
-            return t.href.endsWith("/backup") || t.href.includes("/academia") ? (
+            return t.href.includes("/academia") ? (
               <a key={t.href} href={t.href} className={cls}>
                 {body}
               </a>

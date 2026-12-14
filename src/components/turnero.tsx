@@ -15,10 +15,12 @@ type Props = {
   tz: string;
   config: BookingConfig;
   item: { id: string; name: string; price: number; duration: number; depositPct: number | null; image?: string; staff?: string | null; hours?: StaffHours | null };
+  /** Dentro del checkout: se agrega y se queda en la compra (sin cambiar de página). */
+  onAdded?: () => void;
 };
 
 /** Turnero: días con horarios libres, mañana / tarde, reservar o agregar al carrito. */
-export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm }: Props) {
+export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdded }: Props) {
   const router = useRouter();
   const cart = useCart();
   const [busy, setBusy] = useState<Busy[] | null>(null);
@@ -79,6 +81,7 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm }: Prop
       s: new Date(zonedMs(current, chosen, tz)).toISOString(),
       staff: item.staff ?? null,
     });
+    if (onAdded) return onAdded();
     router.push(`/${slug}/${goCheckout ? "checkout" : "carrito"}`);
   }
 
@@ -128,10 +131,13 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm }: Prop
         {days.map((d) => {
           const p = dayParts(d.k);
           const on = d.k === current;
+          const mo = Number(d.k.slice(5, 7)) - 1;
           return (
             <button
               key={d.k}
               disabled={!d.n}
+              data-m={mo}
+              style={{ "--mc": MONTH_TINT[mo] } as React.CSSProperties}
               onClick={() => {
                 setDay(d.k);
                 setSlot(null);
@@ -171,16 +177,21 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm }: Prop
       {msg && <p className="text-sm text-red-400">{msg}</p>}
       <button disabled={chosen == null} onClick={() => add(true)} className="btn btn-primary !min-h-[42px] !font-sans !font-bold !text-[15px]">
         <IconCal size={20} />
-        <span className="flex-1">{chosen == null ? "Elegí un horario" : "Reservar turno"}</span>
+        <span className="flex-1">{chosen == null ? "Elegí un horario" : onAdded ? "Sumar a mi compra" : "Reservar turno"}</span>
         <IconArrow />
       </button>
-      <button disabled={chosen == null} onClick={() => add(false)} className="btn !min-h-[38px] border border-[var(--hair)] !font-sans !text-[15px]">
-        <IconCart size={20} /> Agregar al carrito
-      </button>
-      {waitlist}
+      {!onAdded && (
+        <button disabled={chosen == null} onClick={() => add(false)} className="btn !min-h-[38px] border border-[var(--hair)] !font-sans !text-[15px]">
+          <IconCart size={20} /> Agregar al carrito
+        </button>
+      )}
+      {!onAdded && waitlist}
     </section>
   );
 }
+
+/** Un tono suave por mes: la clienta nota cuándo cambia de mes sin perder la estética. */
+const MONTH_TINT = ["#e8b4b8", "#b9a3e3", "#9fd3c7", "#f2c879", "#a7c7e7", "#e6a57e", "#c5e1a5", "#f0a6ca", "#d4aa55", "#e4a672", "#9bb8d3", "#cfa9e0"];
 
 function Box({ children }: { children: React.ReactNode }) {
   return <section className="card p-4 text-sm muted">{children}</section>;
@@ -226,25 +237,48 @@ function WaitlistForm({ slug, item }: { slug: string; item: { id: string; name: 
   );
 }
 
-/** Botón para productos (sin turno). */
+/** Botón para productos (sin turno). Con onAdded (checkout) se elige la cantidad y se queda en la compra. */
 export function AddProduct({
   slug,
   item,
+  max = 20,
+  onAdded,
 }: {
   slug: string;
   item: { id: string; name: string; price: number; image?: string };
+  max?: number;
+  onAdded?: () => void;
 }) {
   const router = useRouter();
   const cart = useCart();
+  const [q, setQ] = useState(1);
+  const top = Math.max(1, Math.min(50, max || 20));
   return (
-    <button
-      onClick={() => {
-        cart.add({ ...item, kind: "product", duration: null, depositPct: null });
-        router.push(`/${slug}/carrito`);
-      }}
-      className="btn btn-primary"
-    >
-      <IconCart /> Agregar al carrito
-    </button>
+    <div className="space-y-3">
+      {onAdded && (
+        <div className="flex items-center justify-between rounded-xl border border-[var(--hair)] bg-[var(--s2)] px-3 py-2">
+          <span className="text-sm font-semibold">Cantidad</span>
+          <span className="flex items-center gap-3">
+            <button type="button" onClick={() => setQ(Math.max(1, q - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[var(--hair)] text-lg" aria-label="Menos">
+              −
+            </button>
+            <b className="w-6 text-center tabular-nums">{q}</b>
+            <button type="button" onClick={() => setQ(Math.min(top, q + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[var(--hair)] text-lg" aria-label="Más">
+              +
+            </button>
+          </span>
+        </div>
+      )}
+      <button
+        onClick={() => {
+          cart.add({ ...item, kind: "product", duration: null, depositPct: null, q });
+          if (onAdded) return onAdded();
+          router.push(`/${slug}/carrito`);
+        }}
+        className="btn btn-primary"
+      >
+        <IconCart /> {onAdded ? "Sumar a mi compra" : "Agregar al carrito"}
+      </button>
+    </div>
   );
 }

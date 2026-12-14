@@ -30,7 +30,7 @@ async function Reset({ searchParams }: { searchParams: SP }) {
     return (
       <>
         <p className="text-sm text-[var(--soft)]">Elegí tu clave nueva. La vas a usar para entrar desde ahora.</p>
-        <LinkForm th={sp.th} back={back} backLabel={sp.c ? "Entrar al campus" : "Ingresar"} />
+        <LinkForm th={sp.th} back={back} backLabel={sp.c ? "Entrar al campus" : "Ingresar"} aca={Boolean(sp.c && slug)} />
       </>
     );
   }

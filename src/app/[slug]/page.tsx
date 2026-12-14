@@ -20,7 +20,8 @@ import Link from "next/link";
 import { GiftCardView } from "@/components/gift-card";
 import { gcCfg, gcPayOk } from "@/lib/giftcard";
 import { academiaCourses, academiaOn } from "@/lib/academia";
-import { formatPrice } from "@/lib/format";
+import { formatDuration, formatPrice } from "@/lib/format";
+import { WorksCarousel } from "@/components/works-carousel";
 import { HEADLINE_MAX, WELCOME_MAX, storeText } from "@/lib/texts";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -104,35 +105,14 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
     trabajos: (
       <>
         {hasFeature(biz, "trabajos") && (biz.brand.works ?? []).length > 0 && (
-          <section className="space-y-2.5">
-            <div>
-              <small className="eyebrow block">Nuestros trabajos</small>
-              <b className="font-display block text-[26px] leading-tight">
-                Resultados reales
-              </b>
-            </div>
-            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
-              {(biz.brand.works ?? []).map((w, i) => (
-                <figure
-                  key={i}
-                  className="card w-[68%] max-w-[260px] shrink-0 snap-center overflow-hidden !rounded-2xl"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={w.url}
-                    alt={w.caption || `Trabajo ${i + 1}`}
-                    loading="lazy"
-                    className="aspect-[4/5] w-full object-cover"
-                  />
-                  {w.caption && (
-                    <figcaption className="px-3 py-2 text-[13px] text-[var(--soft)]">
-                      {w.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </div>
-          </section>
+          <WorksCarousel
+            slug={biz.slug}
+            works={(biz.brand.works ?? []).slice(0, 16)}
+            pro={biz.brand.wkpro ?? ""}
+            svcs={items
+              .filter((i) => (biz.brand.works ?? []).some((w) => w.svc === i.id))
+              .map((i) => ({ id: i.id, name: i.name, price: formatPrice(Number(i.price), biz.currency), dur: i.duration_min ? formatDuration(i.duration_min) : undefined }))}
+          />
         )}
       </>
     ),

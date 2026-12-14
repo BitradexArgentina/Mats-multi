@@ -122,8 +122,23 @@ async function Turnos({
     </Link>
   );
 
+  const paused = Boolean(biz.booking.paused);
   return (
     <section className="space-y-4">
+      {owner && hasFeature(biz, "turnero") && (
+        <form action={toggleBooking.bind(null, slug, !paused)} className={`card flex items-center gap-3 p-3.5 ${paused ? "!border-red-400/50" : ""}`}>
+          <span className={`h-3 w-3 shrink-0 rounded-full ${paused ? "bg-red-400" : "bg-emerald-400"}`} />
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px]">{paused ? "Turnero apagado" : "Turnero encendido"}</b>
+            <small className="muted block text-[12.5px] leading-snug">
+              {paused
+                ? "Tus clientas no pueden reservar online. Tus horarios, servicios y turnos ya agendados siguen intactos."
+                : "Tus clientas reservan online. Si lo apagás no se borra nada y los turnos ya agendados siguen igual."}
+            </small>
+          </span>
+          <button className={`btn !min-h-10 !w-auto shrink-0 !px-4 !text-[13px] ${paused ? "btn-primary" : "btn-outline"}`}>{paused ? "Encender" : "Apagar"}</button>
+        </form>
+      )}
       <div className="card space-y-3 p-4">
         <p className="eyebrow">Secciones de turnos</p>
         <div className="grid grid-cols-3 gap-2">
@@ -256,6 +271,17 @@ function Resumen({ biz, all }: { biz: Business; all: Booking[] }) {
       </div>
     </div>
   );
+}
+
+/** Encender o apagar el turnero de ESTA tienda. No borra horarios, servicios ni turnos ya agendados. */
+async function toggleBooking(slug: string, on: boolean) {
+  "use server";
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) throw new Error("NO_AUTORIZADO");
+  const { error } = await supabase.from("businesses").update({ booking: { ...biz.booking, paused: on } }).eq("id", biz.id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/${slug}`, "layout");
+  refreshStore(slug, biz.id);
 }
 
 async function save(slug: string, form: FormData) {

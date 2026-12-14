@@ -7,7 +7,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { isHex, paletteOf, themeVars } from "@/lib/themes";
-import type { Business, Item } from "@/types/db";
+import type { Business, Item, MatsBank, PlanInfoDb } from "@/types/db";
 
 /**
  * Datos públicos guardados en memoria del servidor (la tienda abre sin ir a la base cada vez).
@@ -150,15 +150,29 @@ export type MatsOffer = {
 
 /** Precio, días de prueba y WhatsApp de Multi Mats para la página de venta. */
 /** Nombre, precio y texto de cada plan pago (Panel maestro → Planes). */
-export function planMeta(): Promise<Record<string, { label?: string; price?: number | null; hint?: string; order?: number }>> {
+export function planMeta(): Promise<Record<string, PlanInfoDb>> {
   return memo("plan-meta", 60_000, () =>
     unstable_cache(
       async () => {
         const { data } = await createPublicClient().rpc("plan_meta");
-        return (data ?? {}) as Record<string, { label?: string; price?: number | null; hint?: string; order?: number }>;
+        return (data ?? {}) as Record<string, PlanInfoDb>;
       },
       ["plan-meta"],
       { tags: ["stores"], revalidate: 120 },
+    )(),
+  );
+}
+
+/** Datos bancarios de Multi Mats (para pagar el plan por transferencia). */
+export function matsBank(): Promise<MatsBank> {
+  return memo("mats-bank", 60_000, () =>
+    unstable_cache(
+      async () => {
+        const { data } = await createPublicClient().rpc("mats_bank");
+        return (data ?? {}) as MatsBank;
+      },
+      ["mats-bank"],
+      { tags: ["stores"], revalidate: 300 },
     )(),
   );
 }

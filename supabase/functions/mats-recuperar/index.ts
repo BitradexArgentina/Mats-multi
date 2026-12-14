@@ -25,7 +25,17 @@ Deno.serve(async (req: Request) => {
   if ((count ?? 0) >= 3) return ok();
   await sb.from("pw_resets").insert({ email, slug: slug || null });
 
-  const { data: link, error } = await sb.auth.admin.generateLink({ type: "recovery", email });
+  const { data: biz } = slug ? await sb.from("businesses").select("id, name, slug, brand").eq("slug", slug).maybeSingle() : { data: null };
+  // Academia: cada academia tiene su propio usuario para ese email (accesos separados).
+  // Si no es alumno de esa academia, el mail sirve para la cuenta del panel (dueño).
+  let target = email;
+  let aca = !!biz && body?.aca !== false;
+  if (aca && biz) {
+    const { data: own } = await sb.rpc("aca_login", { p_business: biz.id, p_login: email });
+    if (own) target = String(own);
+    else aca = false;
+  }
+  const { data: link, error } = await sb.auth.admin.generateLink({ type: "recovery", email: target });
   const th = link?.properties?.hashed_token;
   const code = link?.properties?.email_otp ?? "";
   if (error || !th) return ok();
@@ -35,8 +45,6 @@ Deno.serve(async (req: Request) => {
   const sender = Deno.env.get("BREVO_SENDER") || sec?.brevo_sender;
   if (!key || !sender) return ok();
 
-  const { data: biz } = slug ? await sb.from("businesses").select("name, slug, brand").eq("slug", slug).maybeSingle() : { data: null };
-  const aca = !!biz && body?.aca !== false;
   const name = String(biz?.name ?? "Multi Mats").trim();
   const abs = (u?: string) => (!u ? "" : u.startsWith("http") ? u : `${SITE}${u}`);
   const logo = biz ? abs(biz.brand?.logo) : `${SITE}/brand/mats-logo-white.png`;

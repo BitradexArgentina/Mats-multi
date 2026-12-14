@@ -74,7 +74,7 @@ export const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
   total: [...NO_ACA, "academia"],
 };
 
-export type PlanInfo = { label?: string; price?: number | null; hint?: string; order?: number };
+export type PlanInfo = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[] };
 export type PlanMeta = Record<string, PlanInfo>;
 /** Lista de módulos que usa la tienda: la de la prueba o la de su plan pago. */
 export function planKey(biz: { plan: string; tier?: string | null }) {

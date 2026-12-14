@@ -141,8 +141,12 @@ Deno.serve(async (req: Request) => {
     if (!key || !sender) { await fail(); return Response.json({ ok: false, skip: "sin_brevo" }); }
     const first = String(r.owner ?? "").trim().split(" ")[0];
     const login = `${SITE}/login?next=/${r.slug}/admin`;
-    const html = shell(h1(`${first ? `¡Hola ${esc(first)}! ` : ""}Tu prueba gratis ya está activa`) +
-      p(`Creamos <b>${esc(r.business)}</b> en Multi Mats. Tenés <b>${r.days ?? 15} días gratis</b> para probar todo, sin tarjeta.`) +
+    // days = 0: contrató un plan desde la página de ventas (no es prueba gratis).
+    const bought = r.days === 0;
+    const html = shell(h1(`${first ? `¡Hola ${esc(first)}! ` : ""}${bought ? "Gracias por elegir Multi Mats" : "Tu prueba gratis ya está activa"}`) +
+      p(bought
+        ? `Creamos <b>${esc(r.business)}</b> en Multi Mats. Si pagaste con Mercado Pago tu plan ya está activo; si fue por transferencia, se activa apenas revisamos el comprobante. Mientras tanto ya podés armar todo.`
+        : `Creamos <b>${esc(r.business)}</b> en Multi Mats. Tenés <b>${r.days ?? 15} días gratis</b> para probar todo, sin tarjeta.`) +
       `<div style="margin:6px 0 16px;padding:16px 18px 18px;border-radius:14px;background:#faf7f1;border:1px solid #eadfca">
 <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-weight:bold">Tus datos para entrar</p>
 ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu tienda", `<a href="${esc(`${SITE}/${r.slug}`)}" style="color:#1d1a15">${esc(`${SITE}/${r.slug}`.replace("https://", ""))}</a>`)}
