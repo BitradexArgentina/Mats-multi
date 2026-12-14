@@ -46,7 +46,7 @@ async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "param
 
   return (
     <>
-      <section className="card space-y-2 p-4">
+      <section id="plan" className="card scroll-mt-4 space-y-2 p-4">
         <h2 className="eyebrow">⭐ Tu plan</h2>
         <p className="text-sm">
           Plan <b>{biz.plan === "free" ? `Prueba gratis (${planLabel(planKey({ plan: "pro", tier: biz.tier }), meta)} elegido)` : planLabel(planKey(biz), meta)}</b>

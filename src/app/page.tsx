@@ -10,6 +10,7 @@ import { matsOffer, planDefaults, planMeta, recentSales, salesPromo } from "@/li
 import { RecentSales } from "@/components/recent-sales";
 import { PromoPopup } from "@/components/promo-popup";
 import { planList } from "@/lib/features";
+import { SALE_GROUPS, planHas } from "@/lib/plan-sales";
 import { waLink } from "@/lib/whatsapp";
 
 export const metadata = {
@@ -457,13 +458,11 @@ export default function Home() {
 async function SalesExtras() {
   const [promo, sales, meta, o] = await Promise.all([salesPromo(), recentSales(), planMeta(), matsOffer()]);
   const labels = Object.fromEntries(Object.entries(meta).map(([k, v]) => [k, v?.label || k]));
-  // El precio fundador solo se anuncia si de verdad es más barato que el plan más económico.
-  const minPrice = Math.min(...Object.values(meta).map((v) => Number(v?.price) || Infinity));
   const href = promo?.link || (promo?.to === "wa" ? (o.wa ? waLink(o.wa, `Hola, vi la promo «${promo?.title ?? ""}» de Multi Mats y quiero más info.`) : "#planes") : promo?.to || "#planes");
   return (
     <>
       {promo && (promo.title || promo.text) && <PromoPopup id={`ventas:${promo.v ?? ""}`} title={promo.title ?? ""} text={promo.text ?? ""} img={promo.img || undefined} cta={promo.cta} href={href} />}
-      <RecentSales sales={sales} labels={labels} founder={o.founder && o.left > 0 && o.founder < minPrice ? { price: o.founder, left: o.left } : null} />
+      <RecentSales sales={sales} labels={labels} founder={o.fpct > 0 && o.left > 0 ? { pct: o.fpct, left: o.left } : null} />
     </>
   );
 }
@@ -584,20 +583,7 @@ const HIGHLIGHTS: [string, string][] = [
   ["soporte", "Soporte directo por WhatsApp"],
 ];
 
-/** Funciones ordenadas como se venden: primero lo que el cliente ve, después lo que ahorra trabajo. */
-const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
-  { title: "Tu tienda y tu turnero", keys: [["turnero", "Turnero online 24 h con seña"], ["fotos", "Logo, banner y fotos de cada servicio"], ["diseno", "Diseño libre: colores, fondo y secciones"], ["trabajos", "Carrusel de trabajos (antes y después)"], ["studio", "Página del studio con reseñas"], ["promo", "Promo emergente al entrar"]] },
-  { title: "Turnos sin trabajo extra", keys: [["reagendar", "El cliente reagenda o cancela solo"], ["semana", "Agenda semanal"], ["espera", "Lista de espera automática"], ["sobreturno", "Turnos extra fuera de agenda"], ["retoque", "Aviso de retoque para que vuelva"]] },
-  { title: "Cobros", keys: [["mp_auto", "Mercado Pago automático"], ["cobros", "Caja del día por medio de pago"], ["stats", "Estadísticas de ingresos y clientes"]] },
-  { title: "Vender más", keys: [["giftcards", "Gift cards con tu marca"], ["cupones", "Cupones de descuento"], ["fidelidad", "Tarjeta de fidelidad con sellos"]] },
-  { title: "Tus clientes", keys: [["clientes", "Ficha de cada cliente con historial"], ["cumple", "Cumpleaños con saludo listo"], ["noshow", "Control de ausencias («No vino»)"]] },
-  { title: "Avisos automáticos", keys: [["push", "Aviso en tu celular por cada reserva"], ["avisos", "Recordatorio por email al cliente"], ["gcal", "Turnos en Google Calendar"]] },
-  { title: "Academia online", keys: [["academia", "Academia con tu marca y campus de estudiantes"], ["aca_cuotas", "Cursos en cuotas"], ["aca_examen", "Examen y certificado verificable"], ["aca_vivo", "Clases en vivo con cupo"], ["aca_comu", "Comunidad de estudiantes"], ["aca_ref", "Código para recomendar"], ["aca_kit", "Kit de materiales"], ["aca_mentoria", "Mentorías individuales"]] },
-  { title: "Tu panel", keys: [["invitados", "Equipo con permisos"], ["backups", "Copias de seguridad"], ["frases", "Frase motivadora del día"], ["musica", "Música en tu panel"], ["soporte", "Soporte directo con Mats"]] },
-];
-
-/** Las partes de la academia vienen con la academia (igual que en hasFeature). */
-const has = (on: readonly string[], f: string) => (f.startsWith("aca_") ? on.includes("academia") : on.includes(f));
+const has = planHas;
 
 async function Price() {
   const [o, meta, plans] = await Promise.all([matsOffer(), planMeta(), planDefaults()]);

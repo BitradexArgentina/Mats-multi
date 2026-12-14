@@ -48,7 +48,7 @@ export function stepText(k: StepKey, c: StepCtx) {
   const shop = `${SITE}/${c.slug}`;
   const panel = `${SITE}/${c.slug}/admin`;
   const early = c.early > 0 ? ` Si activás antes de que termine la prueba, tenés ${c.early}% de descuento.` : "";
-  const founder = c.founder ? ` Todavía tenés el precio fundador: ${c.founder} por mes, para siempre.` : "";
+  const founder = c.founder ? ` Todavía tenés el precio fundador: ${c.founder}.` : "";
   const wins = c.turnos > 0 ? ` ¡Ya recibiste ${c.turnos} ${c.turnos === 1 ? "reserva" : "reservas"} online! 🎉` : "";
   switch (k) {
     case "d1":

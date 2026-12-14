@@ -1,6 +1,9 @@
 import { AbonoPay } from "@/components/abono-pay";
 import { AbonoTransfer } from "@/components/abono-transfer";
-import { matsBank, matsOffer } from "@/lib/business";
+import { matsBank, matsOffer, planDefaults } from "@/lib/business";
+import { nextPlan } from "@/lib/plan-sales";
+import { IconArrow, IconCheck } from "@/components/icons";
+import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { MatsWa } from "@/components/mats-wa";
 import { revalidatePath } from "next/cache";
@@ -26,7 +29,7 @@ async function setExtra(slug: string, businessId: string, n: number) {
  * Botones para activar el plan: por mes y por año (2 meses gratis), con el precio real de la tienda
  * (precio fundador y descuento por pagar durante la prueba ya aplicados por la base).
  */
-export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = false, canPick = false }: { slug: string; name: string; businessId: string; supabase: Sb; mp: boolean; pick?: boolean; canPick?: boolean }) {
+export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = false, canPick = false, upgrade = true }: { slug: string; name: string; businessId: string; supabase: Sb; mp: boolean; pick?: boolean; canPick?: boolean; upgrade?: boolean }) {
   const [{ data: q }, bank, offer] = await Promise.all([supabase.rpc("abono_quote", { p_business: businessId }), matsBank(), matsOffer()]);
   const cur = q?.plans?.[q?.tier ?? "pro"];
   const extra = Number(q?.extra ?? 0);
@@ -79,7 +82,37 @@ export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = f
         })}
       </div>
     ) : null;
-  const wa = <MatsWa label="Activar mi plan por WhatsApp" text={`¡Hola Multi Mats! Soy de ${name} (/${slug}). Quiero activar mi plan.`} />;
+  const wa = <MatsWa outline={!!(q?.month && mp)} label={q?.month && mp ? "Consultar por WhatsApp" : "Activar mi plan por WhatsApp"} text={`¡Hola Multi Mats! Soy de ${name} (/${slug}). Quiero activar mi plan.`} />;
+  const tier = String(q?.tier ?? "pro");
+  const up = upgrade ? nextPlan(tier, (q?.plans ?? {}) as Parameters<typeof nextPlan>[1], (await planDefaults()) as Record<string, readonly string[]>) : null;
+  const upBox = up ? (
+    <div className="space-y-2 rounded-xl border border-[var(--gold-soft)] bg-[rgba(212,170,85,.05)] p-3">
+      <div className="flex items-start justify-between gap-2">
+        <span>
+          <small className="eyebrow block !text-[9.5px]">Para crecer</small>
+          <b className="block text-[14.5px]">Plan {up.label}</b>
+        </span>
+        <span className="shrink-0 text-right text-[12px] text-[var(--soft)]">
+          <b className="brand block text-[14px]">{formatPrice(up.price, "ARS")}</b>por mes
+        </span>
+      </div>
+      <p className="muted text-[12.5px]">Todo lo que ya tenés, más:</p>
+      <ul className="grid gap-1 text-[13px] sm:grid-cols-2">
+        {up.adds.slice(0, 6).map((t) => (
+          <li key={t} className="flex items-start gap-1.5">
+            <span className="mt-0.5 text-[var(--pk)]">
+              <IconCheck size={13} />
+            </span>
+            {t}
+          </li>
+        ))}
+      </ul>
+      {up.adds.length > 6 && <p className="muted text-[12px]">y {up.adds.length - 6} herramientas más.</p>}
+      <Link href={`/${slug}/admin/cuenta#plan`} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--pk)]">
+        Ver planes y cambiar <IconArrow size={14} />
+      </Link>
+    </div>
+  ) : null;
   if (!q?.month || !mp)
     return (
       <div className="space-y-2">
@@ -87,6 +120,7 @@ export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = f
         {pros}
         {wa}
         {pick && q?.month ? <AbonoTransfer businessId={businessId} bank={bank} month={q.month} year={q.year} months={q.months} wa={offer.wa} name={name} slug={slug} /> : null}
+        {upBox}
       </div>
     );
   const free = q.months < 12 ? 12 - q.months : 0;
@@ -95,23 +129,43 @@ export async function PlanOffer({ slug, name, businessId, supabase, mp, pick = f
     <div className="space-y-2">
       {picker}
       {pros}
-      {(off > 0 || q.founder) && (
-        <p className="text-[13px]">
-          {q.founder && <span className="mr-1.5 rounded-full border border-[var(--gold-line)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pk)]">Precio fundador</span>}
-          {off > 0 && q.list && (
-            <>
-              <s className="muted">{formatPrice(q.list, "ARS")}</s> <b className="brand">{formatPrice(q.month, "ARS")}</b> por mes
-            </>
+      <div className="flex items-end justify-between gap-3 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-3">
+        <span className="min-w-0">
+          <small className="muted block text-[11px] uppercase tracking-[.14em]">Tu plan</small>
+          <b className="block text-[16px] leading-tight">{cur?.label ?? "Multi Mats"}</b>
+          {(q.founder || off > 0) && (
+            <span className="mt-1 flex flex-wrap gap-1.5">
+              {q.founder && Number(q.fpct) > 0 && <span className="rounded-full border border-[var(--gold-line)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--pk)]">Precio fundador −{q.fpct}%</span>}
+              {!q.founder && off > 0 && <span className="rounded-full border border-[var(--gold-line)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--pk)]">−{off}% pagando ahora</span>}
+            </span>
           )}
-        </p>
-      )}
-      {wa}
-      <AbonoPay slug={slug} outline label={`Pagar ${formatPrice(q.month, "ARS")} al mes con Mercado Pago`} />
+        </span>
+        <span className="shrink-0 text-right leading-tight">
+          {off > 0 && q.list && <s className="muted block text-[12px]">{formatPrice(q.list, "ARS")}</s>}
+          <b className="price block text-[24px]">{formatPrice(q.month, "ARS")}</b>
+          <small className="muted text-[11.5px]">por mes</small>
+        </span>
+      </div>
+      <AbonoPay slug={slug} label={`Activar plan · ${formatPrice(q.month, "ARS")}/mes`} />
       {q.year && (
-        <AbonoPay slug={slug} period="year" outline label={`1 año por ${formatPrice(q.year, "ARS")}${free > 0 ? ` (${free} meses gratis)` : ""}`} />
+        <AbonoPay slug={slug} period="year" outline label={`Pagar 1 año${free > 0 ? ` · ${free} meses gratis` : ` · ${formatPrice(q.year, "ARS")}`}`} />
       )}
-      {pick && <AbonoTransfer businessId={businessId} bank={bank} month={q.month} year={q.year} months={q.months} wa={offer.wa} name={name} slug={slug} />}
-      <p className="muted text-[11.5px]">Con Mercado Pago se activa solo, al instante. Por transferencia, cuando revisamos el comprobante.</p>
+      {pick ? (
+        <AbonoTransfer businessId={businessId} bank={bank} month={q.month} year={q.year} months={q.months} wa={offer.wa} name={name} slug={slug} />
+      ) : (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-0.5 text-[12.5px]">
+          <Link href={`/${slug}/admin/cuenta#plan`} className="text-[var(--soft)] underline-offset-2 hover:underline">
+            Pagar por transferencia
+          </Link>
+          <span className="text-[var(--hair2)]">·</span>
+          <Link href={`/${slug}/admin/cuenta#plan`} className="text-[var(--soft)] underline-offset-2 hover:underline">
+            Cambiar de plan
+          </Link>
+        </div>
+      )}
+      <p className="muted text-center text-[11.5px]">🔒 Se paga con Mercado Pago y se activa al instante{q.year ? ` (1 año: ${formatPrice(q.year, "ARS")})` : ""}. Por transferencia, cuando revisamos el comprobante.</p>
+      {pick && wa}
+      {upBox}
     </div>
   );
 }

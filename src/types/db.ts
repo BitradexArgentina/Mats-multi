@@ -322,7 +322,7 @@ export type Database = {
       orders: Table<Order, "business_id" | "no" | "customer" | "items" | "total" | "due" | "pay" | "pay_mode">;
       bookings: Table<Booking, "business_id" | "starts_at" | "ends_at">;
       waitlist: Table<Waitlist, "business_id" | "name" | "phone">;
-      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; early_pct: number; grace_days: number; founder_price: number | null; founder_slots: number; year_months: number; sales_promo: Record<string, unknown>; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
+      platform_cfg: Table<{ id: number; support_wa: string; plans: Record<string, string[]>; early_pct: number; grace_days: number; founder_price: number | null; founder_pct: number; founder_slots: number; year_months: number; sales_promo: Record<string, unknown>; price_month: number | null; trial_days: number; plan_days: number; updated_at: string }, never>;
       cal_keys: Table<{ business_id: string; key: string; created_at: string }, "business_id">;
       coupons: Table<Coupon, "business_id" | "code" | "kind" | "value">;
       giftcards: Table<GiftCard, "business_id" | "code" | "initial" | "balance">;
@@ -348,7 +348,7 @@ export type Database = {
       signup_ref: { Args: { p_slug: string; p_ref: string }; Returns: undefined };
       biz_wins: { Args: { p_business: string }; Returns: { turnos: number; plata: number; clientas: number } | null };
       ref_count: { Args: { p_business: string }; Returns: number };
-      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; days: number; tier?: string; plans?: Record<string, PlanInfoDb>; extra?: number; pros?: number; max_staff?: number } | null };
+      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; fpct?: number; days: number; tier?: string; plans?: Record<string, PlanInfoDb>; extra?: number; pros?: number; max_staff?: number } | null };
       platform_trials: {
         Args: Record<string, never>;
         Returns: { id: string; slug: string; name: string; plan: string; status: string; created_at: string; active_until: string | null; servicios: number; turnos: number; plata: number; email: string | null; phone: string | null; last_in: string | null; logo: boolean }[];

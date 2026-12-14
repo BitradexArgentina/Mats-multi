@@ -19,7 +19,7 @@ const fmtAgo = (iso: string | null, now: number) => {
 export async function Seguimiento({ supabase }: { supabase: Sb }) {
   const [{ data: rows, error }, { data: offer }] = await Promise.all([supabase.rpc("platform_trials"), supabase.rpc("mats_offer")]);
   if (error) return <p className="card p-3 text-sm text-red-300">No se pudo cargar: {error.message}</p>;
-  const o = (offer ?? {}) as { early?: number; grace?: number; founder?: number | null; left?: number };
+  const o = (offer ?? {}) as { early?: number; grace?: number; fpct?: number; left?: number };
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const list = (rows ?? [])
@@ -44,7 +44,7 @@ export async function Seguimiento({ supabase }: { supabase: Sb }) {
             turnos: r.turnos,
             early: ["d12", "fin"].includes(r.step) ? (o.early ?? 0) : 0,
             grace: o.grace ?? 0,
-            founder: o.founder && (o.left ?? 0) > 0 ? formatPrice(o.founder, "ARS") : undefined,
+            founder: (o.fpct ?? 0) > 0 && (o.left ?? 0) > 0 ? `${o.fpct}% de descuento en tu plan, para siempre` : undefined,
           });
           const label = STEPS.find((s) => s.key === r.step)?.label ?? r.step;
           return (

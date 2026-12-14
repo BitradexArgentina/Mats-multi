@@ -177,7 +177,7 @@ async function saveSales(form: FormData) {
       plan_days: n("plan_days", 7, 365) ?? 30,
       early_pct: n("early", 0, 90) ?? 0,
       grace_days: n("grace", 0, 30) ?? 0,
-      founder_price: n("founder", 1, 10_000_000),
+      founder_pct: n("fpct", 0, 90) ?? 0,
       founder_slots: n("slots", 0, 100000) ?? 100,
       year_months: n("months", 1, 12) ?? 10,
       updated_at: new Date().toISOString(),
@@ -269,7 +269,7 @@ export async function Transferencias({ supabase }: { supabase: Sb }) {
 
 export async function VentasConfig({ supabase, mp, saved, bankSaved }: { supabase: Sb; mp?: string; saved?: boolean; bankSaved?: boolean }) {
   const [{ data: cfg }, { data: offer }, { data: bank }] = await Promise.all([
-    supabase.from("platform_cfg").select("price_month, trial_days, plan_days, early_pct, grace_days, founder_price, founder_slots, year_months").eq("id", 1).maybeSingle(),
+    supabase.from("platform_cfg").select("price_month, trial_days, plan_days, early_pct, grace_days, founder_pct, founder_slots, year_months").eq("id", 1).maybeSingle(),
     supabase.rpc("mats_offer"),
     supabase.rpc("mats_bank"),
   ]);
@@ -306,8 +306,8 @@ export async function VentasConfig({ supabase, mp, saved, bankSaved }: { supabas
             <input name="grace" inputMode="numeric" defaultValue={cfg?.grace_days ?? 3} className={field} />
           </label>
           <label className="space-y-1">
-            <span className="muted">Precio fundador por mes ($, vacío = no)</span>
-            <input name="founder" inputMode="numeric" defaultValue={cfg?.founder_price ?? ""} placeholder="Ej: 6900" className={field} />
+            <span className="muted">Descuento fundador (% para siempre, 0 = no)</span>
+            <input name="fpct" inputMode="numeric" defaultValue={cfg?.founder_pct ?? 0} placeholder="Ej: 20" className={field} />
           </label>
           <label className="space-y-1">
             <span className="muted">Lugares de fundador</span>
@@ -319,7 +319,7 @@ export async function VentasConfig({ supabase, mp, saved, bankSaved }: { supabas
           </label>
         </div>
         <p className="muted text-xs">
-          El precio fundador queda fijo para siempre en las primeras tiendas que pagan. El descuento por pagar en la prueba se suma arriba del precio que le toque. Referidos: cada tienda que llega con el link de otra y paga le regala {cfg?.plan_days ?? 30} días a la que la invitó.
+          El descuento fundador se aplica sobre el precio del plan que elige cada tienda (ej. 20% = Esencial $37.500 → $30.000, Studio Total $119.500 → $95.600) y les queda para siempre a las primeras tiendas que pagan, hasta completar los lugares. El descuento por pagar en la prueba se suma arriba del precio que le toque. Referidos: cada tienda que llega con el link de otra y paga le regala {cfg?.plan_days ?? 30} días a la que la invitó.
         </p>
         {saved && <p className="text-sm text-emerald-300">✓ Guardado</p>}
         <button className="btn btn-primary !w-auto px-5">Guardar</button>

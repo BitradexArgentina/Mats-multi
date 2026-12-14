@@ -4,13 +4,11 @@ import { OopsNote } from "@/components/oops-note";
 import { WhereBar } from "@/components/where-bar";
 import { BottomNav, type NavIcon } from "@/components/bottom-nav";
 import { MatsBrand } from "@/components/mats-brand";
-import { daysLeft, hasFeature, isLive } from "@/lib/features";
+import { hasFeature } from "@/lib/features";
 import { requireMember, type Perm } from "@/lib/admin";
 import { getBusiness, matsOffer, panelColor } from "@/lib/business";
-import { PlanOffer } from "@/components/plan-offer";
+import { PlanBar } from "@/components/plan-bar";
 import { LogoutButton } from "@/components/logout-button";
-import { waLink } from "@/lib/whatsapp";
-import type { Business } from "@/types/db";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: LayoutProps<"/[slug]/admin">) {
@@ -88,77 +86,3 @@ async function AdminNav({
   );
 }
 
-type Sb = Awaited<ReturnType<typeof createClient>>;
-
-/** Cartel del plan arriba del panel: prueba (días que quedan), días de gracia, pausada o por vencer. */
-async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Business; offer: Awaited<ReturnType<typeof matsOffer>>; supabase: Sb }) {
-  const left = daysLeft(biz);
-  if (left == null) return null;
-  const trial = biz.plan === "free";
-  const live = isLive(biz);
-  // Fuera de la prueba solo avisamos los últimos 5 días.
-  if (!trial && live && left > 5) return null;
-  const pay = <PlanOffer slug={slug} name={biz.name} businessId={biz.id} supabase={supabase} mp={offer.mp} />;
-  const n = (x: number) => `${x} ${x === 1 ? "día" : "días"}`;
-  if (!live) {
-    const { data: w } = await supabase.rpc("biz_wins", { p_business: biz.id });
-    return (
-      <div className="card mt-3 space-y-2 border-red-400/40 p-3.5 text-sm">
-        <b className="block text-[15px]">⏸️ Tu tienda está en pausa</b>
-        <p className="text-[var(--soft)]">
-          Tus clientes ven «no disponible por el momento». <b className="text-[var(--ink)]">No se borró nada</b>
-          {w && w.turnos > 0 ? `: tus ${w.turnos} reservas y ${w.clientas} clientes te esperan` : ": tus servicios y tus datos te esperan"}. Activala y vuelve al instante.
-        </p>
-        {pay}
-      </div>
-    );
-  }
-  if (left <= 0) {
-    const g = Math.max(1, offer.grace + left);
-    return (
-      <div className="card mt-3 space-y-2 border-amber-300/40 p-3.5 text-sm">
-        <b className="block text-[15px]">⏳ {trial ? "Terminó tu prueba gratis" : "Venció tu plan"}</b>
-        <p className="text-[var(--soft)]">Te dejamos la tienda abierta <b className="brand">{n(g)} más</b> para que no pierdas reservas. Activala ahora y sigue todo igual.</p>
-        {pay}
-      </div>
-    );
-  }
-  if (trial)
-    return (
-      <details className="card mt-3 p-3.5 text-sm" open={left <= 3}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
-          <span>
-            🎁 Prueba gratis: te quedan <b className="brand">{n(left)}</b>
-          </span>
-          {offer.wa ? (
-            <a
-              href={waLink(offer.wa, `¡Hola Multi Mats! Soy de ${biz.name} (/${slug}). Quiero activar mi plan.`)}
-              target="_blank"
-              rel="noopener"
-              className="chip !h-8 shrink-0 !border-[#25d366]/60 text-[12.5px] !text-[#5ee08f]"
-            >
-              Activar por WhatsApp
-            </a>
-          ) : (
-            <span className="chip !h-8 shrink-0 text-[12.5px]">Activar ▾</span>
-          )}
-        </summary>
-        <div className="mt-3 space-y-2">
-          {offer.early > 0 && (
-            <p className="text-[13px]">
-              ⚡ Si activás <b>antes de que termine la prueba</b>, tenés <b className="brand">{offer.early}% de descuento</b>.
-            </p>
-          )}
-          {pay}
-        </div>
-      </details>
-    );
-  return (
-    <div className="card mt-3 space-y-2 p-3.5 text-sm">
-      <p>
-        Tu plan vence en <b className="brand">{n(left)}</b>. Renová con un toque y se suman los días solos:
-      </p>
-      {pay}
-    </div>
-  );
-}

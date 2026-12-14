@@ -24,7 +24,7 @@ function ago(at: string, now: number) {
  * Uno a la vez, abajo al centro: el primero a los 3 s, después cada 8 a 15 s, 4 s en pantalla.
  * Cada compra sale una sola vez por visita y nunca dos seguidas del mismo comprador.
  */
-export function RecentSales({ sales, labels, founder }: { sales: Sale[]; labels: Record<string, string>; founder?: { price: number; left: number } | null }) {
+export function RecentSales({ sales, labels, founder }: { sales: Sale[]; labels: Record<string, string>; founder?: { pct: number; left: number } | null }) {
   const [cur, setCur] = useState<Shown | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -39,7 +39,7 @@ export function RecentSales({ sales, labels, founder }: { sales: Sale[]; labels:
       queue.push(rest.splice(i < 0 ? 0 : i, 1)[0]);
     }
     // Precio fundador (dato real del panel): va segundo, o primero si no hay actividad.
-    if (founder) queue.splice(Math.min(1, queue.length), 0, { k: "founder", kind: "founder", n: null, tier: "founder", amount: founder.price, at: "", left: founder.left });
+    if (founder) queue.splice(Math.min(1, queue.length), 0, { k: "founder", kind: "founder", n: null, tier: "founder", amount: founder.pct, at: "", left: founder.left });
     const timers: ReturnType<typeof setTimeout>[] = [];
     let idx = 0;
     const show = () => {
@@ -72,7 +72,7 @@ export function RecentSales({ sales, labels, founder }: { sales: Sale[]; labels:
               <span className="block text-[13px]">
                 Quedan <b className="text-[var(--pk)]">{cur.left} {cur.left === 1 ? "lugar" : "lugares"}</b> con precio fundador
               </span>
-              <span className="mt-0.5 block text-[12px] text-[var(--soft)]">{formatPrice(Number(cur.amount), "ARS")} por mes, para siempre</span>
+              <span className="mt-0.5 block text-[12px] text-[var(--soft)]">{cur.amount}% de descuento en cualquier plan, para siempre</span>
             </>
           ) : cur.kind === "trial" ? (
             <>

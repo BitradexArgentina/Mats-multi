@@ -141,8 +141,9 @@ export type MatsOffer = {
   early: number;
   /** Días que la tienda sigue abierta después de vencer. */
   grace: number;
-  /** Precio fundador (null = no hay) y lugares que quedan. */
+  /** Descuento fundador en % (0 = no hay) y lugares que quedan. founder queda por compatibilidad. */
   founder: number | null;
+  fpct: number;
   left: number;
   /** Meses que se pagan en el plan anual (10 = 2 gratis). */
   months: number;
@@ -220,6 +221,7 @@ export function matsOffer(): Promise<MatsOffer> {
         early: Number(o.early ?? 0),
         grace: Number(o.grace ?? 0),
         founder: o.founder == null ? null : Number(o.founder),
+        fpct: Number(o.fpct ?? 0),
         left: Number(o.left ?? 0),
         months: Number(o.months ?? 10),
       };
