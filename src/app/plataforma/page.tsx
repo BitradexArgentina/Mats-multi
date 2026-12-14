@@ -64,6 +64,15 @@ function planChoice(form: FormData) {
   return v === "free" ? { plan: "free" as const, tier: null } : { plan: "pro" as const, tier: (PAID as readonly string[]).includes(v) ? v : "pro" };
 }
 
+/** Demos que sirven de plantilla al crear una tienda nueva. */
+const RUBROS = [
+  { slug: "aura-estetica", label: "Estética y belleza" },
+  { slug: "fox-barber", label: "Barbería" },
+  { slug: "clinica-vitalis", label: "Clínica u odontología" },
+  { slug: "lingua-idiomas", label: "Idiomas y clases" },
+  { slug: "bloom-yoga", label: "Yoga, pilates y bienestar" },
+];
+
 async function create(form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
@@ -103,7 +112,32 @@ async function create(form: FormData) {
       ...(planChoice(form).tier ? { tier: planChoice(form).tier } : {}),
     })
     .eq("slug", slug);
+  // Plantilla por rubro: copia color y servicios/productos de la demo elegida (fotos incluidas).
+  // Son filas nuevas de esta tienda: editarlas nunca toca la demo.
+  const rubro = String(form.get("rubro") ?? "");
+  if (newId && RUBROS.some((r) => r.slug === rubro)) {
+    const { data: demo } = await supabase.from("businesses").select("id,brand").eq("slug", rubro).maybeSingle();
+    if (demo) {
+      const lim = intOrNull(form, "max_items");
+      const { data: its } = await supabase
+        .from("items")
+        .select("kind,name,category,short,descr,media,price,old_price,duration_min,deposit_pct,stock,retouch_days,sort")
+        .eq("business_id", demo.id)
+        .eq("active", true)
+        .order("kind", { ascending: false })
+        .order("sort");
+      const pick = (its ?? []).slice(0, lim ?? 999).map((x) => ({ ...x, business_id: newId, active: true }));
+      if (pick.length) await supabase.from("items").insert(pick);
+      const db = (demo.brand ?? {}) as { primary?: string; theme?: "dark" | "light" };
+      const { data: cur } = await supabase.from("businesses").select("brand").eq("id", newId).maybeSingle();
+      await supabase
+        .from("businesses")
+        .update({ brand: { ...((cur?.brand as object) ?? {}), ...(db.primary ? { primary: db.primary } : {}), ...(db.theme ? { theme: db.theme } : {}) } })
+        .eq("id", newId);
+    }
+  }
   // Logo blanco y banner de Mats + 4 servicios de ejemplo (respeta el máximo de servicios).
+  // Si se usó una plantilla, ya hay servicios y solo completa logo y banner.
   if (newId)
     await supabase.rpc("platform_seed_business", { p_business: newId });
   revalidatePath("/plataforma");
@@ -492,6 +526,18 @@ async function Master({
               hint="Ya viene una fácil de copiar; podés cambiarla. Si el email ya tiene cuenta, se usa la suya."
             />
           </div>
+          <label className="block space-y-1 text-sm">
+            <span className="muted">Rubro (plantilla para arrancar)</span>
+            <select name="rubro" className={field} defaultValue="">
+              <option value="">Genérica (4 servicios de ejemplo)</option>
+              {RUBROS.map((r) => (
+                <option key={r.slug} value={r.slug}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <small className="muted block text-xs">Trae el color, los servicios, productos y fotos de la demo de ese rubro. El dueño después los cambia.</small>
+          </label>
           <label className="block space-y-1 text-sm">
             <span className="muted">Plan</span>
             <select name="plan" className={field} defaultValue="free">

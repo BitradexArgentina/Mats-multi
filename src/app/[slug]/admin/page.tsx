@@ -1,6 +1,7 @@
 import Loading from "@/app/[slug]/admin/loading";
 import { LogoutButton } from "@/components/logout-button";
 import Link from "next/link";
+import { PanelSearch } from "@/components/panel-search";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
@@ -216,6 +217,11 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
             </Link>
           )}
         </div>
+      </div>
+
+      {/* «¿Qué querés hacer?»: lleva directo a la pantalla que se busca. */}
+      <div className="lg:col-span-2">
+        <PanelSearch slug={slug} aca={!!aca} />
       </div>
 
       {/* Lo más importante: novedades. */}

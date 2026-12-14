@@ -344,11 +344,13 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
           <NowaTimer createdAt={o.created_at} warn={Number(b.booking?.nowa?.warn ?? 15)} free={Number(b.booking?.nowa?.free ?? 30)} />
         )}
         {wa && !expired && (!paid || !o.wa) && (
+          <div className="co-dock">
           <SendWa
             token={token}
             href={`https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}`}
             label={paid || vipMode ? "Confirmar por WhatsApp" : "Enviar comprobante por WhatsApp"}
           />
+          </div>
         )}
         <Link href={`/${b.slug}`} className="btn btn-outline">
           <IconStore /> Volver a la tienda

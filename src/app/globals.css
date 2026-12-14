@@ -370,3 +370,6 @@ select option { background: var(--s1); color: var(--ink); }
 .mnx-lg img { mix-blend-mode: lighten; width: auto; max-width: 140px; max-height: 70px; object-fit: contain; opacity: .55; }
 .mnx-lg b { font-size: 18px; opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .mnx, .mnx-bg { animation: none; } }
+
+/* Usabilidad 10: el botón principal del checkout queda siempre a mano al bajar */
+.co-dock { position: sticky; bottom: 0; z-index: 20; margin: 0 -16px; padding: 14px 16px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); }

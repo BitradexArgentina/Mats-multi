@@ -411,9 +411,11 @@ export function Checkout(props: Props) {
           )}
           {summary}
           {error && <p className="text-sm text-red-400">{error}</p>}
-          <button className="btn btn-primary" onClick={next1}>
-            Continuar al pago <IconArrow />
-          </button>
+          <div className="co-dock">
+            <button className="btn btn-primary" onClick={next1}>
+              Continuar al pago <IconArrow />
+            </button>
+          </div>
         </>
       )}
 
@@ -663,6 +665,7 @@ export function Checkout(props: Props) {
           </section>
 
           {error && <p className="text-sm text-red-400">{error}</p>}
+          <div className="co-dock">
           <button className="btn btn-primary" disabled={(!free && (!effMode || !pay)) || sending} onClick={place}>
             {free
               ? sending
@@ -677,6 +680,7 @@ export function Checkout(props: Props) {
                     : `Confirmar reserva · ${$(payNow(effMode))}`}
             <IconArrow />
           </button>
+          </div>
         </>
       )}
     </section>

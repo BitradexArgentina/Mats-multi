@@ -1215,7 +1215,7 @@ function matsSync(d){d=d||D;if(!d||!d.site)return;var S=d.site;S.wa=MATS.wa||"";
  d.pay=d.pay||{};var p=MATS.pay||{};d.pay.alias=p.alias||"";d.pay.cbu=p.cbu||"";d.pay.titular=p.titular||"";d.pay.banco=p.banco||"";d.pay.mp=!!(p.mplink||MATS.mpauto)}
 async function studioSync(){matsSync()}
 matsSync();
-function matsPayNote(){return'<div class="ban">Los datos de cobro (alias, CBU, titular y link de Mercado Pago) se toman de tu tienda, así no los cargás dos veces. <a href="'+MATS.admin+'/cobros" style="color:var(--g)"><b>Cambiarlos en Cobros</b></a></div>'}
+function matsPayNote(){return'<div class="ban">Los datos de cobro (alias, CBU, titular y link de Mercado Pago) se toman de tu tienda, así no los cargás dos veces. <a href="'+MATS.admin+'/cobros" style="color:var(--g)"><b>Cambiarlos en «Cómo te pagan»</b></a></div>'}
 function matsCur(){var p=(location.hash||"").split("/");var id=decodeURIComponent(p[2]||"");return D.students.filter(function(x){return x.id===id})[0]}
 async function matsMP(){var u=MATS.pay&&MATS.pay.mplink;
  if(!MATS.mpauto){if(u){window.open(u,"_blank","noopener")}else toast("Pagá por transferencia y subí el comprobante");return}
@@ -1347,7 +1347,10 @@ function wizCourse(){if(!matsCanAdd())return;
    var cq=$("#w_c",o);if(cq)c.cuotas=Number(cq.value)||1;c.sen=V("w_e").replace(/\D/g,"");var a=$("#w_a",o);c.accs=!!(a&&a.checked);c.dates=V("w_f");var cm=$("#w_cm",o);if(cm)W.cm=cm.value.trim()}
    if(W.n===3){var du=$("#w_du",o);if(du){var dd={m:6,d:30,y:1,c:8}[du.value]||1;c.dur=du.value?{u:du.value,n:c.dur&&c.dur.u===du.value?Math.max(1,Number(V("w_dn"))||dd):dd}:null;if(!c.dur)delete c.dur}var em=$("#w_em",o);if(em)c.exMode=em.value;var sn=$("#w_sn",o);if(sn)c.showN=sn.checked}};
  var steps=["Datos y precio","Foto","Duración y examen","Publicar"];
+ /* Usabilidad 9: vista previa en vivo de la tarjeta del curso */
+ function pvCard(c){var on=c.tipo==="online";return'<div class="cxc"><img src="'+esc(im(c.img))+'" alt=""><div class="in"><h3>'+esc(c.t||"Nombre del curso")+'</h3><div class="cxm">'+esc(c.sub||"")+'</div><div><b>'+(c.price?money(c.price):"$ —")+'</b>'+(c.oldp&&c.oldp>c.price?' <s class="cxm">'+money(c.oldp)+'</s>':"")+'</div><div class="cxm">'+(on?"Online · "+durTxt(c):"Presencial")+(Number(c.cuotas)>1?" · "+c.cuotas+" cuotas":"")+(on&&c.accs?" · Entra con la seña":"")+'</div></div></div>'}
  function draw(){var c=W.c,on=c.tipo==="online";var h='<div class="row"><h2 style="margin:0">Nuevo curso</h2><button class="btn s o" id="w_x">Cerrar</button></div><div class="cxm" style="margin-top:4px">Paso '+W.n+' de 4 · '+steps[W.n-1]+'</div><div class="wzs">'+steps.map(function(s,i){return'<i class="'+(i<W.n?"on":"")+'"></i>'}).join("")+'</div>';
+  if(W.n<4)h+='<div class="mmpv" style="margin:2px 0 10px;text-align:center"><div class="cxm" style="font-size:10.5px;letter-spacing:.1em;margin:0 0 6px">👀 ASÍ SE VA A VER EN TU WEB</div><div id="w_pv" style="zoom:.58;width:420px;max-width:100%;margin:0 auto;text-align:left">'+pvCard(c)+'</div></div>';
   if(W.n===1)h+='<label class="l">Nombre del curso * <small class="mmlim">máx. 70</small></label><input id="w_t" maxlength="70" value="'+esc(c.t)+'" placeholder="Ej: Curso de lifting de pestañas">'+
    '<label class="l">Frase corta (opcional) <small class="mmlim">máx. 90</small></label><input id="w_s" maxlength="90" value="'+esc(c.sub)+'" placeholder="Ej: De cero a profesional en 4 semanas">'+
    '<label class="l">¿Qué va a aprender? * <small class="mmlim">máx. 600</small></label><textarea id="w_d" rows="4" maxlength="600" placeholder="Contalo en 3 o 4 líneas, simple y claro">'+esc(c.desc)+'</textarea>'+
@@ -1361,11 +1364,12 @@ function wizCourse(){if(!matsCanAdd())return;
   if(W.n===3)h+=(on?durHtml(c,"w_"):'<p class="m" style="font-size:14px">Los cursos presenciales no llevan vencimiento de acceso al campus.</p>')+
    (P("examen")?'<label class="l">Examen para el certificado</label><select id="w_em">'+[["","Sin examen"],["online","Examen online con preguntas"],["clase","Evaluación individual (clase 1 a 1)"]].map(function(x){return'<option value="'+x[0]+'"'+((c.exMode||"")===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select><small class="cxm">Las preguntas o la forma de evaluar las cargás después en Cursos → 📝 Exámenes.</small>':"")+
    (on?'<label class="l" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="w_sn" style="width:auto;margin-top:3px"'+(c.showN!==false?" checked":"")+'><span>Mostrar en la web cuántas clases tiene<br><small class="cxm">📍 Se ve en la página del curso (web de la academia) apenas cargás las clases. Si lo apagás, solo lo ven los estudiantes dentro del campus.</small></span></label>':"");
-  if(W.n===4)h+='<div class="cxc" style="margin-bottom:12px"><img src="'+esc(im(c.img))+'" alt=""><div class="in"><h3>'+esc(c.t)+'</h3><div class="cxm">'+esc(c.sub||"")+'</div><div><b>'+money(c.price)+'</b>'+(c.oldp?' <s class="cxm">'+money(c.oldp)+'</s>':"")+'</div><div class="cxm">'+(on?"Online · "+durTxt(c):"Presencial")+(Number(c.cuotas)>1?" · "+c.cuotas+" cuotas":"")+(on&&c.accs?" · Entra con la seña":"")+'</div></div></div>'+
+  if(W.n===4)h+='<div style="margin-bottom:12px">'+pvCard(c)+'</div>'+
    '<div class="mmw">📍 Si lo publicás, aparece en la <b>web de la academia</b> (Cursos disponibles) y en tu <b>tienda</b>, sección Formación. «Guardar sin publicar» lo deja solo en tu panel.</div>'+
    (on?'<div class="hint9" style="margin-top:10px"><b>Después: cargá las clases</b><span>Entrá a Cursos → 🎬 Clases, elegí este curso y sumá cada clase (YouTube no listado, Vimeo, Bunny, Drive o Loom). Podés publicar ahora y cargarlas cuando quieras.</span></div>':"");
   h+='<div class="cxnav" style="margin-top:16px">'+(W.n>1?'<button class="btn o" id="w_b">← Atrás</button>':"")+(W.n<4?'<button class="btn g" id="w_n">Siguiente →</button>':'<button class="btn o" id="w_save">Guardar sin publicar</button><button class="btn g" id="w_pub">Publicar curso</button>')+'</div>';
   B.innerHTML=h;
+  if(W.n===1)A("#w_t,#w_s,#w_p,#w_o,#w_c,#w_d",function(x){x.oninput=x.onchange=function(){keep();var pv=$("#w_pv",o);if(pv)pv.innerHTML=pvCard(W.c)}});
   $("#w_x",o).onclick=function(){if(W.c.t&&!confirm("¿Cerrar sin guardar el curso?"))return;o.remove()};
   var y=$("#w_y",o);if(y)y.onchange=function(){keep();draw()};var du=$("#w_du",o);if(du)du.onchange=function(){keep();draw()};var dn=$("#w_dn",o);if(dn)dn.oninput=function(){var w=$("#w_dw",o);if(w)w.innerHTML=durWarn({u:$("#w_du",o).value,n:dn.value})};
   var b=$("#w_b",o);if(b)b.onclick=function(){keep();W.n--;draw()};
@@ -1888,7 +1892,7 @@ pSite=function(){var N=MATS.name;D.site=D.site||{};
   siteCard("5. Cursos","Listado «Cursos disponibles». Los cursos se crean en Cursos → 📚 Cursos.",'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>'+fldM("h3a","Título",30,0,"Cursos")+'</div><div>'+fldM("h3b","Parte de color",30,0,"disponibles")+'</div></div>')+
   siteCard("6. Preguntas frecuentes","Bloque «Preguntas frecuentes», al final.",fldM("faqs","Una por línea: pregunta|respuesta",1500,6))+
   siteCard("7. Cierre","Franja final con el botón «Ver cursos».",fldM("cta","Frase de cierre",40,0,"¿Empezamos hoy?"))+
-  siteCard("8. Contacto y redes","Botones de WhatsApp, Instagram y dirección de la web de la academia.",'<p class="m" style="font-size:13px;margin:0 0 10px">Se toman de tu tienda para no cargarlos dos veces. Si los cambiás allá, cambian acá.</p><a class="btn s g" href="'+MATS.admin+'/marca">Cambiar en Marca → Contacto</a>')+
+  siteCard("8. Contacto y redes","Botones de WhatsApp, Instagram y dirección de la web de la academia.",'<p class="m" style="font-size:13px;margin:0 0 10px">Se toman de tu tienda para no cargarlos dos veces. Si los cambiás allá, cambian acá.</p><a class="btn s g" href="'+MATS.admin+'/marca">Cambiar en Mi tienda → Contacto</a>')+
   siteCard("9. Promoción","Cartel de promoción de la portada.",'<button class="btn s o" data-t="promo">Ir a 🎁 Promoción →</button>')};
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-o")==="site"&&t.getAttribute("data-f")==="hvid"){var v=t.value.trim(),id=ytId(v);if(v&&!/^[A-Za-z0-9_-]{11}$/.test(id||"")){toast("Pegá el link completo del video de YouTube");return}D.site.hvid=id||"";save()}});
 /* aplica los textos propios en la portada y completa lo que falta */
@@ -1933,8 +1937,9 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  if(t.hasAttribute("data-ldx")){var id=t.getAttribute("data-ldx"),l=(D.leads||[]).filter(function(x){return String(x.id)===id})[0];if(!l||!confirm("¿Borrar a "+l.name+" de interesados?"))return;D.leads=D.leads.filter(function(x){return x!==l});save();toast("Borrado");panel()}},true);
 
 /* ---------- Dónde se ve cada cosa: una línea arriba de cada sección del panel ---------- */
-GR.forEach(function(g){if(g[0]==="alum"&&g[3].indexOf("resenas")<0)g[3].push("resenas");if(g[0]==="cur"&&g[3].indexOf("examenes")<0)g[3].push("examenes")});
-TL.resenas="⭐ Reseñas";TL.examenes="📝 Exámenes";TL.alumnos="🎓 Estudiantes";
+/* Usabilidad 8: el panel en 4 grupos claros (más Inicio). Mismas pestañas de siempre, solo reordenadas. */
+GR.length=0;[["inicio","🏠","Inicio",["resumen"]],["cur","📚","Cursos",["cursos","clases","examenes","live"]],["alum","🎓","Estudiantes",["alumnos","leads","resenas","msgs"]],["pagos","💳","Cobros",["pagos","ventas","promo","ajustes"]],["web","🌐","Mi web",["site","works","perm"]]].forEach(function(g){GR.push(g)});
+TL.resenas="⭐ Reseñas";TL.examenes="📝 Exámenes";TL.alumnos="🎓 Estudiantes";TL.ajustes="🏦 Datos para cobrar";TL.perm="🔘 Qué se muestra";
 var WH={resumen:"Solo en tu panel: lo que tenés que mirar hoy.",pagos:"Solo en tu panel. ✕ borra el registro, o lo saca del historial si ya tiene acceso.",leads:"Solo en tu panel. ✕ borra a quien ya no te interesa seguir.",alumnos:"Solo en tu panel. Cada estudiante ve su acceso en el campus y recibe un mail cuando lo expulsás o lo volvés a habilitar.",live:"Campus de estudiantes (Clases en vivo) y el calendario del celular de quien lo descargue. El link solo lo ven quienes reservaron.",
  cursos:"Web de la academia (Cursos disponibles) y tu tienda (sección Formación). Los cursos sin publicar solo los ves vos.",clases:"Solo dentro del campus, para estudiantes con acceso a ese curso. En la web se ve el temario y, si lo dejás prendido, la cantidad de clases.",
  ventas:"Checkout de la academia (cupones y ofertas al pagar).",perm:"Web de la academia y campus: lo que apagás desaparece de los dos.",msgs:"Mensajes de WhatsApp que mandás desde el panel (no se publican).",
