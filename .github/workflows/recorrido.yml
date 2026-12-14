@@ -1,0 +1,33 @@
+# Prueba automática: recorre la web real como un cliente (portada, tienda, servicio, horario, carrito y checkout).
+# No confirma reservas: no crea turnos ni manda mails. Corre después de cada publicación y todos los días.
+# Si falla, GitHub le manda un mail al dueño del repositorio.
+name: Recorrido del cliente
+
+on:
+  push:
+    branches: [claude/project-thread-7ritis]
+  schedule:
+    - cron: "0 12 * * *" # 9 de la mañana en Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recorrido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Esperar que Cloudflare publique
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: Instalar navegador
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Recorrer la web
+        run: node tests/e2e/recorrido.mjs
