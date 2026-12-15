@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { waLink } from "@/lib/whatsapp";
 import { nowMs } from "@/lib/slots";
 import { clientMsg } from "@/lib/client-msg";
-import { bookingStatus, markNoshow } from "./actions";
+import { bookingStatus, markNoshow, waConfirm } from "./actions";
 
 export type BookingView = {
   id: string;
@@ -37,6 +37,8 @@ export type BookingView = {
   noshow: boolean;
   /** El cliente confirmó desde el recordatorio por email. */
   ok?: boolean;
+  /** Ya se mandó la confirmación del turno por WhatsApp (se manda una sola vez). */
+  waConf?: boolean;
   canNoshow: boolean;
   credit: string;
 };
@@ -66,6 +68,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const [sure, setSure] = useState<Kind | null>(null);
+  const [sent, setSent] = useState(Boolean(b.waConf));
   const first = b.client.split(" ")[0] || "";
 
   // Mensajes como Luciana: cortos, cálidos, con la marca y el link (tarjeta del turno o la tienda).
@@ -107,6 +110,25 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
     const text = MSG[kind];
     const href = b.phone && text ? waLink(b.phone, text) : "";
     const next = NEXT[kind];
+    // «Turno reservado»: la confirmación por WhatsApp sale una sola vez por turno (la base lo marca).
+    if (kind === "confirmado") {
+      if (sent || !href) return;
+      const win = window.open("", "_blank");
+      start(async () => {
+        const r = await waConfirm(slug, b.id);
+        setSent(true);
+        if (!r.first) {
+          win?.close();
+          setErr(r.error ?? "La confirmación de este turno ya se envió.");
+          return;
+        }
+        if (win) {
+          win.opener = null;
+          win.location.href = href;
+        }
+      });
+      return;
+    }
     if (!next) {
       if (href) window.open(href, "_blank", "noopener");
       return;
@@ -120,6 +142,15 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
         win?.close();
         setErr(r.error ?? "Error");
         return;
+      }
+      // Aceptar ya manda la confirmación: queda marcada para no repetirla.
+      if (kind === "aceptar" && href) {
+        const c2 = await waConfirm(slug, b.id);
+        setSent(true);
+        if (!c2.first) {
+          win?.close();
+          return;
+        }
       }
       if (win) {
         win.opener = null;
@@ -208,7 +239,12 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
         <div className="mt-3 flex flex-wrap gap-2">
           {isPending && btn("aceptar", "solid", "✅ Aceptar y avisar al cliente", true)}
           {isBooked && b.rest && btn("cobrar", "gold", `💵 Cobrar resto ${b.rest}`)}
-          {isBooked && btn("confirmado", "green", "✅ Turno reservado")}
+          {isBooked &&
+            (sent ? (
+              <span className="flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-emerald-400/30 px-3.5 text-[13px] font-semibold text-emerald-300/80">✓ Confirmación enviada</span>
+            ) : (
+              btn("confirmado", "green", "✅ Turno reservado")
+            ))}
           {btn("recordar", "green", "🔔 Recordatorio")}
           {isBooked && btn("demora", "gold", "⏳ Demora 15 min")}
           {isBooked && btn("libre", "green", "🟢 Estoy libre")}

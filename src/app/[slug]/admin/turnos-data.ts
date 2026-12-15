@@ -73,6 +73,7 @@ export async function bookingViews(
       past: Date.parse(b.ends_at) < Date.now(),
       noshow: Boolean(b.noshow),
       ok: Boolean(b.client_ok_at),
+      waConf: Boolean(b.wa_conf_at),
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };
   });

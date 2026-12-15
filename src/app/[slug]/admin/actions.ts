@@ -45,6 +45,16 @@ export async function bookingStatus(
   };
 }
 
+/** Confirmación del turno por WhatsApp: una sola vez por turno. first=false si ya se había enviado. */
+export async function waConfirm(slug: string, bookingId: string): Promise<{ first: boolean; error?: string }> {
+  if (!(await requireMember(slug)).can("turnos")) return { first: false, error: "No tenés permiso para turnos." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("bk_wa_conf", { p_id: bookingId });
+  // Antes de publicar el SQL nuevo la función no existe: se deja enviar como antes.
+  if (error) return /bk_wa_conf/.test(error.message) ? { first: true } : { first: false, error: "No se pudo enviar. Probá de nuevo." };
+  return { first: Boolean(data), error: data ? undefined : "La confirmación de este turno ya se envió." };
+}
+
 /** Marcar o desmarcar «No vino». */
 export async function markNoshow(slug: string, bookingId: string, val: boolean): Promise<{ ok: boolean; error?: string }> {
   if (!(await requireMember(slug)).can("turnos")) return { ok: false, error: "No tenés permiso para turnos." };

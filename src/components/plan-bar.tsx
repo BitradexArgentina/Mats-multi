@@ -18,6 +18,8 @@ type Sb = Awaited<ReturnType<typeof createClient>>;
 export async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Business; offer: Awaited<ReturnType<typeof matsOffer>>; supabase: Sb }) {
   const left = daysLeft(biz);
   if (left == null) return null;
+  // Compra desde la página de ventas sin pago acreditado: no es una prueba gratis (el aviso completo está en el panel).
+  if (biz.buy_at && biz.plan === "free") return <UnpaidBar slug={slug} biz={biz} supabase={supabase} />;
   const trial = biz.plan === "free";
   const live = isLive(biz);
   // Fuera de la prueba solo avisamos los últimos 5 días.
@@ -104,6 +106,23 @@ export async function PlanBar({ slug, biz, offer, supabase }: { slug: string; bi
           </Link>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Plan contratado esperando el pago (lo ve Mats al entrar a la tienda; el dueño ve el aviso completo). */
+async function UnpaidBar({ slug, biz, supabase }: { slug: string; biz: Business; supabase: Sb }) {
+  const { data: q } = await supabase.rpc("abono_quote", { p_business: biz.id });
+  const label = q?.plans?.[String(q?.tier ?? "pro")]?.label ?? "Multi Mats";
+  return (
+    <div className="card mt-3 flex items-center gap-2.5 !rounded-2xl border-amber-300/45 p-3 text-sm">
+      <i className="h-2 w-2 shrink-0 rounded-full bg-amber-300" aria-hidden="true" />
+      <b className="min-w-0 flex-1 text-[13.5px] leading-tight">
+        Plan {label} contratado · {q?.pending ? "pago en revisión" : "falta acreditar el pago"}
+      </b>
+      <Link href={`/${slug}/admin/cuenta#plan`} className="shrink-0 text-[12px] font-semibold text-[var(--pk)]">
+        Ver plan
+      </Link>
     </div>
   );
 }

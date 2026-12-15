@@ -140,6 +140,21 @@ async function create(form: FormData) {
   redirect(`/plataforma?ok=${slug}`);
 }
 
+/**
+ * Subir o bajar a una tienda de plan con un toque (Mats). Cambia el plan al instante y no toca el vencimiento.
+ */
+async function shiftTier(id: string, to: string) {
+  "use server";
+  const { supabase, ok } = await requirePlatform();
+  if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
+  const { data: metaRaw } = await supabase.rpc("plan_meta");
+  if (!(metaRaw && to in (metaRaw as object))) redirect("/plataforma?s=tiendas&error=PLAN");
+  const { error } = await supabase.from("businesses").update({ tier: to, chg: null, next_cfg: null }).eq("id", id);
+  revalidatePath("/plataforma");
+  refreshStore();
+  redirect(`/plataforma?s=tiendas&saved=${id}${error ? `&error=${encodeURIComponent(error.message.slice(0, 120))}` : ""}#t-${id}`);
+}
+
 async function update(id: string, form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
@@ -252,6 +267,9 @@ async function savePlans(form: FormData) {
       max_turnos: Math.max(0, Math.min(100000, Math.round(Number(String(form.get(`max_turnos_${k}`) ?? "").replace(/\D/g, "")) || 0))),
       // Servicios y productos que puede cargar cada tienda del plan (0 = sin límite).
       max_items: Math.max(0, Math.min(5000, Math.round(Number(String(form.get(`max_items_${k}`) ?? "").replace(/\D/g, "")) || 0))),
+      // Academia: cursos incluidos en el plan y precio de cada curso adicional por mes.
+      courses: Math.max(0, Math.min(200, Math.round(Number(String(form.get(`courses_${k}`) ?? "").replace(/\D/g, "")) || 0))),
+      course_price: Math.max(0, Math.round(Number(String(form.get(`course_price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
       bullets: String(form.get(`bullets_${k}`) ?? "")
         .split("\n")
         .map((l) => l.trim().slice(0, 70))
@@ -512,6 +530,14 @@ async function Master({
                         <span className="muted">Servicios y productos que puede cargar (vacío o 0 = sin límite). Lo de cada tienda se suma en «Servicios adicionales».</span>
                         <input name={`max_items_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.max_items || ""} className={field} />
                       </label>
+                      <label className="space-y-1 text-sm">
+                        <span className="muted">Cursos incluidos (si tiene academia)</span>
+                        <input name={`courses_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.courses ?? ""} className={field} />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        <span className="muted">Curso adicional ($ por mes)</span>
+                        <input name={`course_price_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.course_price ?? 15000} className={field} />
+                      </label>
                       <label className="space-y-1 text-sm sm:col-span-2">
                         <span className="muted">Qué incluye (un renglón por punto, hasta 6). Se ve así en la página de ventas.</span>
                         <textarea name={`bullets_${p.key}`} rows={5} defaultValue={(meta[p.key]?.bullets ?? []).join("\n")} className={field} />
@@ -746,6 +772,7 @@ async function Master({
                 {sp.saved === b.id && (
                   <p className="text-sm text-emerald-300">Cambios guardados.</p>
                 )}
+                <TierShift b={b} meta={meta} />
                 <details className="rounded-xl border border-red-400/30 p-3">
                   <summary className="cursor-pointer text-[13px] font-semibold text-red-300">{planKey(b) === "academia" ? "Eliminar academia" : "Eliminar tienda"}</summary>
                   <form action={removeBusiness.bind(null, b.id, b.slug)} className="mt-3 space-y-2">
@@ -961,5 +988,50 @@ function PayChips({ p }: { p: Business["payments"] }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** Plan de la tienda con botones para subirla o bajarla al plan de al lado (orden de «Planes»). */
+function TierShift({ b, meta }: { b: Business; meta: PlanMeta }) {
+  const order = Object.entries(meta)
+    .filter(([, v]) => v?.label && Number(v.price) > 0)
+    .sort((x, y) => (x[1].order ?? 9) - (y[1].order ?? 9))
+    .map(([k]) => k);
+  const tier = b.tier || "pro";
+  const i = order.indexOf(tier);
+  const down = i > 0 ? order[i - 1] : null;
+  const up = i >= 0 && i < order.length - 1 ? order[i + 1] : null;
+  const price = (k: string) => `$${Number(meta[k]?.price ?? 0).toLocaleString("es-AR")}`;
+  return (
+    <div className="space-y-2 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-3 text-sm">
+      <span className="block">
+        <small className="muted block text-[11px] uppercase tracking-[.12em]">Plan</small>
+        <b>{meta[tier]?.label ?? tier}</b>{" "}
+        <span className="muted">
+          · {price(tier)}/mes{b.plan === "free" ? (b.buy_at ? " · pago sin acreditar" : " · en prueba") : ""}
+        </span>
+      </span>
+      {b.next_cfg?.tier && <p className="text-[12px] text-[var(--soft)]">Bajada programada a {meta[b.next_cfg.tier]?.label ?? b.next_cfg.tier} en la próxima renovación.</p>}
+      {b.chg?.tier && (
+        <p className="text-[12px] text-[var(--soft)]">
+          Esperando el pago de la subida a {meta[b.chg.tier]?.label ?? b.chg.tier} (${Number(b.chg.amount ?? 0).toLocaleString("es-AR")}).
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <form action={shiftTier.bind(null, b.id, down ?? "")}>
+          <button disabled={!down} className="btn btn-outline !min-h-10 w-full !px-2 !text-[13px] disabled:opacity-35">
+            ▼ Bajar{down ? ` a ${meta[down]?.label}` : ""}
+          </button>
+        </form>
+        <form action={shiftTier.bind(null, b.id, up ?? "")}>
+          <button disabled={!up} className="btn btn-primary !min-h-10 w-full !px-2 !text-[13px] disabled:opacity-35">
+            ▲ Subir{up ? ` a ${meta[up]?.label}` : ""}
+          </button>
+        </form>
+      </div>
+      <p className="muted text-[11.5px]">
+        Cambia el plan al instante sin tocar el vencimiento. Si el cliente lo pide desde su panel, la subida se cobra sola (la diferencia por los días que faltan) y la bajada rige al renovar.
+      </p>
+    </div>
   );
 }

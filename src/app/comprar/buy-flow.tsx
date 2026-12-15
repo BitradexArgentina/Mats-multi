@@ -43,7 +43,7 @@ async function receiptBlob(f: File): Promise<{ blob: Blob; ext: string }> {
   return { blob, ext: "jpg" };
 }
 
-export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp: boolean; wa: string; months: number; bank: MatsBank }) {
+export function BuyFlow({ plans, mp, wa, months, bank, tpct = 3 }: { plans: BuyPlan[]; mp: boolean; wa: string; months: number; bank: MatsBank; tpct?: number }) {
   const [step, setStep] = useState(1);
   const [k, setK] = useState(plans.find((p) => p.k === "pro")?.k ?? plans[0].k);
   const [extra, setExtra] = useState(0);
@@ -88,6 +88,8 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
   const xtra = plan.proPrice > 0 ? extra : 0;
   const monthly = plan.price + xtra * plan.proPrice;
   const total = (made?.amount ?? monthly) * per;
+  // Por transferencia, Mats descuenta un % extra (la base calcula el mismo importe).
+  const tTotal = tpct > 0 ? Math.round((total * (100 - tpct)) / 100) : total;
   const link = touched ? d.slug : toSlug(d.name);
   const detail = useMemo(
     () => `Plan ${plan.label} · ${plan.pros + xtra} profesional${plan.pros + xtra === 1 ? "" : "es"}${xtra ? ` (${xtra} extra)` : ""} · ${year ? `1 año (${months} meses)` : "1 mes"}`,
@@ -156,6 +158,8 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
       const { error } = await sb.rpc("abono_transfer", { p_business: m.id, p_path: path, p_year: year, p_note: detail });
       if (error) throw new Error(error.message);
       setDone({ url: sb.storage.from("media").getPublicUrl(path).data.publicUrl });
+      // El panel se habilita recién cuando Mats aprueba el pago: el acceso llega por mail en ese momento.
+      await sb.auth.signOut({ scope: "local" }).catch(() => {});
       history.replaceState(null, "", "#listo");
     } catch (e) {
       const msg = String((e as Error).message);
@@ -165,21 +169,19 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
   }
 
   if (done && made) {
-    const text = `Hola Mats! Contraté Multi Mats por transferencia.\nNegocio: ${d.name}\nTienda: ${location.origin}/${made.slug}\n${detail}\nTotal: ${formatPrice(total, "ARS")}\nComprobante: ${done.url}`;
+    const text = `Hola Mats! Contraté Multi Mats por transferencia.\nNegocio: ${d.name}\nTienda: ${location.origin}/${made.slug}\n${detail}\nTotal: ${formatPrice(tTotal, "ARS")}\nComprobante: ${done.url}`;
     return (
       <div className="card space-y-4 p-5 text-center">
         <h2 className="title-grad text-[28px]">¡Recibimos tu comprobante!</h2>
         <p className="text-[14.5px] text-[var(--soft)]">
-          Tu tienda ya está creada y te mandamos el acceso a <b className="text-[var(--ink)]">{made.email}</b>. Apenas revisamos la transferencia, el plan queda activo (te avisamos por WhatsApp).
+          Tu tienda <b className="text-[var(--ink)]">/{made.slug}</b> ya está reservada. Revisamos la transferencia y, apenas la aprobamos, te mandamos el usuario y la contraseña a <b className="text-[var(--ink)]">{made.email}</b>.
         </p>
+        <p className="text-[13px] text-[var(--soft)]">Normalmente lo aprobamos en el día. Si querés acelerarlo, avisanos por WhatsApp.</p>
         {wa && (
           <a href={`https://wa.me/${wa.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="btn btn-primary !min-h-14">
             Avisar por WhatsApp con el comprobante
           </a>
         )}
-        <Link href={`/${made.slug}/admin`} className="btn btn-outline">
-          Entrar a mi panel
-        </Link>
       </div>
     );
   }
@@ -297,7 +299,7 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
 
       {step === 3 && (
         <div className="space-y-3">
-          <Total detail={detail} total={total} />
+          <Total detail={detail} total={pay === "tr" ? tTotal : total} was={pay === "tr" && tTotal < total ? total : 0} />
           <div className={`grid gap-2 ${mp ? "grid-cols-2" : "grid-cols-1"}`}>
             {mp && (
               <button type="button" onClick={() => setPay("mp")} className={`rounded-xl border p-3 text-left ${pay === "mp" ? "border-[var(--pk)] bg-[var(--s1)]" : "border-[var(--line)]"}`}>
@@ -306,8 +308,8 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
               </button>
             )}
             <button type="button" onClick={() => setPay("tr")} className={`rounded-xl border p-3 text-left ${pay === "tr" ? "border-[var(--pk)] bg-[var(--s1)]" : "border-[var(--line)]"}`}>
-              <b className="block text-[14px]">Transferencia</b>
-              <small className="text-[12px] text-[var(--soft)]">Se activa cuando revisamos el comprobante.</small>
+              <b className="block text-[14px]">Transferencia{tpct > 0 ? ` · ${tpct}% menos` : ""}</b>
+              <small className="text-[12px] text-[var(--soft)]">{tpct > 0 ? `Pagás ${formatPrice(tTotal, "ARS")}. ` : ""}Se activa cuando aprobamos el comprobante.</small>
             </button>
           </div>
 
@@ -337,7 +339,7 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
                       </button>
                     </div>
                   ))}
-                <p className="pt-1 text-[12.5px] text-[var(--soft)]">Transferí exactamente {formatPrice(total, "ARS")}.</p>
+                <p className="pt-1 text-[12.5px] text-[var(--soft)]">Transferí exactamente {formatPrice(tTotal, "ARS")}{tpct > 0 ? ` (ya tiene ${tpct}% de descuento)` : ""}.</p>
               </div>
               <label className="card block cursor-pointer space-y-1 border-dashed p-4 text-center">
                 <b className="block text-[14.5px]">{file ? `✓ ${file.name}` : "Subí el comprobante (obligatorio)"}</b>
@@ -345,7 +347,7 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <button type="button" disabled={!!busy || !file} onClick={payTransfer} className="btn btn-primary !min-h-14 w-full text-[16px] disabled:opacity-50">
-                {busy || "Enviar comprobante y activar"}
+                {busy || "Enviar comprobante"}
               </button>
             </div>
           ) : (
@@ -371,11 +373,14 @@ export function BuyFlow({ plans, mp, wa, months, bank }: { plans: BuyPlan[]; mp:
   );
 }
 
-function Total({ detail, total }: { detail: string; total: number }) {
+function Total({ detail, total, was = 0 }: { detail: string; total: number; was?: number }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--line)] bg-black/30 p-4">
       <small className="text-[12.5px] leading-snug text-[var(--soft)]">{detail}</small>
-      <b className="price shrink-0 text-[22px]">{formatPrice(total, "ARS")}</b>
+      <span className="shrink-0 text-right leading-tight">
+        {was > 0 && <s className="block text-[12px] text-[var(--soft)]">{formatPrice(was, "ARS")}</s>}
+        <b className="price text-[22px]">{formatPrice(total, "ARS")}</b>
+      </span>
     </div>
   );
 }

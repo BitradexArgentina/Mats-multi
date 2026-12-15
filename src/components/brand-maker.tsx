@@ -1,5 +1,7 @@
 "use client";
 
+import { ColorPick } from "@/components/color-pick";
+
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { shrink } from "@/components/image-upload";
@@ -118,15 +120,12 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
     <form ref={form} action={action} className="space-y-5">
       <input type="hidden" name="logo" />
       <input type="hidden" name="cover" />
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+      <div className="space-y-3">
         <label className="block space-y-1 text-sm">
           <span className="muted">Nombre del negocio (así lo ven tus clientes)</span>
           <input name="name" value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} required className={fieldCls} />
         </label>
-        <label className="block space-y-1 text-sm">
-          <span className="muted">Tu color</span>
-          <input name="primary" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-[46px] w-full min-w-24 cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--s1)] p-1" />
-        </label>
+        <ColorPick name="primary" value={color} onChange={setColor} title="Tu color" where="El color de los botones, los precios y los detalles de tu tienda (y de tu logo)." />
       </div>
 
       <section className="space-y-3">

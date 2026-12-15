@@ -65,7 +65,7 @@ async function Wizard({ params, searchParams }: Pick<PageProps<"/[slug]/admin/em
             Paso {p} de {STEPS.length} · {STEPS[p - 1].min} min
           </p>
           <form action={leave.bind(null, slug)}>
-            <button className="text-[12.5px] text-[var(--soft)] underline-offset-4 hover:underline">Salir y seguir después</button>
+            <button className="text-[12.5px] text-[var(--soft)] underline-offset-4 hover:underline">Guardar y seguir después</button>
           </form>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-white/10">

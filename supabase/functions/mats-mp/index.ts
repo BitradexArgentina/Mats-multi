@@ -2,6 +2,7 @@
 // 1) POST {action:"pay", token, back}: crea el cobro con la cuenta de MP de la tienda y devuelve el link.
 // 2) Aviso de Mercado Pago (?biz=…): consulta el pago REAL con la clave de la tienda y, si está aprobado, confirma el turno.
 // 3) POST {action:"abono", slug, back, period?:"year"}: cobro del abono (mes o año) con la cuenta de MP de Mats.
+//    POST {action:"cambio", slug, back}: cobra la diferencia de una subida de plan o adicionales (businesses.chg).
 //    Aviso (?abono=1): consulta el pago con la clave de Mats y suma los días a la tienda.
 // 4) POST {action:"gift", slug, code, back}: cobro de una gift card con la cuenta de MP de la tienda.
 //    El aviso llega por ?biz=… con referencia "gc:<id>" y la activa sola (gc_mp_paid).
@@ -46,9 +47,14 @@ Deno.serve(async (req: Request) => {
       if (!r.ok) return json({ ok: false, mp: r.status }, 502);
       const p = await r.json();
       const ref = String(p.external_reference ?? "");
-      // Referencia abono:<id> (mes) o abono:<id>:y (año).
-      const [, biz = "", per = ""] = ref.split(":");
-      if (!ref.startsWith("abono:") || p.status !== "approved" || !UUID.test(biz)) return json({ ok: true, status: p.status });
+      // Referencia abono:<id> (mes), abono:<id>:y (año) o cambio:<id> (subida de plan / adicionales, diferencia prorrateada).
+      const [kind = "", biz = "", per = ""] = ref.split(":");
+      if (kind === "cambio" && p.status === "approved" && UUID.test(biz)) {
+        const { data: res, error } = await sb.rpc("abono_change_paid", { p_biz: biz, p_payment: id, p_amount: Number(p.transaction_amount ?? 0) });
+        if (error) return json({ ok: false, error: error.message }, 500);
+        return json({ ok: true, result: res });
+      }
+      if (kind !== "abono" || p.status !== "approved" || !UUID.test(biz)) return json({ ok: true, status: p.status });
       const { data: res, error } = await sb.rpc("abono_paid", { p_biz: biz, p_payment: id, p_amount: Number(p.transaction_amount ?? 0), p_year: per === "y" });
       if (error) return json({ ok: false, error: error.message }, 500);
       return json({ ok: true, result: res });
@@ -124,6 +130,30 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           items: [{ id: `abono-${biz.id}`, title: title.slice(0, 120), quantity: 1, unit_price: unit, currency_id: "ARS" }],
           external_reference: `abono:${biz.id}${year ? ":y" : ""}`,
+          notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?abono=1`,
+          statement_descriptor: "MULTI MATS",
+          ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),
+        }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.init_point) return json({ error: "MP_ERROR", detail: j?.message ?? r.status }, 502);
+      return json({ url: j.init_point });
+    }
+
+    // ---- Cobrar un cambio de plan o adicionales (la diferencia que calculó la base) ----
+    if (b?.action === "cambio") {
+      if (typeof b.slug !== "string" || !/^[a-z0-9-]{2,40}$/.test(b.slug)) return json({ error: "TIENDA_INVALIDA" }, 400);
+      const [{ data: biz }, tok] = await Promise.all([sb.from("businesses").select("id, name, chg").eq("slug", b.slug).maybeSingle(), matsKey()]);
+      if (!biz) return json({ error: "TIENDA_INVALIDA" }, 404);
+      const unit = Number(biz.chg?.amount ?? 0);
+      if (!tok || !(unit > 0)) return json({ error: "SIN_CAMBIO" }, 409);
+      const back = typeof b.back === "string" && /^https:\/\/[^\s]{4,300}$/.test(b.back) ? b.back : undefined;
+      const r = await fetch(`${MP}/checkout/preferences`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "x-idempotency-key": `cambio-${biz.id}-${String(biz.chg?.at ?? "")}-${unit}` },
+        body: JSON.stringify({
+          items: [{ id: `cambio-${biz.id}`, title: `Multi Mats · cambio de plan · ${biz.name}`.slice(0, 120), quantity: 1, unit_price: unit, currency_id: "ARS" }],
+          external_reference: `cambio:${biz.id}`,
           notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mats-mp?abono=1`,
           statement_descriptor: "MULTI MATS",
           ...(back ? { back_urls: { success: back, pending: back, failure: back }, auto_return: "approved" } : {}),

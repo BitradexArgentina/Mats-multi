@@ -1,3 +1,4 @@
+import { ColorPick } from "@/components/color-pick";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -148,10 +149,7 @@ async function Armado({ params, searchParams }: Pick<PageProps<"/[slug]/admin/ar
               <option value="custom">Otros (te cuento abajo)</option>
             </select>
             <input name="hours_txt" defaultValue={d.hours_txt ?? ""} maxLength={300} placeholder="Ej: lunes a viernes 9 a 13 y 16 a 20, sábados 9 a 13" className={field} />
-            <label className="flex items-center gap-3 text-sm">
-              <input name="color" type="color" defaultValue={d.color || biz.brand?.primary || "#d4aa55"} className="h-11 w-16 cursor-pointer rounded-lg border border-[var(--line)] bg-[var(--s1)] p-1" />
-              <span className="muted">Tu color de marca</span>
-            </label>
+            <ColorPick name="color" defaultValue={d.color || biz.brand?.primary || "#d4aa55"} title="Tu color de marca" />
           </div>
           <div className="card space-y-3 p-4">
             <b className="block">5. Para conocerte</b>

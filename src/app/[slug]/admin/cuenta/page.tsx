@@ -3,9 +3,7 @@ import { MusicEditor } from "../music-player";
 import { musicList } from "@/lib/music";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { PlanOffer } from "@/components/plan-offer";
-import { matsOffer } from "@/lib/business";
-import { daysLeft, isLive, planKey, planLabel, type PlanMeta } from "@/lib/features";
+import { PlanCenter } from "@/components/plan-center";
 import { Save } from "@/components/form";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
@@ -16,7 +14,7 @@ import { TeamForm } from "./team-form";
 
 export const metadata = { title: "Mi cuenta" };
 
-export default function Page({ params }: PageProps<"/[slug]/admin/cuenta">) {
+export default function Page({ params, searchParams }: PageProps<"/[slug]/admin/cuenta">) {
   return (
     <section className="max-w-xl space-y-6">
       <h1 className="title-grad text-3xl">Mi cuenta</h1>
@@ -25,40 +23,28 @@ export default function Page({ params }: PageProps<"/[slug]/admin/cuenta">) {
         <PasswordForm />
       </div>
       <Suspense>
-        <Extras params={params} />
+        <Extras params={params} searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function Extras({ params }: Pick<PageProps<"/[slug]/admin/cuenta">, "params">) {
+async function Extras({ params, searchParams }: Pick<PageProps<"/[slug]/admin/cuenta">, "params" | "searchParams">) {
   const { slug } = await params;
+  const sp = await searchParams;
+  const note = sp.pe ? "pe" : typeof sp.pc === "string" ? sp.pc : "";
   const { biz, supabase, owner } = await requireMember(slug);
   if (!owner) return null;
   const team = hasFeature(biz, "invitados");
   const { data } = team ? await supabase.rpc("team_list", { p_business: biz.id }) : { data: [] };
   const f = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
   const chip = "rounded-full border px-3 py-1 text-[12.5px] font-semibold";
-  const offer = await matsOffer();
-  const { data: metaRaw } = await supabase.rpc("plan_meta");
-  const meta = (metaRaw ?? {}) as PlanMeta;
-  const left = daysLeft(biz);
 
   return (
     <>
       <section id="plan" className="card scroll-mt-4 space-y-2 p-4">
         <h2 className="eyebrow">⭐ Tu plan</h2>
-        <p className="text-sm">
-          Plan <b>{biz.plan === "free" ? `Prueba gratis (${planLabel(planKey({ plan: "pro", tier: biz.tier }), meta)} elegido)` : planLabel(planKey(biz), meta)}</b>
-          {left != null ? (
-            <>
-              {" "}· vence en <b className="brand">{Math.max(0, left)} {left === 1 ? "día" : "días"}</b>
-            </>
-          ) : (
-            " · sin vencimiento"
-          )}
-        </p>
-        <PlanOffer slug={slug} name={biz.name} businessId={biz.id} supabase={supabase} mp={offer.mp} pick canPick={biz.plan === "free" || !isLive(biz)} />
+        <PlanCenter slug={slug} biz={biz} supabase={supabase} note={note} />
       </section>
       {team && (
         <section className="space-y-2">

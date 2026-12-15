@@ -26,6 +26,7 @@ import { academiaCourses, academiaOn } from "@/lib/academia";
 import { Soc } from "@/components/icons";
 import { requireMember } from "@/lib/admin";
 import { wizardPending } from "@/lib/setup";
+import { PlanNow } from "@/components/plan-now";
 
 export const metadata = { title: "Panel" };
 
@@ -93,7 +94,8 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
 
   // Tienda nueva: la primera vez, el dueño arranca con el asistente de 30 minutos (puede salir cuando quiera).
   const wizard = wizardPending(biz);
-  if (wizard && !biz.brand?.wz && (await requireMember(slug)).payOwner) redirect(`/${slug}/admin/empezar`);
+  const { payOwner, owner } = await requireMember(slug);
+  if (wizard && !biz.brand?.wz && payOwner) redirect(`/${slug}/admin/empezar`);
 
   const $ = (n: number) => formatPrice(Number(n), biz.currency);
   const seen = new Set((seenRows ?? []).map((r) => r.ref));
@@ -289,6 +291,9 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         </Link>
       )}
       <SetupProgress slug={slug} steps={setup} />
+
+      {/* Plan vigente e invitación al siguiente (solo el dueño, con plan pago). */}
+      {owner && <PlanNow slug={slug} biz={biz} supabase={supabase} />}
 
       {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
       <Referidos slug={slug} name={biz.name} count={refs ?? 0} />

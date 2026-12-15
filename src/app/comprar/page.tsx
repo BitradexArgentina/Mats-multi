@@ -16,10 +16,10 @@ export default async function Page() {
       <div className="space-y-1">
         <p className="eyebrow">Contratar plan</p>
         <h1 className="title-grad text-[34px] leading-tight">Activá tu plan en 3 pasos</h1>
-        <p className="text-[14.5px] text-[var(--soft)]">Elegí el plan, completá tus datos y pagá. Tu tienda queda creada al instante y te llega el acceso por mail.</p>
+        <p className="text-[14.5px] text-[var(--soft)]">Elegí el plan, completá tus datos y pagá. Con Mercado Pago tu tienda se activa al instante; por transferencia, apenas aprobamos el comprobante. El acceso te llega por mail.</p>
       </div>
       {plans.length ? (
-        <BuyFlow plans={plans} mp={o.mp} wa={o.wa} months={o.months} bank={bank} />
+        <BuyFlow plans={plans} mp={o.mp} wa={o.wa} months={o.months} bank={bank} tpct={o.tpct} />
       ) : (
         <p className="card p-4 text-sm text-[var(--soft)]">Los planes se están actualizando. Escribinos por WhatsApp y te ayudamos.</p>
       )}

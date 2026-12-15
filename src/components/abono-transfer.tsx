@@ -5,27 +5,33 @@ import { formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { MatsBank } from "@/types/db";
 
-/** Pagar el plan por transferencia: datos de Mats + comprobante obligatorio. Mats lo aprueba desde su panel. */
-export function AbonoTransfer({ businessId, bank, month, year, months, wa, name, slug }: { businessId: string; bank: MatsBank; month: number; year: number | null; months: number; wa: string; name: string; slug: string }) {
-  const [open, setOpen] = useState(false);
+/**
+ * Pagar el plan por transferencia: datos de Mats + comprobante obligatorio. Mats lo aprueba desde su panel.
+ * Los importes ya salen con el descuento por transferencia (tpct %), igual que los calcula la base.
+ * change: paga un cambio de plan o un adicional (month = diferencia sin descuento; no hay opción anual).
+ */
+export function AbonoTransfer({ businessId, bank, month, year: yearIn, months, wa, name, slug, tpct = 0, change = false, startOpen = false, label = "Pagar por transferencia" }: { businessId: string; bank: MatsBank; month: number; year: number | null; months: number; wa: string; name: string; slug: string; tpct?: number; change?: boolean; startOpen?: boolean; label?: string }) {
+  const [open, setOpen] = useState(startOpen);
   const [y, setY] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [url, setUrl] = useState("");
-  const total = y && year ? year : month;
+  const off = (n: number) => (tpct > 0 ? Math.round((n * (100 - tpct)) / 100) : n);
+  const year = change ? null : yearIn;
+  const total = off(y && year ? year : month);
   if (!bank.alias && !bank.cbu) return null;
   if (url)
     return (
       <div className="card space-y-2 p-3 text-sm">
         <b className="block">✓ Comprobante enviado</b>
-        <p className="muted text-[13px]">Apenas revisamos la transferencia, tu plan queda activo.</p>
+        <p className="muted text-[13px]">{change ? "Apenas aprobamos la transferencia, el cambio queda activo." : "Apenas aprobamos la transferencia, tu plan queda activo."}</p>
         {wa && (
           <a
             className="btn btn-outline !min-h-11"
             target="_blank"
             rel="noreferrer"
-            href={`https://wa.me/${wa.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola Mats! Pagué el plan de ${name} (/${slug}) por transferencia: ${formatPrice(total, "ARS")} (${y ? "1 año" : "1 mes"}).\nComprobante: ${url}`)}`}
+            href={`https://wa.me/${wa.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola Mats! Pagué el plan de ${name} (/${slug}) por transferencia: ${formatPrice(total, "ARS")} (${change ? "cambio de plan" : y ? "1 año" : "1 mes"}).\nComprobante: ${url}`)}`}
           >
             Avisar por WhatsApp
           </a>
@@ -35,7 +41,8 @@ export function AbonoTransfer({ businessId, bank, month, year, months, wa, name,
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="btn btn-outline !min-h-11">
-        Pagar por transferencia
+        {label}
+        {tpct > 0 ? ` · ${tpct}% menos` : ""}
       </button>
     );
   return (
@@ -45,7 +52,7 @@ export function AbonoTransfer({ businessId, bank, month, year, months, wa, name,
           {[false, true].map((v) => (
             <button type="button" key={String(v)} onClick={() => setY(v)} className={`rounded-xl border p-2 text-left ${y === v ? "border-[var(--pk)] bg-[var(--s1)]" : "border-[var(--line)]"}`}>
               <b className="block text-[13px]">{v ? "1 año" : "1 mes"}</b>
-              <small className="muted">{formatPrice(v ? year : month, "ARS")}{v && months < 12 ? ` · ${12 - months} gratis` : ""}</small>
+              <small className="muted">{formatPrice(off(v ? year : month), "ARS")}{v && months < 12 ? ` · ${12 - months} gratis` : ""}</small>
             </button>
           ))}
         </div>
@@ -69,7 +76,10 @@ export function AbonoTransfer({ businessId, bank, month, year, months, wa, name,
               </button>
             </div>
           ))}
-        <p className="muted text-[12.5px]">Transferí exactamente {formatPrice(total, "ARS")}.</p>
+        <p className="muted text-[12.5px]">
+          Transferí exactamente <b className="text-[var(--ink)]">{formatPrice(total, "ARS")}</b>
+          {tpct > 0 ? ` (ya tiene ${tpct}% de descuento por transferencia)` : ""}.
+        </p>
       </div>
       <label className="block cursor-pointer rounded-xl border border-dashed border-[var(--line)] p-3 text-center">
         <b className="block">{file ? `✓ ${file.name}` : "Subí el comprobante (obligatorio)"}</b>
@@ -92,7 +102,11 @@ export function AbonoTransfer({ businessId, bank, month, year, months, wa, name,
           const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
           const path = `${businessId}/abono/comprobante-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
           const up = await sb.storage.from("media").upload(path, file, { contentType: file.type });
-          const r = up.error ? up : await sb.rpc("abono_transfer", { p_business: businessId, p_path: path, p_year: y, p_note: "" });
+          const r = up.error
+            ? up
+            : change
+              ? await sb.rpc("abono_change_transfer", { p_business: businessId, p_path: path, p_note: "" })
+              : await sb.rpc("abono_transfer", { p_business: businessId, p_path: path, p_year: y, p_note: "" });
           setBusy(false);
           if (r.error) {
             setErr(r.error.message.includes("DEMASIADOS") ? "Ya mandaste varios comprobantes hoy. Escribinos por WhatsApp." : "No se pudo enviar. Probá de nuevo.");

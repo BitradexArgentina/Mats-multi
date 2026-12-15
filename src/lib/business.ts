@@ -147,6 +147,8 @@ export type MatsOffer = {
   left: number;
   /** Meses que se pagan en el plan anual (10 = 2 gratis). */
   months: number;
+  /** % de descuento por pagar con transferencia (0 = no hay). */
+  tpct: number;
 };
 
 /** Precio, días de prueba y WhatsApp de Multi Mats para la página de venta. */
@@ -224,6 +226,7 @@ export function matsOffer(): Promise<MatsOffer> {
         fpct: Number(o.fpct ?? 0),
         left: Number(o.left ?? 0),
         months: Number(o.months ?? 10),
+        tpct: Number(o.tpct ?? 3),
       };
     },
     ["mats-offer"],

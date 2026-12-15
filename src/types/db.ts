@@ -11,6 +11,14 @@ type Table<Row, Required extends keyof Row = never> = {
 
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+export type AbonoQuote = {
+  month: number | null; now?: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; fpct?: number; tpct?: number;
+  days: number; tier?: string; plans?: Record<string, PlanInfoDb>; extra?: number; pros?: number; max_staff?: number;
+  courses?: number; max_courses?: number | null; plan?: string; bought?: boolean; until?: string | null; live?: boolean;
+  next?: { tier?: string; extra?: number; courses?: number } | null; chg?: { tier?: string; extra?: number; courses?: number; amount?: number } | null; pending?: string | null;
+};
+export type ChangeQuote = { cur: number; new: number; days: number; now: number; tnow: number; down: boolean; same: boolean; until: string | null; paid: boolean };
+
 export type Brand = {
   logo?: string;
   cover?: string;
@@ -94,7 +102,7 @@ export type BookingConfig = {
 };
 
 /** Plan pago tal como lo edita Mats en Panel maestro → Planes. */
-export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean; max_items?: number };
+export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean; max_items?: number; courses?: number; course_price?: number };
 export type MatsBank = { alias?: string; cbu?: string; titular?: string; banco?: string; cuit?: string };
 
 export type Business = {
@@ -123,6 +131,9 @@ export type Business = {
   max_items?: number | null;
   /** Servicios/productos adicionales al límite del plan (los habilita Mats). */
   extra_items?: number;
+  extra_courses?: number;
+  next_cfg?: { tier?: string; extra?: number; courses?: number } | null;
+  chg?: { tier?: string; extra?: number; courses?: number; amount?: number } | null;
   /** Máximo de profesionales activos en el turnero. */
   max_staff?: number;
   extra_pros?: number;
@@ -238,6 +249,7 @@ export type Booking = {
   confirmed_at: string | null;
   /** El cliente tocó «Confirmo que voy» en el recordatorio. */
   client_ok_at?: string | null;
+  wa_conf_at?: string | null;
   reminded_at?: string | null;
   moves?: number;
   noshow: boolean;
@@ -363,7 +375,15 @@ export type Database = {
       signup_ref: { Args: { p_slug: string; p_ref: string }; Returns: undefined };
       biz_wins: { Args: { p_business: string }; Returns: { turnos: number; plata: number; clientas: number } | null };
       ref_count: { Args: { p_business: string }; Returns: number };
-      abono_quote: { Args: { p_business: string }; Returns: { month: number | null; year: number | null; list: number | null; early: number; months: number; grace: number; founder: boolean; fpct?: number; days: number; tier?: string; plans?: Record<string, PlanInfoDb>; extra?: number; pros?: number; max_staff?: number } | null };
+      abono_quote: { Args: { p_business: string }; Returns: AbonoQuote | null };
+      abono_change_quote: { Args: { p_business: string; p_tier: string; p_extra: number; p_courses: number }; Returns: ChangeQuote };
+      abono_change_req: { Args: { p_business: string; p_tier: string; p_extra: number; p_courses: number }; Returns: { ok: boolean; mode: "pay" | "scheduled" | "applied"; amount?: number; tamount?: number; until?: string } };
+      abono_change_transfer: { Args: { p_business: string; p_path: string; p_note?: string }; Returns: number };
+      platform_transfers2: { Args: Record<string, never>; Returns: { id: number; business_id: string; slug: string; name: string; tier: string; extra_pros: number; amount: number; year: boolean; path: string; note: string; status: string; created_at: string; phone: string | null; kind: string; chg: { tier?: string; extra?: number; courses?: number } | null; email: string | null; first: boolean }[] };
+      platform_set_transfer_pct: { Args: { p: number }; Returns: undefined };
+      biz_max_courses: { Args: { p_biz: string }; Returns: number | null };
+      abono_set_courses: { Args: { p_business: string; p_n: number }; Returns: undefined };
+      bk_wa_conf: { Args: { p_id: string }; Returns: boolean };
       platform_trials: {
         Args: Record<string, never>;
         Returns: { id: string; slug: string; name: string; plan: string; status: string; created_at: string; active_until: string | null; servicios: number; turnos: number; plata: number; email: string | null; phone: string | null; last_in: string | null; logo: boolean }[];

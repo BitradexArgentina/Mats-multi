@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { academiaHtml, academiaOn } from "@/lib/academia";
-import { getBusiness, listItems, matsOffer } from "@/lib/business";
+import { getBusiness, listItems, matsOffer, planMeta } from "@/lib/business";
 import { daysLeft, isLive } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
@@ -42,8 +42,11 @@ export async function GET(req: Request, { params }: RouteContext<"/[slug]/academ
       };
     }
   }
-  const items = await listItems(biz.id);
-  return new Response(academiaHtml(biz, items, url.origin, staff, plan), {
+  const [items, meta] = await Promise.all([listItems(biz.id), planMeta()]);
+  // Límite de cursos: el de la tienda, o los que trae su plan + los adicionales (igual que la base).
+  const incl = Number(meta[biz.tier || "pro"]?.courses ?? 0) + Number(biz.extra_courses ?? 0);
+  const max_courses = biz.max_courses == null ? null : Math.max(biz.max_courses, incl);
+  return new Response(academiaHtml({ ...biz, max_courses }, items, url.origin, staff, plan), {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" },
   });
 }

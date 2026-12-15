@@ -3,6 +3,7 @@ import { CartProvider } from "@/components/cart";
 import { StoreHeader } from "@/components/store-header";
 import { academiaOn } from "@/lib/academia";
 import { MatsFooter } from "@/components/mats-footer";
+import { FooterGate } from "@/components/footer-gate";
 import { StoreMain } from "@/components/store-main";
 import { brandStyle, getBusiness, storeOg, listItems } from "@/lib/business";
 import { hasFeature } from "@/lib/features";
@@ -46,7 +47,9 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
         )}
         <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} tag={biz.brand.texts?.tc_tag} cats={cats} contact={biz.contact} aca={academiaOn(biz)} gift={hasFeature(biz, "giftcards")} />
         <StoreMain slug={biz.slug}>{children}</StoreMain>
-        <MatsFooter slug={biz.slug} name={biz.name} />
+        <FooterGate slug={biz.slug}>
+          <MatsFooter slug={biz.slug} name={biz.name} />
+        </FooterGate>
       </div>
     </CartProvider>
   );

@@ -1,4 +1,5 @@
 // Panel maestro: solicitudes de prueba gratis, precio del abono y Mercado Pago de Mats.
+import { Soc } from "@/components/icons";
 import { tempPassword } from "@/lib/temp-password";
 import { cookies, headers } from "next/headers";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -199,6 +200,16 @@ async function saveMatsMp(form: FormData) {
   redirect(`/plataforma?s=config&mp=${error ? "error" : off ? "off" : "ok"}#ventas`);
 }
 
+/** % de descuento extra por pagar el plan con transferencia (0 a 30). */
+async function saveTpct(form: FormData) {
+  "use server";
+  const supabase = await admin();
+  await supabase.rpc("platform_set_transfer_pct", { p: Math.max(0, Math.min(30, Number(form.get("tpct")) || 0)) });
+  forget("mats-offer");
+  revalidateTag("stores", { expire: 0 });
+  redirect("/plataforma?s=config#tpct");
+}
+
 async function saveBank(form: FormData) {
   "use server";
   const supabase = await admin();
@@ -217,52 +228,78 @@ async function reviewTransfer(id: number, ok: boolean) {
   redirect(`/plataforma?s=solicitudes${error ? `&error=${encodeURIComponent(error.message.slice(0, 120))}` : ""}#transferencias`);
 }
 
-/** Planes pagados por transferencia: Mats mira el comprobante y aprueba (activa el plan) o rechaza. */
+/** Mensaje de WhatsApp que manda Mats al aprobar (texto pedido por Maty, sin cambios). */
+const PAID_MSG = "¡Muchas gracias por confiar en Multi Mats! Tu pago fue acreditado y ya tenés tus credenciales para ingresar al panel. Ante cualquier consulta, estamos a tu disposición para ayudarte";
+
+/**
+ * Pagos por transferencia: Mats mira el comprobante y aprueba (activa el plan y, si es una compra nueva,
+ * recién ahí sale el mail con el usuario y la contraseña) o rechaza. Después, WhatsApp de un toque.
+ */
 export async function Transferencias({ supabase }: { supabase: Sb }) {
-  const { data } = await supabase.rpc("platform_transfers");
-  const list = data ?? [];
+  const r2 = await supabase.rpc("platform_transfers2");
+  // Antes de publicar el SQL de la ronda 31 la función nueva no existe: se usa la lista vieja.
+  const list = r2.error ? ((await supabase.rpc("platform_transfers")).data ?? []).map((t) => ({ ...t, kind: "abono", chg: null, email: null, first: false })) : (r2.data ?? []);
   if (!list.length) return null;
   const { data: meta } = await supabase.rpc("plan_meta");
   const pub = (path: string) => supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+  const pend = list.filter((t) => t.status === "pendiente").length;
   return (
     <section id="transferencias" className="scroll-mt-4 space-y-3">
-      <h2 className="title-grad text-2xl">Planes pagados por transferencia</h2>
-      <p className="muted text-sm">Mirá el comprobante. Si la plata entró, tocá Aprobar y el plan se activa solo.</p>
-      {list.map((t) => (
-        <div key={t.id} className="card flex flex-wrap items-center gap-3 p-3">
-          <a href={pub(t.path)} target="_blank" rel="noreferrer" className="block h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-black">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={pub(t.path)} alt="Comprobante" className="h-full w-full object-cover" />
-          </a>
-          <div className="min-w-0 flex-1 text-sm">
-            <b className="block">{t.name}</b>
-            <small className="muted block">
-              /{t.slug} · {meta?.[t.tier]?.label ?? t.tier}
-              {t.extra_pros ? ` + ${t.extra_pros} prof.` : ""} · {t.year ? "1 año" : "1 mes"} · ${Number(t.amount).toLocaleString("es-AR")}
-            </small>
-            <small className="muted block">
-              {fmt(t.created_at)} · {t.status === "pendiente" ? "⏳ Pendiente" : t.status === "aprobada" ? "✅ Aprobada" : "❌ Rechazada"}
-            </small>
-          </div>
-          {t.status === "pendiente" && (
-            <div className="flex gap-2">
-              <form action={reviewTransfer.bind(null, t.id, true)}>
-                <button className="btn btn-primary !min-h-10 !w-auto px-4 text-sm">Aprobar</button>
-              </form>
-              <form action={reviewTransfer.bind(null, t.id, false)}>
-                <button className="btn btn-outline !min-h-10 !w-auto px-4 text-sm">Rechazar</button>
-              </form>
+      <h2 className="title-grad text-2xl">Pagos por transferencia{pend ? ` · ${pend} por revisar` : ""}</h2>
+      <p className="muted text-sm">
+        Mirá el comprobante. Si la plata entró, tocá <b>Aprobar</b>: el plan se activa solo y, si es una tienda nueva, recién ahí le llega el mail con su usuario y contraseña. Si no entró, tocá <b>Rechazar</b> (no se le manda nada).
+      </p>
+      {list.map((t) => {
+        const ok = t.status === "aprobado" || t.status === "aprobada";
+        const no = t.status === "rechazado" || t.status === "rechazada";
+        const what =
+          t.kind === "cambio"
+            ? `Cambio a ${meta?.[t.chg?.tier ?? t.tier]?.label ?? t.tier}${t.chg?.extra ? ` + ${t.chg.extra} prof.` : ""}${t.chg?.courses ? ` + ${t.chg.courses} cursos` : ""} (diferencia por los días que faltan)`
+            : `${meta?.[t.tier]?.label ?? t.tier}${t.extra_pros ? ` + ${t.extra_pros} prof.` : ""} · ${t.year ? "1 año" : "1 mes"}`;
+        return (
+          <div key={t.id} className={`card space-y-2.5 p-3 ${t.status === "pendiente" ? "!border-[var(--gold-line)]" : ""}`}>
+            <div className="flex items-center gap-3">
+              <a href={pub(t.path)} target="_blank" rel="noreferrer" className="block h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-black">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={pub(t.path)} alt="Comprobante" className="h-full w-full object-cover" />
+              </a>
+              <div className="min-w-0 flex-1 text-sm">
+                <b className="block">
+                  {t.name}
+                  {t.first && <span className="ml-1.5 rounded-full border border-[var(--gold-line)] px-2 py-0.5 align-middle text-[10.5px] font-semibold text-[var(--pk)]">Compra nueva</span>}
+                </b>
+                <small className="muted block">/{t.slug} · {what}</small>
+                <small className="block font-semibold">${Number(t.amount).toLocaleString("es-AR")}</small>
+                <small className="muted block">
+                  {fmt(t.created_at)} · {t.status === "pendiente" ? "⏳ Pendiente" : ok ? "✅ Aprobado" : no ? "❌ Rechazado" : t.status}
+                </small>
+              </div>
             </div>
-          )}
-          {t.phone && (
-            <a href={waLink(t.phone, t.status === "aprobada" ? `¡Hola! Ya activamos tu plan de Multi Mats para ${t.name}. ¡Gracias por elegirnos!` : `¡Hola! Te escribo de Multi Mats por la transferencia de ${t.name}.`)} target="_blank" rel="noreferrer" className="text-[12.5px] text-[var(--pk)] underline">
-              WhatsApp
-            </a>
-          )}
-        </div>
-      ))}
+            {t.status === "pendiente" && (
+              <div className="grid grid-cols-2 gap-2">
+                <form action={reviewTransfer.bind(null, t.id, true)}>
+                  <button className="btn btn-primary !min-h-11 w-full text-sm">✓ Aprobar</button>
+                </form>
+                <form action={reviewTransfer.bind(null, t.id, false)}>
+                  <button className="btn btn-outline !min-h-11 w-full text-sm">Rechazar</button>
+                </form>
+              </div>
+            )}
+            {t.phone && ok && (
+              <a href={waLink(t.phone, PAID_MSG)} target="_blank" rel="noreferrer" className="btn btn-outline !min-h-11 w-full gap-2 !border-emerald-400/50 text-sm !text-emerald-300">
+                <Soc k="wa" size={20} /> Avisar por WhatsApp que el pago se acreditó
+              </a>
+            )}
+            {t.phone && !ok && (
+              <a href={waLink(t.phone, `¡Hola! Te escribo de Multi Mats por la transferencia de ${t.name}.`)} target="_blank" rel="noreferrer" className="block text-center text-[12.5px] text-[var(--pk)] underline">
+                Escribir por WhatsApp
+              </a>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -345,6 +382,18 @@ export async function VentasConfig({ supabase, mp, saved, bankSaved }: { supabas
           </form>
         )}
       </div>
+
+      <form id="tpct" action={saveTpct} className="card scroll-mt-4 flex flex-wrap items-end gap-3 p-4">
+        <label className="min-w-0 flex-1 space-y-1 text-sm">
+          <b className="block">Descuento por pagar con transferencia</b>
+          <span className="muted block text-xs">Se descuenta solo al elegir transferencia (al contratar, al renovar y al subir de plan). 0 = sin descuento.</span>
+          <span className="flex items-center gap-2">
+            <input name="tpct" type="number" min={0} max={30} step={1} defaultValue={Number((offer as { tpct?: number } | null)?.tpct ?? 3)} className={`${field} !w-24`} />
+            <span className="muted">%</span>
+          </span>
+        </label>
+        <button className="btn btn-outline !min-h-11 !w-auto px-4 text-sm">Guardar</button>
+      </form>
 
       <form id="banco" action={saveBank} className="card scroll-mt-4 space-y-3 p-4">
         <b className="block">🏦 Tus datos para cobrar planes por transferencia</b>

@@ -96,7 +96,29 @@ ${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:au
       const when = its[0] ? fmt(its[0].starts_at) : "";
       if (await brevo("confirmacion", { email: r.email, name: r.name }, String(r.biz_name), `Turno confirmado en ${r.biz_name}${when ? ` · ${when} h` : ""}`, html)) n++;
     }
-    return Response.json({ ok: true, conf: n });
+    // Turno reprogramado (por el cliente o por el negocio): mail con el día y el horario nuevos.
+    let mv = 0;
+    const { data: moved } = await sb.rpc("move_mail_take", { p_limit: 50 });
+    for (const r of moved ?? []) {
+      const logo = absUrl(r.logo ?? undefined);
+      const first = String(r.name ?? "").trim().split(" ")[0];
+      const when = new Intl.DateTimeFormat("es-AR", { timeZone: r.tz, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.starts_at));
+      const link = r.token ? `${SITE}/pedido/${r.token}/turno/${r.booking}` : `${SITE}/${r.slug}`;
+      const html = `<div style="background:#070605;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:480px;margin:auto;background:#0f0d0a;border:1px solid #3a2f1c;border-radius:18px;overflow:hidden;color:#f3ede2">
+<div style="padding:24px 24px 8px;text-align:center">
+${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:auto;margin:0 auto 12px;display:block">` : ""}
+<p style="color:#d4aa55;letter-spacing:3px;font-size:11px;text-transform:uppercase;margin:0 0 8px">Turno reprogramado</p>
+<h1 style="font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:bold">${first ? `¡Hola ${esc(first)}!` : "¡Hola!"} Tu turno tiene nuevo horario</h1>
+<p style="font-size:15px;line-height:1.5;margin:0;color:#cfc6b6">Te esperamos en <b style="color:#f3ede2">${esc(r.biz_name)}</b> en la nueva fecha:</p>
+</div>
+<div style="padding:8px 24px"><table role="presentation" style="width:100%"><tr><td style="padding:8px 0;font-size:15px;line-height:1.5;color:#f3ede2;border-bottom:1px solid #2b2418"><b>${esc(r.service)}</b><br><span style="color:#cfc6b6">📅 ${esc(when)} h</span></td></tr>${r.address ? `<tr><td style="padding:8px 0;font-size:15px;color:#f3ede2">📍 ${esc(r.address)}</td></tr>` : ""}</table></div>
+<div style="padding:16px 24px 6px;text-align:center"><a href="${esc(link)}" style="display:block;background:#d4aa55;color:#17130b;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Ver mi turno</a></div>
+<p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Un día antes te mandamos un recordatorio. 💛</p>
+</div></div>`;
+      if (await brevo("reprogramado", { email: r.email, name: r.name }, String(r.biz_name), `Tu turno en ${r.biz_name} cambió · ${when} h`, html)) mv++;
+    }
+    return Response.json({ ok: true, conf: n, moved: mv });
   }
 
   // Aviso al dueño: su plan vence en 3 días o menos (una vez por vencimiento).
