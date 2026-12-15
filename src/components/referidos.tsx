@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** Invitá a otro negocio: cuando contrata un plan superior a Esencial, a vos se te suma 1 mes gratis. */
+/** Invitá a otro negocio: cuando contrata Esencial o un plan superior, a vos se te suma 1 mes gratis. */
 export function Referidos({ slug, name, count }: { slug: string; name: string; count: number }) {
   const [ok, setOk] = useState(false);
   const link = `https://mats-multi.multimats.workers.dev/empezar?ref=${slug}`;
@@ -13,7 +13,7 @@ export function Referidos({ slug, name, count }: { slug: string; name: string; c
         <span className="text-3xl">🎁</span>
         <p className="text-[13.5px] leading-snug">
           <b className="block text-[15px]">Invitá y ganá 1 mes gratis</b>
-          Por cada negocio que se sume con tu link y contrate un plan superior a Esencial, te regalamos un mes. El plan Esencial no participa.
+          Por cada negocio que se sume con tu link y contrate el plan Esencial o uno superior, te regalamos un mes.
           {count > 0 && (
             <span className="brand block font-semibold">
               Ya trajiste {count} {count === 1 ? "negocio" : "negocios"} 🙌

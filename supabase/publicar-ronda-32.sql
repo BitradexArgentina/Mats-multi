@@ -64,7 +64,7 @@ returns jsonb language sql stable security definer set search_path to '' as $fun
   where o.access_token = p_token and length(p_token) >= 32;
 $function$;
 
--- 6) Referidos: el mes de regalo solo si el invitado paga un plan más caro que Esencial (inicial).
+-- 6) Referidos: el mes de regalo si el invitado paga Esencial (inicial) o un plan más caro (Solo no participa).
 create or replace function public.abono_paid(p_biz uuid, p_payment text, p_amount numeric, p_year boolean default false)
 returns text language plpgsql security definer set search_path to 'public' as $function$
 declare c public.platform_cfg%rowtype; v_min numeric; v_days int; b public.businesses%rowtype; v_founder boolean; v_tier text;
@@ -94,7 +94,7 @@ begin
    where id = p_biz;
   if b.ref_by is not null and not exists (select 1 from public.plan_payments where business_id = p_biz and ref_paid)
      and coalesce(nullif(c.plan_meta -> v_tier ->> 'price', '')::numeric, 0)
-         > coalesce(nullif(c.plan_meta -> 'inicial' ->> 'price', '')::numeric, 0) then
+         >= coalesce(nullif(c.plan_meta -> 'inicial' ->> 'price', '')::numeric, 0) then
     update public.businesses set active_until = greatest(now(), coalesce(active_until, now())) + make_interval(days => c.plan_days), status = 'active'
      where id = b.ref_by;
     update public.plan_payments set ref_paid = true where business_id = p_biz and mp_payment = p_payment;
