@@ -7,7 +7,7 @@ import { IconArrow, IconAward, IconCard, IconCheck, IconLock, IconMail, IconSpar
 function Shot({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
   return (
     <div className={`relative rounded-[42px] border border-[var(--gold-line)] bg-[#050505] p-[9px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,226,160,.18)] ${className}`}>
-      <img src={src} alt={alt} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
+      <img src={src} alt={alt} loading="lazy" decoding="async" className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function LandingAcademia() {
         </div>
         <div className="relative mx-auto w-full max-w-[250px]">
           <div aria-hidden className="absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.2),transparent)]" />
-          <Shot src="/landing/demo/campus.jpg" alt="Campus de la academia demo Lingua Idiomas" className="relative" />
+          <Shot src="/landing/demo/campus.webp" alt="Campus de la academia demo Lingua Idiomas" className="relative" />
         </div>
       </div>
 

@@ -22,16 +22,16 @@ type Offer = Awaited<ReturnType<typeof matsOffer>>;
 
 /* ---------- piezas de diseño ---------- */
 
-function Phone({ src, alt, className = "", made = false }: { src: string; alt: string; className?: string; made?: boolean }) {
+function Phone({ src, alt, className = "", made = false, eager = false }: { src: string; alt: string; className?: string; made?: boolean; eager?: boolean }) {
   return (
     <div className={`relative ${className}`}>
       <div className="relative rounded-[42px] border border-[var(--gold-line)] bg-[#050505] p-[9px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.95),0_0_0_1px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,226,160,.18)]">
-        <img src={src} alt={alt} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
+        <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" fetchPriority={eager ? "high" : "auto"} className="block aspect-[390/844] w-full rounded-[34px] object-cover object-top" />
       </div>
       {made && (
         <div className="mt-3 flex items-center justify-center gap-2">
           <span className="text-[10px] uppercase tracking-[.2em] text-[var(--soft)]">Hecho con</span>
-          <img src="/brand/mats-logo-foot.webp" alt="Mats" className="h-auto w-[78px]" />
+          <img src="/brand/mats-logo-foot.webp" alt="Mats" loading="lazy" decoding="async" className="h-auto w-[78px]" />
         </div>
       )}
     </div>
@@ -61,21 +61,21 @@ const PAINS = [
 
 const SHOWCASE: { img: string; kicker: string; title: string; text: string; points: string[]; wide?: boolean }[] = [
   {
-    img: "/landing/demo/turnero.jpg",
+    img: "/landing/demo/turnero.webp",
     kicker: "Turnero 24 h",
     title: "Reservan solos, a cualquier hora",
     text: "Eligen el día y el horario libre, dejan la seña y listo. El sistema bloquea cada horario al instante: dos turnos jamás se pisan.",
     points: ["Horarios por profesional, con francos", "Seña por Mercado Pago o transferencia", "El cliente reprograma o cancela solo"],
   },
   {
-    img: "/landing/demo/servicios.jpg",
+    img: "/landing/demo/servicios.webp",
     kicker: "Tu vidriera",
     title: "Una tienda que se ve como una marca de lujo",
     text: "Tu banner, tu logo y tus colores. Cada servicio con su foto, duración y precio, para que tu cliente elija sin escribirte.",
     points: ["Tu link propio para Instagram y WhatsApp", "Gift cards, promos y novedades", "Código QR listo para imprimir"],
   },
   {
-    img: "/landing/tarjeta-turno.jpg",
+    img: "/landing/tarjeta-turno.webp",
     kicker: "Después de reservar",
     title: "Su tarjeta de turno, lista para compartir",
     text: "Cada cliente recibe una tarjeta premium con tu logo, su nombre y su servicio. La sube a su historia y te etiqueta: publicidad gratis en cada reserva.",
@@ -83,7 +83,7 @@ const SHOWCASE: { img: string; kicker: string; title: string; text: string; poin
     wide: true,
   },
   {
-    img: "/landing/gift-card.jpg",
+    img: "/landing/gift-card.webp",
     kicker: "Gift cards",
     title: "Vendé gift cards con tu marca",
     text: "Tus clientes regalan un servicio o un monto desde tu tienda. La gift card llega digital, lista para mandar por WhatsApp, imprimir o subir a la historia. Ventas extra y clientes nuevos que llegan regalados.",
@@ -170,7 +170,7 @@ export default function Home() {
           </div>
           <div className="relative mx-auto w-full max-w-[290px]">
             <div aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(212,170,85,.22),transparent)]" />
-            <Phone src="/landing/demo/aura-estetica.jpg" alt="Tienda demo Aura Estética" className="relative" />
+            <Phone src="/landing/demo/aura-estetica.webp" alt="Tienda demo Aura Estética" className="relative" eager />
             <div className="card !absolute -left-10 bottom-[7%] hidden w-[190px] !rounded-2xl p-3.5 sm:block">
               <p className="eyebrow !text-[9.5px]">Nueva reserva</p>
               <b className="mt-1 block text-[14px]">Lifting de pestañas</b>
@@ -548,7 +548,7 @@ function Demos() {
         {DEMOS.map((d) => (
           <div key={d.slug} className="w-[230px] shrink-0 snap-center space-y-5 lg:w-auto">
             <Link href={`/${d.slug}`} className="block transition hover:-translate-y-1">
-              <Phone src={`/landing/demo/${d.slug}.jpg`} alt={`Tienda demo ${d.name}`} made />
+              <Phone src={`/landing/demo/${d.slug}.webp`} alt={`Tienda demo ${d.name}`} made />
             </Link>
             <div className="space-y-2 pt-1 text-center">
               <p className="eyebrow !text-[10px] lg:truncate" title={d.rubro}>{d.rubro}</p>
@@ -594,7 +594,7 @@ function AcademyDemos() {
         {DEMOS.map((d) => (
           <div key={d.slug} className="w-[230px] shrink-0 snap-center space-y-5 lg:w-auto">
             <Link href={`/${d.slug}/academia`} className="block transition hover:-translate-y-1">
-              <Phone src={`/landing/demo/aca-${d.slug}.jpg`} alt={`Academia demo ${d.name}`} made />
+              <Phone src={`/landing/demo/aca-${d.slug}.webp`} alt={`Academia demo ${d.name}`} made />
             </Link>
             <div className="space-y-2 pt-1 text-center">
               <p className="eyebrow !text-[10px]">Academia</p>
