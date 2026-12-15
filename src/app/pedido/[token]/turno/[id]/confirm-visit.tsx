@@ -6,9 +6,10 @@ import { createClient } from "@/lib/supabase/client";
 /**
  * «Confirmo que voy»: el cliente confirma su turno con un toque desde el recordatorio por email.
  * Si viene del botón del mail (?ok=1) se confirma solo al abrir la página.
+ * Una sola vez por horario: si ya confirmó (done) se muestra confirmado; si el turno se reprograma, vuelve a pedirlo.
  */
-export function ConfirmVisit({ token, id, auto, bizName }: { token: string; id: string; auto: boolean; bizName: string }) {
-  const [st, setSt] = useState<"idle" | "busy" | "ok" | "err">("idle");
+export function ConfirmVisit({ token, id, auto, bizName, done = false }: { token: string; id: string; auto: boolean; bizName: string; done?: boolean }) {
+  const [st, setSt] = useState<"idle" | "busy" | "ok" | "err">(done ? "ok" : "idle");
   const once = useRef(false);
   async function go() {
     setSt("busy");
@@ -16,7 +17,7 @@ export function ConfirmVisit({ token, id, auto, bizName }: { token: string; id: 
     setSt(!error && (data as { ok?: boolean } | null)?.ok ? "ok" : "err");
   }
   useEffect(() => {
-    if (auto && !once.current) {
+    if (auto && !done && !once.current) {
       once.current = true;
       // Se confirma después de pintar, para que se vea el cartel mientras tanto.
       const t = setTimeout(go, 0);

@@ -68,6 +68,19 @@ Deno.serve(async (req: Request) => {
       payload = JSON.stringify({ title: `${ev.icon} ${ev.title}`, body: ev.body, url: ev.url || "/", tag: `ev-${ev.id}` });
       const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", ev.business_id);
       userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
+    } else if (b.kind === "transfer") {
+      // Panel maestro: entró un comprobante de transferencia para aprobar. Va a los celulares de Mats (platform_admins).
+      const { data: t } = await sb.from("abono_transfers").select("id, business_id, amount, kind").eq("id", b.transfer).single();
+      if (!t) return new Response("sin transferencia", { status: 404 });
+      const { data: biz } = await sb.from("businesses").select("name").eq("id", t.business_id).single();
+      payload = JSON.stringify({
+        title: "💸 Transferencia para aprobar",
+        body: `${biz?.name ?? "Una tienda"} · ${money(t.amount)}${t.kind === "cambio" ? " · cambio de plan" : ""}`,
+        url: "/plataforma?s=solicitudes#transferencias",
+        tag: `tr-${t.id}`,
+      });
+      const { data: adm } = await sb.from("platform_admins").select("user_id");
+      userIds = (adm ?? []).map((m: { user_id: string }) => m.user_id);
     } else {
       return new Response("tipo desconocido", { status: 400 });
     }

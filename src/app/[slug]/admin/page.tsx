@@ -284,13 +284,21 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           <span className="min-w-0 flex-1">
             <b className="block text-[15px]">Armá tu tienda en 30 minutos</b>
             <span className="block text-[12.5px] text-[var(--soft)]">
-              Paso {Math.min(7, (biz.brand?.wz?.s ?? 0) + 1)} de 7: rubro, marca, equipo, precios, horarios, cobro y listo.
+              Paso {Math.min(8, (biz.brand?.wz?.s ?? 0) + 1)} de 8: rubro, datos, logo, equipo, precios, horarios, cobro y listo.
             </span>
           </span>
           <span className="text-[var(--pk)]">→</span>
         </Link>
       )}
       <SetupProgress slug={slug} steps={setup} />
+      {/* Guía corta para seguir mejorando (pedido Maty): a mano y discreta, sin tapar nada. */}
+      {owner && !wizard && (
+        <Link href={`/${slug}/admin/guia`} className="flex items-center gap-2.5 rounded-xl border border-[var(--hair)] px-3 py-2.5 text-[13px] text-[var(--soft)] transition hover:brightness-125">
+          <span className="text-[16px]">🧭</span>
+          <span className="min-w-0 flex-1">Seguí mejorando tu tienda: guía corta según tu plan</span>
+          <span className="text-[var(--pk)]">→</span>
+        </Link>
+      )}
 
       {/* Plan vigente e invitación al siguiente (solo el dueño, con plan pago). */}
       {owner && <PlanNow slug={slug} biz={biz} supabase={supabase} />}

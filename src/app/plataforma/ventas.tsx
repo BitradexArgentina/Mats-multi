@@ -6,7 +6,9 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { forget } from "@/lib/memo";
 import { createClient } from "@/lib/supabase/server";
+import { purgeSalesPages } from "@/lib/purge-pages";
 import { waLink } from "@/lib/whatsapp";
+import { TransferActions } from "./transfer-actions";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 type Signup = { id: string; created_at: string; business: string; slug: string; owner: string; email: string; phone: string; city: string | null; status: string; business_id: string | null; toast?: boolean };
@@ -186,6 +188,7 @@ async function saveSales(form: FormData) {
     .eq("id", 1);
   revalidateTag("mats-offer", { expire: 0 });
   forget("mats-offer");
+  await purgeSalesPages();
   redirect("/plataforma?s=config&ok_ventas=1#ventas");
 }
 
@@ -197,6 +200,7 @@ async function saveMatsMp(form: FormData) {
   const { error } = await supabase.rpc("platform_set_mp", { p_token: off ? null : tok });
   revalidateTag("mats-offer", { expire: 0 });
   forget("mats-offer");
+  await purgeSalesPages();
   redirect(`/plataforma?s=config&mp=${error ? "error" : off ? "off" : "ok"}#ventas`);
 }
 
@@ -207,6 +211,7 @@ async function saveTpct(form: FormData) {
   await supabase.rpc("platform_set_transfer_pct", { p: Math.max(0, Math.min(30, Number(form.get("tpct")) || 0)) });
   forget("mats-offer");
   revalidateTag("stores", { expire: 0 });
+  await purgeSalesPages();
   redirect("/plataforma?s=config#tpct");
 }
 
@@ -217,15 +222,19 @@ async function saveBank(form: FormData) {
   await supabase.rpc("platform_set_bank", { p: { alias: v("alias", 40), cbu: v("cbu", 30), titular: v("titular", 80), banco: v("banco", 60), cuit: v("cuit", 20) } });
   revalidateTag("stores", { expire: 0 });
   forget("mats-bank");
+  await purgeSalesPages();
   redirect("/plataforma?s=config&ok_bank=1#banco");
 }
 
-async function reviewTransfer(id: number, ok: boolean) {
+async function reviewTransfer(id: number, ok: boolean): Promise<{ error?: string }> {
   "use server";
   const supabase = await admin();
-  const { error } = await supabase.rpc("platform_transfer_review", { p_id: id, p_ok: ok });
-  revalidatePath("/", "layout");
-  redirect(`/plataforma?s=solicitudes${error ? `&error=${encodeURIComponent(error.message.slice(0, 120))}` : ""}#transferencias`);
+  const { data, error } = await supabase.rpc("platform_transfer_review", { p_id: id, p_ok: ok });
+  // Sin redirect: la tarjeta se actualiza al instante (botón de WhatsApp incluido) y el resto del panel se refresca solo.
+  revalidatePath("/plataforma");
+  if (error) return { error: error.message.slice(0, 120) };
+  const r = String(data ?? "ok");
+  return r === "ok" || r === "ya_revisado" ? {} : { error: r === "monto_menor" ? "el monto es menor al precio del plan" : r };
 }
 
 /** Mensaje de WhatsApp que manda Mats al aprobar (texto pedido por Maty, sin cambios). */
@@ -277,26 +286,7 @@ export async function Transferencias({ supabase }: { supabase: Sb }) {
                 </small>
               </div>
             </div>
-            {t.status === "pendiente" && (
-              <div className="grid grid-cols-2 gap-2">
-                <form action={reviewTransfer.bind(null, t.id, true)}>
-                  <button className="btn btn-primary !min-h-11 w-full text-sm">✓ Aprobar</button>
-                </form>
-                <form action={reviewTransfer.bind(null, t.id, false)}>
-                  <button className="btn btn-outline !min-h-11 w-full text-sm">Rechazar</button>
-                </form>
-              </div>
-            )}
-            {t.phone && ok && (
-              <a href={waLink(t.phone, PAID_MSG)} target="_blank" rel="noreferrer" className="btn btn-outline !min-h-11 w-full gap-2 !border-emerald-400/50 text-sm !text-emerald-300">
-                <Soc k="wa" size={20} /> Avisar por WhatsApp que el pago se acreditó
-              </a>
-            )}
-            {t.phone && !ok && (
-              <a href={waLink(t.phone, `¡Hola! Te escribo de Multi Mats por la transferencia de ${t.name}.`)} target="_blank" rel="noreferrer" className="block text-center text-[12.5px] text-[var(--pk)] underline">
-                Escribir por WhatsApp
-              </a>
-            )}
+            <TransferActions id={t.id} status={t.status} phone={t.phone} name={t.name} paidMsg={PAID_MSG} act={reviewTransfer} />
           </div>
         );
       })}

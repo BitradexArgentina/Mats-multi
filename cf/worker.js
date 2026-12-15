@@ -11,6 +11,15 @@ const SKIP = /^\/(?:_next|api|auth|login|salir|restablecer|plataforma|pedido|cal
 const mem = new Map(); // key -> {t, status, headers, body}
 const busy = new Set();
 
+// Segunda memoria, compartida entre instancias (KV gratis: 100.000 lecturas y 1.000 escrituras por día).
+// Solo la página de ventas y la de contratar, sin parámetros: se arman como mucho cada 10 minutos
+// (≈ 300 escrituras por día en total). Al guardar planes o promos desde el Panel maestro se borran al instante.
+const KV_PAGES = new Set(["/", "/comprar"]);
+const KV_FRESH = 10 * 60_000;
+const KV_MAX = 24 * 3600_000;
+const kvKey = (url) => "p:" + url.pathname;
+const kvAt = new Map(); // key -> cuándo se guardó en KV por última vez (para no escribir de más)
+
 function keyOf(req, url) {
   if (req.method !== "GET") return null;
   if (SKIP.test(url.pathname)) return null;
@@ -22,7 +31,7 @@ function keyOf(req, url) {
   return url.pathname + url.search + "#" + rsc;
 }
 
-async function store(key, res) {
+async function store(key, res, kv, url) {
   if (res.status !== 200 || res.headers.has("set-cookie")) return res;
   const ct = res.headers.get("content-type") || "";
   if (!/text\/html|text\/x-component/.test(ct)) return res;
@@ -31,6 +40,12 @@ async function store(key, res) {
   if (mem.size >= MAX) mem.delete(mem.keys().next().value);
   mem.delete(key);
   mem.set(key, { t: Date.now(), headers, body });
+  if (kv && url && Date.now() - (kvAt.get(key) || 0) >= KV_FRESH) {
+    kvAt.set(key, Date.now());
+    try {
+      await kv.put(kvKey(url), body, { metadata: { t: Date.now(), h: headers } });
+    } catch {}
+  }
   return build(mem.get(key), "MISS");
 }
 
@@ -50,13 +65,39 @@ export default {
     const e = mem.get(key);
     const age = e ? Date.now() - e.t : Infinity;
     if (e && age < FRESH) return build(e, "HIT");
+    const kv = env.PAGES && key.endsWith("#doc") && !new URL(request.url).search && KV_PAGES.has(new URL(request.url).pathname) ? env.PAGES : null;
+    if (kv) {
+      try {
+        const url = new URL(request.url);
+        const { value, metadata } = await kv.getWithMetadata(kvKey(url), { type: "arrayBuffer" });
+        if (metadata?.t) kvAt.set(key, metadata.t);
+        const kvAge = metadata?.t ? Date.now() - metadata.t : Infinity;
+        // Con copia propia vencida, solo sirve la de KV si es reciente; sin copia, también una más vieja (y se renueva).
+        if (value && (kvAge < KV_FRESH || (!e && kvAge < KV_MAX))) {
+          const hit = { t: Date.now() - Math.min(Date.now() - metadata.t, FRESH), headers: metadata.h, body: value };
+          if (mem.size >= MAX) mem.delete(mem.keys().next().value);
+          mem.set(key, hit);
+          if (Date.now() - metadata.t >= KV_FRESH && !busy.has(key)) {
+            busy.add(key);
+            ctx.waitUntil(
+              open
+                .fetch(new Request(request), env, ctx)
+                .then((r) => store(key, r, kv, url))
+                .catch(() => {})
+                .finally(() => busy.delete(key)),
+            );
+          }
+          return build(hit, "KV");
+        }
+      } catch {}
+    }
     if (e && age < STALE) {
       if (!busy.has(key)) {
         busy.add(key);
         ctx.waitUntil(
           open
             .fetch(request.clone ? new Request(request) : request, env, ctx)
-            .then((r) => store(key, r))
+            .then((r) => store(key, r, kv, new URL(request.url)))
             .catch(() => {})
             .finally(() => busy.delete(key)),
         );
@@ -65,7 +106,7 @@ export default {
     }
     const res = await open.fetch(request, env, ctx);
     try {
-      return await store(key, res);
+      return await store(key, res, kv, new URL(request.url));
     } catch {
       return res;
     }

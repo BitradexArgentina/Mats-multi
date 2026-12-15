@@ -26,7 +26,7 @@ export async function PayGate({ biz, supabase, owner }: { biz: Business; supabas
 
 /** Tienda nueva: hasta terminar el asistente, el panel lleva al asistente (el avance queda guardado). */
 export function WizardGate({ biz }: { biz: Business }) {
-  const step = Math.min(7, (biz.brand?.wz?.s ?? 0) + 1);
+  const step = Math.min(8, (biz.brand?.wz?.s ?? 0) + 1);
   return (
     <section className="mx-auto max-w-md space-y-4 pt-2 text-center">
       <p className="eyebrow">Primero, tu tienda</p>
@@ -34,12 +34,12 @@ export function WizardGate({ biz }: { biz: Business }) {
       <p className="text-[14.5px] text-[var(--soft)]">
         Son unos minutos y queda lista para recibir reservas. Lo que ya cargaste está guardado: seguís desde donde quedaste. Al terminar se habilita todo el panel.
       </p>
-      <div className="mx-auto flex max-w-xs gap-1" aria-label={`Paso ${step} de 7`}>
-        {Array.from({ length: 7 }, (_, i) => (
+      <div className="mx-auto flex max-w-xs gap-1" aria-label={`Paso ${step} de 8`}>
+        {Array.from({ length: 8 }, (_, i) => (
           <i key={i} className={`h-1.5 flex-1 rounded-full ${i < step - 1 ? "bg-[var(--pk)]" : i === step - 1 ? "bg-[var(--pk)] opacity-60" : "bg-[var(--hair)]"}`} />
         ))}
       </div>
-      <p className="muted text-[12.5px]">Paso {step} de 7</p>
+      <p className="muted text-[12.5px]">Paso {step} de 8</p>
       <Link href={`/${biz.slug}/admin/empezar`} className="btn btn-primary !min-h-14 w-full text-[16px]">
         {step > 1 ? "Seguir configurando" : "Empezar"}
       </Link>

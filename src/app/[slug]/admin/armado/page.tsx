@@ -9,7 +9,8 @@ import { MatsWa } from "@/components/mats-wa";
 import { PhotoBag } from "@/components/photo-bag";
 import { requireMember, txt } from "@/lib/admin";
 import { RUBROS } from "@/lib/rubros";
-import { HOURS_PRESETS, REQ_STATUS, setupIncluded, type SetupRequest } from "@/lib/setup";
+import { formatPrice } from "@/lib/format";
+import { HOURS_PRESETS, REQ_STATUS, SETUP_EXTRAS, setupIncluded, setupTotal, type SetupCfg, type SetupRequest } from "@/lib/setup";
 
 export const metadata = { title: "Que te armen la tienda" };
 
@@ -26,6 +27,12 @@ async function save(slug: string, id: string | null, form: FormData) {
   "use server";
   const { biz, supabase, owner } = await requireMember(slug);
   if (!owner) redirect(`/${slug}/admin?oops=NO_AUTORIZADO`);
+  const [{ data: meta }, { data: cfgRaw }] = await Promise.all([supabase.rpc("plan_meta"), supabase.rpc("setup_info")]);
+  const cfg = (cfgRaw ?? {}) as SetupCfg;
+  const inc = setupIncluded(biz, meta as Record<string, { setup_inc?: boolean }>);
+  if (!inc && !(Number(cfg.price) > 0)) redirect(`/${slug}/admin/armado`);
+  const extras = SETUP_EXTRAS.filter((e) => Number(cfg[e.key]) > 0 && form.get(`x_${e.key}`) === "on").map((e) => e.key);
+  if ((cfg.terms || cfg.inc || cfg.client) && form.get("terms_ok") !== "on") redirect(`/${slug}/admin/armado?err=${encodeURIComponent("Leé y aceptá las condiciones del armado para enviar el pedido.")}`);
   const https = (u: string) => /^https:\/\//.test(u) && u.includes(`/media/${biz.id}/`);
   const data: SetupRequest["data"] = {
     rubro: txt(form, "rubro", 40),
@@ -38,6 +45,10 @@ async function save(slug: string, id: string | null, form: FormData) {
     photos: form.getAll("photo").map(String).filter(https).slice(0, 20),
     instagram: txt(form, "instagram", 120),
     notes: txt(form, "notes", 1500),
+    extras,
+    inc,
+    total: setupTotal(cfg, inc, extras),
+    terms_ok: true,
   };
   if (!data.list && !data.photos?.length && !data.notes) redirect(`/${slug}/admin/armado?err=${encodeURIComponent("Pegá tu lista de servicios con precios (o contanos qué hacés en «Comentarios»).")}`);
   const { error } = id
@@ -52,16 +63,21 @@ async function Armado({ params, searchParams }: Pick<PageProps<"/[slug]/admin/ar
   const sp = await searchParams;
   const { biz, supabase, owner } = await requireMember(slug);
   if (!owner) return <NoAccess owner />;
-  const [{ data: meta }, { data: reqRow }] = await Promise.all([
+  const [{ data: meta }, { data: reqRow }, { data: cfgRaw }] = await Promise.all([
     supabase.rpc("plan_meta"),
     supabase.from("setup_requests").select("*").eq("business_id", biz.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc("setup_info"),
   ]);
+  const cfg = (cfgRaw ?? {}) as SetupCfg;
+  const price = Number(cfg.price) || 0;
+  const offer = SETUP_EXTRAS.filter((e) => Number(cfg[e.key]) > 0);
   const req = reqRow as SetupRequest | null;
   const inc = setupIncluded(biz, meta as Record<string, { setup_inc?: boolean }>);
   const d = req?.data ?? {};
   const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]";
 
-  if (!inc && !req)
+  // Sin armado en el plan y sin precio cargado por Mats: se consulta por WhatsApp (como antes).
+  if (!inc && !req && price <= 0)
     return (
       <section className="mx-auto max-w-2xl space-y-4">
         <h1 className="title-grad text-3xl">¿Querés que te armemos la tienda?</h1>
@@ -82,9 +98,45 @@ async function Armado({ params, searchParams }: Pick<PageProps<"/[slug]/admin/ar
   return (
     <section className="mx-auto max-w-2xl space-y-4">
       <div className="space-y-1">
-        <p className="eyebrow">Configuración incluida</p>
+        <p className="eyebrow">{inc ? "Configuración incluida" : "Armado de tienda"}</p>
         <h1 className="title-grad text-3xl">Te armamos la tienda</h1>
         <p className="muted text-sm">Mandanos todo en este formulario, sin WhatsApp de por medio. Nosotros cargamos servicios, fotos, logo, banner y horarios. Lo único que queda para vos son tus datos de cobro: esos no los vemos.</p>
+      </div>
+      <div className="card space-y-2 p-4 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <b>Armado completo de la tienda</b>
+          <b className={inc ? "text-emerald-300" : "brand"}>{inc ? "Incluido en tu plan" : `${formatPrice(price, "ARS")} · pago único`}</b>
+        </div>
+        {!inc && <p className="muted text-[12.5px]">Cuando mandes el pedido te escribimos por WhatsApp para coordinar el pago y arrancamos.</p>}
+        {(cfg.inc || cfg.client || cfg.terms) && (
+          <details className="group rounded-xl border border-[var(--hair)] [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 font-semibold">
+              Qué incluye y condiciones
+              <span className="text-[18px] font-light leading-none text-[var(--pk)] transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <div className="space-y-3 px-3 pb-3 text-[13px] leading-relaxed">
+              {cfg.inc && (
+                <div>
+                  <p className="eyebrow !text-[9.5px]">Qué incluye</p>
+                  <p className="whitespace-pre-line">{cfg.inc}</p>
+                </div>
+              )}
+              {cfg.client && (
+                <div>
+                  <p className="eyebrow !text-[9.5px]">Qué nos mandás vos</p>
+                  <p className="whitespace-pre-line">{cfg.client}</p>
+                </div>
+              )}
+              {cfg.terms && (
+                <div>
+                  <p className="eyebrow !text-[9.5px]">Condiciones</p>
+                  <p className="whitespace-pre-line">{cfg.terms}</p>
+                </div>
+              )}
+            </div>
+          </details>
+        )}
+        {req?.data.total ? <p className="text-[12.5px]">Total de tu pedido: <b>{formatPrice(req.data.total, "ARS")}</b></p> : null}
       </div>
       {sp.ok === "1" && <p className="card border-emerald-400/40 p-3 text-sm text-emerald-200">✅ ¡Recibimos tu pedido! Te avisamos por WhatsApp cuando tu tienda esté lista. Mientras esté en «Pedido» lo podés corregir.</p>}
       {typeof sp.err === "string" && <p className="card border-red-400/40 p-3 text-sm text-red-300">{sp.err}</p>}
@@ -156,6 +208,27 @@ async function Armado({ params, searchParams }: Pick<PageProps<"/[slug]/admin/ar
             <input name="instagram" defaultValue={d.instagram ?? ""} maxLength={120} placeholder="Tu Instagram (ej: @minegocio)" className={field} />
             <textarea name="notes" rows={4} defaultValue={d.notes ?? ""} maxLength={1500} placeholder="Comentarios: qué querés destacar, promociones, profesionales, dirección…" className={field} />
           </div>
+          {offer.length > 0 && (
+            <div className="card space-y-3 p-4">
+              <b className="block">6. ¿Querés sumar algo más? (opcional)</b>
+              {offer.map((e) => (
+                <label key={e.key} className="flex items-start gap-2.5 rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-2.5 text-sm">
+                  <input type="checkbox" name={`x_${e.key}`} defaultChecked={d.extras?.includes(e.key)} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
+                  <span className="min-w-0 flex-1">
+                    <b className="block font-semibold">{e.label}</b>
+                    <small className="muted">{e.hint}</small>
+                  </span>
+                  <b className="brand shrink-0">+{formatPrice(Number(cfg[e.key]), "ARS")}</b>
+                </label>
+              ))}
+            </div>
+          )}
+          {(cfg.inc || cfg.client || cfg.terms) && (
+            <label className="flex items-start gap-2.5 text-sm">
+              <input type="checkbox" name="terms_ok" required defaultChecked={!!d.terms_ok} className="mt-0.5 h-5 w-5 accent-[var(--pk)]" />
+              <span>Leí qué incluye el armado y sus condiciones, y estoy de acuerdo.</span>
+            </label>
+          )}
           <Save>{req ? "Guardar cambios del pedido" : "Enviar mi pedido"}</Save>
         </form>
       )}

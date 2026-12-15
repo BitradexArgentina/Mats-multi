@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import type { MatsBank } from "@/types/db";
 
-export type BuyPlan = { k: string; label: string; hint: string; price: number; pros: number; proPrice: number };
+export type BuyPlan = { k: string; label: string; hint: string; price: number; pros: number; proPrice: number; lim?: string };
 
 const ERR: Record<string, string> = {
   PLAN: "Ese plan ya no está disponible. Elegí otro.",
@@ -207,7 +207,7 @@ export function BuyFlow({ plans, mp, wa, months, bank, tpct = 3 }: { plans: BuyP
                 <b className="block text-[15px] font-semibold">{p.label}</b>
                 <small className="block text-[12.5px] leading-snug text-[var(--soft)]">{p.hint}</small>
                 <small className="block text-[12.5px] text-[var(--soft)]">
-                  Incluye {p.pros} profesional{p.pros === 1 ? "" : "es"}
+                  {p.lim ? `Incluye ${p.lim.replace(/^./, (c) => c.toLowerCase())}` : `Incluye ${p.pros} profesional${p.pros === 1 ? "" : "es"}`}
                 </small>
               </span>
               <b className="price shrink-0 text-[18px]">{formatPrice(p.price, "ARS")}</b>

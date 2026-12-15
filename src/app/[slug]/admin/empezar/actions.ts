@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireMember, num, txt } from "@/lib/admin";
 import { refreshStore } from "@/lib/business";
 import { RUBROS } from "@/lib/rubros";
+import { WELCOME_MAX } from "@/lib/texts";
 import { copyItems, designOf, DAY_KEYS, hideItems, pasteItems, presetDays, staffFor } from "@/lib/setup";
 import type { Brand, Business, DaySchedule, Item } from "@/types/db";
 
@@ -63,7 +64,41 @@ export async function stepRubro(slug: string, form: FormData) {
   return next(slug, fresh, 1, {}, { ...designOf(demo.brand), wz: { rubro } });
 }
 
-/** Paso 2: nombre, color, logo y banner (las imágenes ya vienen subidas desde el navegador). */
+/**
+ * Paso 2: datos del negocio (pedido Maty): nombre y WhatsApp obligatorios; dirección, redes y descripción opcionales.
+ * Se guardan donde ya los usa la tienda (contact y brand), así quedan iguales a editarlos desde Marca.
+ */
+export async function stepDatos(slug: string, form: FormData) {
+  const { fresh } = await ctx(slug);
+  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=2&err=${encodeURIComponent(e)}`);
+  const name = txt(form, "name", 60);
+  const wa = txt(form, "whatsapp", 20).replace(/\D/g, "");
+  if (!name) back("Escribí el nombre de tu negocio.");
+  if (wa.length < 8) back("Escribí tu WhatsApp con código de país y de área, sin espacios. Ej: 5491122334455");
+  const maps = txt(form, "maps", 1000);
+  const c = fresh.contact ?? {};
+  const about = txt(form, "about", 600);
+  return next(
+    slug,
+    fresh,
+    2,
+    {
+      name,
+      contact: {
+        ...c,
+        whatsapp: wa,
+        address: txt(form, "address", 200),
+        maps: /^https:\/\//.test(maps) ? maps : "",
+        instagram: txt(form, "instagram", 60).replace(/^@/, ""),
+        facebook: txt(form, "facebook", 200).replace(/^@/, ""),
+        tiktok: txt(form, "tiktok", 60).replace(/^@/, ""),
+      },
+    },
+    { welcome: txt(form, "welcome", WELCOME_MAX), studio: { ...(fresh.brand?.studio ?? {}), about } },
+  );
+}
+
+/** Paso 3: nombre, color, logo y banner (las imágenes ya vienen subidas desde el navegador). */
 export async function stepMarca(slug: string, form: FormData) {
   const { fresh } = await ctx(slug);
   const ok = (u: string) => (/^https:\/\//.test(u) ? u : undefined);
@@ -73,16 +108,16 @@ export async function stepMarca(slug: string, form: FormData) {
   return next(
     slug,
     fresh,
-    2,
+    3,
     { name: txt(form, "name", 60) || fresh.name },
     { ...(logo ? { logo } : {}), ...(cover ? { cover } : {}), ...(primary ? { primary, accent: primary, palette: primary } : {}) },
   );
 }
 
-/** Paso 3: tu equipo. Quiénes atienden (cada uno con su agenda). Nuevos arrancan con el horario del negocio. */
+/** Paso 4: tu equipo. Quiénes atienden (cada uno con su agenda). Nuevos arrancan con el horario del negocio. */
 export async function stepEquipo(slug: string, form: FormData) {
   const { supabase, fresh } = await ctx(slug);
-  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=3&err=${encodeURIComponent(e)}`);
+  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=4&err=${encodeURIComponent(e)}`);
   const ids = form.getAll("sid").map(String);
   const names: string[] = [];
   for (const id of ids) {
@@ -105,13 +140,13 @@ export async function stepEquipo(slug: string, form: FormData) {
     }
   }
   if (bad) back(bad);
-  return next(slug, fresh, 3);
+  return next(slug, fresh, 4);
 }
 
-/** Paso 4: precios en una sola pantalla (servicio o producto, precio anterior, quién lo hace) y sumar nuevos. */
+/** Paso 5: precios en una sola pantalla (servicio o producto, precio anterior, quién lo hace) y sumar nuevos. */
 export async function stepPrecios(slug: string, form: FormData) {
   const { supabase, fresh } = await ctx(slug);
-  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=4&err=${encodeURIComponent(e)}`);
+  const back = (e: string) => redirect(`/${slug}/admin/empezar?p=5&err=${encodeURIComponent(e)}`);
   const { data: team } = await supabase.from("staff").select("id").eq("business_id", fresh.id).eq("active", true).order("sort").order("created_at");
   const valid = new Set((team ?? []).map((x) => x.id as string));
   const money = (k: string) => Math.max(0, Math.round(Number(String(form.get(k) ?? "").replace(/\D/g, "")) || 0));
@@ -188,15 +223,15 @@ export async function stepPrecios(slug: string, form: FormData) {
     if (bad) back(bad);
     // Con lista nueva, se queda en el mismo paso para revisar los precios.
     refreshStore(slug, fresh.id);
-    redirect(`/${slug}/admin/empezar?p=4&ok=1`);
+    redirect(`/${slug}/admin/empezar?p=5&ok=1`);
   }
   refreshStore(slug, fresh.id);
   revalidatePath(`/${slug}`, "layout");
-  if (form.get("stay") === "1") redirect(`/${slug}/admin/empezar?p=4&ok=2`);
-  return next(slug, fresh, 4);
+  if (form.get("stay") === "1") redirect(`/${slug}/admin/empezar?p=5&ok=2`);
+  return next(slug, fresh, 5);
 }
 
-/** Paso 5: horarios con un toque y seña. También se aplican al profesional. */
+/** Paso 6: horarios con un toque y seña. También se aplican al profesional. */
 export async function stepHorarios(slug: string, form: FormData) {
   const { supabase, fresh } = await ctx(slug);
   const preset = txt(form, "preset", 20);
@@ -210,7 +245,7 @@ export async function stepHorarios(slug: string, form: FormData) {
       days[k] = { on: form.get(`on${k}`) === "on" && to > from, from, to };
     }
   }
-  if (!Object.values(days).some((d) => d.on)) redirect(`/${slug}/admin/empezar?p=5&err=${encodeURIComponent("Elegí al menos un día de atención.")}`);
+  if (!Object.values(days).some((d) => d.on)) redirect(`/${slug}/admin/empezar?p=6&err=${encodeURIComponent("Elegí al menos un día de atención.")}`);
   const dep = Math.round(num(form, "dep", 0, 100, 30));
   // Solo a quienes usan el horario del negocio: los que tienen horario propio lo conservan.
   const { data: staff } = await supabase.from("staff").select("id,hours").eq("business_id", fresh.id).eq("active", true);
@@ -220,13 +255,13 @@ export async function stepHorarios(slug: string, form: FormData) {
     const h = (s.hours ?? {}) as { off?: string[] };
     await supabase.from("staff").update({ hours: { days, off: h.off ?? [] } }).eq("id", s.id);
   }
-  return next(slug, fresh, 5, { booking: { ...fresh.booking, days, dep } });
+  return next(slug, fresh, 6, { booking: { ...fresh.booking, days, dep } });
 }
 
-/** Paso 6: cómo te pagan. Solo el dueño real (Mats no ve ni toca estos datos). */
+/** Paso 7: cómo te pagan. Solo el dueño real (Mats no ve ni toca estos datos). */
 export async function stepCobro(slug: string, form: FormData) {
   const { supabase, fresh, payOwner } = await ctx(slug);
-  if (!payOwner) return next(slug, fresh, 6);
+  if (!payOwner) return next(slug, fresh, 7);
   const alias = txt(form, "alias", 40);
   const cbu = txt(form, "cbu", 22).replace(/\D/g, "");
   if (alias || cbu) {
@@ -235,17 +270,17 @@ export async function stepCobro(slug: string, form: FormData) {
       .from("businesses")
       .update({ payments: { ...p, transfer: true, alias, cbu: cbu.length === 22 ? cbu : p.cbu, titular: txt(form, "titular", 80) || p.titular, banco: txt(form, "banco", 80) || p.banco } })
       .eq("id", fresh.id);
-    if (error) redirect(`/${slug}/admin/empezar?p=6&err=${encodeURIComponent(error.message.includes("SOLO_DUENO") ? "Solo el dueño puede cargar los datos de cobro." : error.message.slice(0, 140))}`);
+    if (error) redirect(`/${slug}/admin/empezar?p=7&err=${encodeURIComponent(error.message.includes("SOLO_DUENO") ? "Solo el dueño puede cargar los datos de cobro." : error.message.slice(0, 140))}`);
   }
-  return next(slug, fresh, 6);
+  return next(slug, fresh, 7);
 }
 
-/** Paso 7: listo. Marca el asistente como terminado y vuelve al panel. */
+/** Paso 8: listo. Marca el asistente como terminado y vuelve al panel. */
 export async function finish(slug: string) {
   const { supabase, fresh } = await ctx(slug);
   await supabase
     .from("businesses")
-    .update({ brand: { ...fresh.brand, wz: { ...wzOf(fresh), s: 7, done: true } } })
+    .update({ brand: { ...fresh.brand, wz: { ...wzOf(fresh), s: 8, done: true } } })
     .eq("id", fresh.id);
   refreshStore(slug, fresh.id);
   redirect(`/${slug}/admin?bienvenida=1`);

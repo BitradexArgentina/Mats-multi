@@ -148,6 +148,12 @@ export type SetupRequest = {
     photos?: string[];
     instagram?: string;
     notes?: string;
+    /** Extras pedidos (logo, banner, design) y si el armado venía incluido en el plan. */
+    extras?: string[];
+    inc?: boolean;
+    /** Total a pagar aparte (armado si no está incluido + extras), con los precios del momento. */
+    total?: number;
+    terms_ok?: boolean;
   };
   created_at: string;
   updated_at: string;
@@ -159,3 +165,17 @@ export const REQ_STATUS: Record<SetupRequest["status"], { label: string; tone: s
   revisar: { label: "Para revisar", tone: "text-fuchsia-300" },
   entregado: { label: "Entregado", tone: "text-emerald-300" },
 };
+
+/** Precio y condiciones del armado (Panel maestro → Configuración). Montos en pesos, 0 = no se ofrece. */
+export type SetupCfg = { price?: number; logo?: number; banner?: number; design?: number; inc?: string; client?: string; terms?: string };
+
+export const SETUP_EXTRAS: { key: "logo" | "banner" | "design"; label: string; hint: string }[] = [
+  { key: "logo", label: "Logo profesional", hint: "Diseñamos tu logo desde cero con tu nombre y estilo." },
+  { key: "banner", label: "Banner a medida", hint: "La imagen grande de arriba de tu tienda, con tu marca." },
+  { key: "design", label: "Diseño personalizado", hint: "Colores, fondo, textos y secciones pensados para tu negocio." },
+];
+
+/** Total del armado: el armado (si no viene en el plan) más los extras elegidos. */
+export function setupTotal(cfg: SetupCfg, inc: boolean, extras: readonly string[]) {
+  return (inc ? 0 : Number(cfg.price) || 0) + SETUP_EXTRAS.filter((e) => extras.includes(e.key)).reduce((a, e) => a + (Number(cfg[e.key]) || 0), 0);
+}

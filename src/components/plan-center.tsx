@@ -247,7 +247,8 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
               </div>
               <p className="muted text-[12px]">
                 {v.pros ?? 1} profesional{Number(v.pros ?? 1) === 1 ? "" : "es"}
-                {Number(v.max_items) > 0 ? ` · hasta ${v.max_items} servicios` : " · servicios sin límite"}
+                {Number(v.max_items) > 0 ? ` · hasta ${v.max_items} servicios y productos` : " · servicios y productos sin límite"}
+                {Number(v.max_turnos) > 0 ? ` · hasta ${v.max_turnos} turnos por mes` : ""}
                 {has(k, "academia") ? ` · ${v.courses ?? 0} cursos` : ""}
                 {Number(v.pro_price) > 0 && !v.extra_off ? ` · profesional extra ${formatPrice(Number(v.pro_price), "ARS")}` : ""}
               </p>

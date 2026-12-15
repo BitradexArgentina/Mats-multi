@@ -10,7 +10,7 @@ import { matsOffer, planDefaults, planMeta, recentSales, salesPromo } from "@/li
 import { RecentSales } from "@/components/recent-sales";
 import { PromoPopup } from "@/components/promo-popup";
 import { planList } from "@/lib/features";
-import { SALE_GROUPS, planHas } from "@/lib/plan-sales";
+import { SALE_GROUPS, planHas, planLimits } from "@/lib/plan-sales";
 import { waLink } from "@/lib/whatsapp";
 
 export const metadata = {
@@ -650,8 +650,10 @@ async function Price() {
           const top = k === "pro";
           const on = planList(k, plans);
           // Siempre sale de lo que está tildado en el Panel maestro → Planes; los textos propios se suman arriba.
-          const own = (v.bullets ?? []).filter(Boolean).slice(0, 3);
-          const pts = [...own, ...HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t)].slice(0, 6);
+          // Frases propias del Panel maestro (hasta 6) primero; los lugares libres se completan con lo tildado.
+          const own = (v.bullets ?? []).filter(Boolean).slice(0, 6);
+          const pts = [...new Set([...own, ...HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t)])].slice(0, 6);
+          const lim = planLimits(v, on.includes("academia"), false);
           const count = all.filter((f) => has(on, f)).length;
           return (
             <div
@@ -668,6 +670,7 @@ async function Price() {
                 </div>
                 <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={v.extra_off ? 0 : Number(v.pro_price) || 0} top={top} trial={o.trial} />
                 <p className="text-[12px] uppercase tracking-[.16em] text-[var(--pk)]">{count} herramientas incluidas</p>
+                <p className="-mt-2 text-[13px] leading-snug text-[var(--soft)]">{lim}</p>
                 <ul className="space-y-2 text-[14px]">
                   {pts.map((t) => (
                     <li key={t} className="flex items-start gap-2.5">

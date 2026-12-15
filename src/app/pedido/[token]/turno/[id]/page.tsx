@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/pedido/[token]/tu
 type V = {
   cn?: string | null;
   business: { slug: string; name: string; contact: Contact; brand: Brand; payments: Record<string, unknown>; tz: string; booking: BookingConfig; self: SelfCfg };
-  bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number }[];
+  bookings: { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number; ok?: boolean; mf?: string | null }[];
 };
 
 export default function Page({ params, searchParams }: PageProps<"/pedido/[token]/turno/[id]">) {
@@ -63,7 +63,7 @@ async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/t
         <div className="flex justify-center">
           {logo ? <BrandLogo src={logo} alt={b.name} className="h-[84px] w-auto max-w-[70vw]" /> : <span className="font-display text-2xl">{b.name}</span>}
         </div>
-        {["pendiente", "reservado"].includes(k.status) && Date.parse(k.s) > nowMs() && <ConfirmVisit token={token} id={id} auto={auto} bizName={b.name} />}
+        {["pendiente", "reservado"].includes(k.status) && Date.parse(k.s) > nowMs() && <ConfirmVisit token={token} id={id} auto={auto} bizName={b.name} done={!!k.ok} />}
         {past && <ReviewForm token={token} id={id} bizName={b.name} service={k.service} start={pre} done={Number(mine?.rating ?? 0)} />}
         <TuTurno
           token={token}

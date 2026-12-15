@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MatsBrand } from "@/components/mats-brand";
 import { createClient } from "@/lib/supabase/server";
-import { REQ_STATUS, type SetupRequest } from "@/lib/setup";
+import { REQ_STATUS, SETUP_EXTRAS, type SetupRequest } from "@/lib/setup";
+import { formatPrice } from "@/lib/format";
 import { nowMs } from "@/lib/slots";
 
 export const metadata = { title: "Armados · Panel maestro" };
@@ -73,7 +74,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/plataforma/armados">, "s
         </Link>
       </div>
       {reqs.length === 0 ? (
-        <p className="card p-4 text-sm">No hay pedidos {all ? "" : "sin entregar"}. Cuando un dueño con configuración incluida mande su pedido, aparece acá.</p>
+        <p className="card p-4 text-sm">No hay pedidos {all ? "" : "sin entregar"}. Cuando un dueño mande su pedido de armado, aparece acá.</p>
       ) : (
         <ul className="space-y-3">
           {reqs.map((r) => {
@@ -96,6 +97,13 @@ async function Inbox({ searchParams }: Pick<PageProps<"/plataforma/armados">, "s
                   {lines} renglones de lista · {r.data.photos?.length ?? 0} fotos · {r.data.logo ? "con logo" : "sin logo"}
                   {r.data.instagram ? ` · ${r.data.instagram}` : ""}
                 </p>
+                {(r.data.extras?.length || r.data.inc === false || r.data.total) ? (
+                  <p className="text-[13px]">
+                    {r.data.inc === false ? "Armado aparte" : "Armado incluido en el plan"}
+                    {r.data.extras?.length ? ` · extras: ${r.data.extras.map((x) => SETUP_EXTRAS.find((e) => e.key === x)?.label ?? x).join(", ")}` : ""}
+                    {r.data.total ? <b className="brand"> · a cobrar {formatPrice(r.data.total, "ARS")}</b> : null}
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Link href={`/plataforma/armar/${r.business_id}`} className="chip !h-9 border-[var(--pk)] text-[var(--pk)]">
                     🛠️ Armar

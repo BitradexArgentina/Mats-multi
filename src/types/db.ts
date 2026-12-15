@@ -250,6 +250,8 @@ export type Booking = {
   /** El cliente tocó «Confirmo que voy» en el recordatorio. */
   client_ok_at?: string | null;
   wa_conf_at?: string | null;
+  moved_from?: string | null;
+  moved_at?: string | null;
   reminded_at?: string | null;
   moves?: number;
   noshow: boolean;
@@ -394,6 +396,8 @@ export type Database = {
       recent_sales: { Args: Record<string, never>; Returns: { k: string; kind: "buy" | "trial"; n: string | null; tier: string; amount: number; at: string }[] };
       sales_promo: { Args: Record<string, never>; Returns: { title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string; v?: string } | null };
       platform_set_plan_meta: { Args: { p: Record<string, PlanInfoDb> }; Returns: undefined };
+      setup_info: { Args: Record<string, never>; Returns: Record<string, unknown> | null };
+      platform_set_setup_cfg: { Args: { p: Record<string, unknown> }; Returns: undefined };
       platform_delete_business: { Args: { p_id: string }; Returns: { ok: boolean; slug?: string; users?: number; error?: string } };
       platform_delete_signup: { Args: { p_id: string }; Returns: boolean };
       abono_set_extra: { Args: { p_business: string; p_n: number }; Returns: undefined };

@@ -15,11 +15,14 @@ import { MatsBrand } from "@/components/mats-brand";
 import { txt } from "@/lib/admin";
 import { FEATURE_GROUPS, FEATURES, PAID, PLANS, planKey, planLabel, planList, daysLeft, hasFeature, isLive, type PlanMap, type PlanMeta } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
+import { purgeSalesPages } from "@/lib/purge-pages";
 import type { Business } from "@/types/db";
 import { Solicitudes, Transferencias, VentasConfig } from "./ventas";
 import { Seguimiento } from "./seguimiento";
 import { DeletedNote } from "./deleted-note";
 import { MailUsage } from "./mail-usage";
+import { PushButton } from "@/components/push-button";
+import { SetupConfig } from "./setup-config";
 import { RUBROS } from "@/lib/rubros";
 
 export const metadata = { title: "Panel maestro" };
@@ -213,9 +216,9 @@ async function setPassword(id: string, form: FormData) {
   });
   if (error)
     redirect(
-      `/plataforma?error=${error.message.includes("CLAVE_CORTA") ? "CLAVE_CORTA" : encodeURIComponent(error.message.slice(0, 120))}`,
+      `/plataforma?t=${id}&error=${error.message.includes("CLAVE_CORTA") ? "CLAVE_CORTA" : encodeURIComponent(error.message.slice(0, 120))}#t-${id}`,
     );
-  redirect("/plataforma?pw=1");
+  redirect(`/plataforma?pw=1&t=${id}#t-${id}`);
 }
 
 /** Borra la tienda con todo lo suyo (turnos, academia, fotos, usuarios del dueño). Pide escribir el link para confirmar. */
@@ -223,7 +226,7 @@ async function removeBusiness(id: string, slug: string, form: FormData) {
   "use server";
   const { supabase, ok } = await requirePlatform();
   if (!ok) redirect("/plataforma?error=NO_AUTORIZADO");
-  if (String(form.get("confirm") ?? "").trim().toLowerCase() !== slug) redirect(`/plataforma?error=${encodeURIComponent("Para eliminar, escribí el link exacto de la tienda.")}#t-${id}`);
+  if (String(form.get("confirm") ?? "").trim().toLowerCase() !== slug) redirect(`/plataforma?t=${id}&error=${encodeURIComponent("Para eliminar, escribí el link exacto de la tienda.")}#t-${id}`);
   // Fotos de la tienda (carpeta <id>/ del depósito «media»).
   const bucket = supabase.storage.from("media");
   const files: string[] = [];
@@ -270,8 +273,9 @@ async function savePlans(form: FormData) {
       // Academia: cursos incluidos en el plan y precio de cada curso adicional por mes.
       courses: Math.max(0, Math.min(200, Math.round(Number(String(form.get(`courses_${k}`) ?? "").replace(/\D/g, "")) || 0))),
       course_price: Math.max(0, Math.round(Number(String(form.get(`course_price_${k}`) ?? "").replace(/\D/g, "")) || 0)),
-      bullets: String(form.get(`bullets_${k}`) ?? "")
-        .split("\n")
+      // «Qué incluye»: 6 casilleros (uno por renglón). Se aceptan también renglones pegados juntos.
+      bullets: Array.from({ length: 6 }, (_, i) => String(form.get(`bullets_${k}_${i}`) ?? ""))
+        .concat(String(form.get(`bullets_${k}`) ?? "").split("\n"))
         .map((l) => l.trim().slice(0, 70))
         .filter(Boolean)
         .slice(0, 6),
@@ -287,6 +291,7 @@ async function savePlans(form: FormData) {
   }
   refreshStore();
   revalidatePath("/", "layout");
+  await purgeSalesPages();
   redirect("/plataforma?s=planes&ok_planes=1");
 }
 
@@ -298,6 +303,7 @@ async function saveSupport(form: FormData) {
   await supabase.from("platform_cfg").update({ support_wa: wa, updated_at: new Date().toISOString() }).eq("id", 1);
   revalidateTag("mats-contact", { expire: 0 });
   forget("mats-contact");
+  await purgeSalesPages();
   redirect("/plataforma");
 }
 
@@ -322,6 +328,7 @@ async function saveSalesPromo(form: FormData) {
   await supabase.from("platform_cfg").update({ sales_promo: promo, updated_at: new Date().toISOString() }).eq("id", 1);
   revalidateTag("sales-promo", { expire: 0 });
   forget("sales-promo");
+  await purgeSalesPages();
   redirect("/plataforma?s=config&ok_promo=1#promo-ventas");
 }
 
@@ -374,24 +381,24 @@ async function Master({
         <LogoutButton next="/plataforma" label="Cerrar sesión y entrar con otra cuenta" className="btn btn-primary" />
       </div>
     );
-  const { data } = await supabase
-    .from("businesses")
-    .select("*")
-    .order("created_at", { ascending: false });
-  const { data: plansRaw } = await supabase.rpc("plan_defaults");
+  // Todo en paralelo (antes eran 6 consultas una detrás de otra).
+  const [{ data }, { data: plansRaw }, { data: metaRaw }, { data: owners }, { data: cfg }, { count: armados }] = await Promise.all([
+    supabase.from("businesses").select("*").order("created_at", { ascending: false }),
+    supabase.rpc("plan_defaults"),
+    supabase.rpc("plan_meta"),
+    supabase.rpc("platform_owners"),
+    supabase.from("platform_cfg").select("support_wa,sales_promo").eq("id", 1).maybeSingle(),
+    // Pedidos de armado sin entregar (bandeja «Armados»).
+    supabase.from("setup_requests").select("id", { count: "exact", head: true }).neq("status", "entregado"),
+  ]);
   const plans = (plansRaw ?? {}) as PlanMap;
-  const { data: metaRaw } = await supabase.rpc("plan_meta");
   const meta = (metaRaw ?? {}) as PlanMeta;
   const list = ((data ?? []) as Business[]).map((b) => ({ ...b, plans }));
-  const { data: owners } = await supabase.rpc("platform_owners");
   const ownerOf = (id: string) =>
     (owners ?? [])
       .filter((o) => o.business_id === id)
       .map((o) => o.email)
       .join(", ");
-  const { data: cfg } = await supabase.from("platform_cfg").select("support_wa,sales_promo").eq("id", 1).maybeSingle();
-  // Pedidos de armado sin entregar (bandeja «Armados»).
-  const { count: armados } = await supabase.from("setup_requests").select("id", { count: "exact", head: true }).neq("status", "entregado");
   const promo = (cfg?.sales_promo ?? {}) as { on?: boolean; title?: string; text?: string; cta?: string; to?: string; link?: string; img?: string };
   const error = typeof sp.error === "string" ? (ERR[sp.error] ?? sp.error) : "";
   const created = typeof sp.ok === "string" ? sp.ok : "";
@@ -455,6 +462,15 @@ async function Master({
         </div>
       )}
 
+      {sec === "solicitudes" && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+          <span className="min-w-0 flex-1">
+            <b className="block">Aviso con sonido cuando entra una transferencia</b>
+            <small className="muted">Activalo en cada celular o compu donde quieras enterarte al instante para aprobarla.</small>
+          </span>
+          <PushButton />
+        </div>
+      )}
       {sec === "solicitudes" && <Transferencias supabase={supabase} />}
       {sec === "solicitudes" && <Solicitudes supabase={supabase} />}
 
@@ -538,10 +554,15 @@ async function Master({
                         <span className="muted">Curso adicional ($ por mes)</span>
                         <input name={`course_price_${p.key}`} inputMode="numeric" defaultValue={meta[p.key]?.course_price ?? 15000} className={field} />
                       </label>
-                      <label className="space-y-1 text-sm sm:col-span-2">
-                        <span className="muted">Qué incluye (un renglón por punto, hasta 6). Se ve así en la página de ventas.</span>
-                        <textarea name={`bullets_${p.key}`} rows={5} defaultValue={(meta[p.key]?.bullets ?? []).join("\n")} className={field} />
-                      </label>
+                      <div className="space-y-1.5 text-sm sm:col-span-2">
+                        <b className="block font-semibold">Frases destacadas en la página de ventas (opcional, hasta 6)</b>
+                        <small className="muted block">
+                          Son los renglones con ✓ que se ven primero en la tarjeta de este plan, arriba de «Ver todo lo que incluye». Usalas para remarcar lo que más vende (ej.: «Te armamos la tienda»). Si dejás casilleros vacíos, se completan solos con las funciones tildadas abajo. La lista completa siempre sale de las funciones tildadas.
+                        </small>
+                        {Array.from({ length: 6 }, (_, i) => (
+                          <input key={i} name={`bullets_${p.key}_${i}`} maxLength={70} placeholder={`Frase ${i + 1}`} defaultValue={meta[p.key]?.bullets?.[i] ?? ""} className={field} />
+                        ))}
+                      </div>
                     </div>
                   )}
                   {FEATURE_GROUPS.map((g) => (
@@ -588,6 +609,7 @@ async function Master({
         <button className="btn btn-primary !w-auto px-4">Guardar</button>
       </form>
       <MailUsage supabase={supabase} />
+      <SetupConfig supabase={supabase} saved={sp.ok_setup === "1"} />
       <form id="promo-ventas" action={saveSalesPromo} className="card scroll-mt-4 space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
           <span>
@@ -736,14 +758,10 @@ async function Master({
         {list.map((b) => {
           const live = isLive(b);
           const left = daysLeft(b);
-          return (
-            <details
-              key={b.id}
-              id={`t-${b.id}`}
-              open={sp.saved === b.id}
-              className="card group overflow-hidden"
-            >
-              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+          // Velocidad (pedido Maty): solo se arma el formulario completo de la tienda abierta; el resto es una fila liviana.
+          const open = sp.t === b.id || sp.saved === b.id;
+          const head = (
+            <>
                 <span
                   aria-label={live ? "Activa" : "Inactiva"}
                   className={`h-3 w-3 shrink-0 rounded-full ${live ? "bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.18)]" : "bg-red-500 shadow-[0_0_0_3px_rgba(239,68,68,.18)]"}`}
@@ -767,7 +785,24 @@ async function Master({
                 <span className="muted text-lg transition group-open:rotate-180">
                   ⌄
                 </span>
-              </summary>
+            </>
+          );
+          if (!open)
+            return (
+              <Link key={b.id} id={`t-${b.id}`} href={`/plataforma?t=${b.id}#t-${b.id}`} scroll={false} prefetch={false} className="card flex items-center gap-3 p-4">
+                {head}
+              </Link>
+            );
+          return (
+            <details
+              key={b.id}
+              id={`t-${b.id}`}
+              open
+              className="card group overflow-hidden"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                {head}
+</summary>
               <div className="space-y-3 border-t border-[var(--hair)] p-4">
                 {sp.saved === b.id && (
                   <p className="text-sm text-emerald-300">Cambios guardados.</p>

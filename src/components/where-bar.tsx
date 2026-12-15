@@ -26,6 +26,8 @@ export function WhereBar({ slug }: { slug: string }) {
   if (!path.startsWith(base)) return null;
   const rest = path.slice(base.length).replace(/\/$/, "");
   const key = rest === "" ? "" : "/" + rest.split("/")[1];
+  // Pedido de Maty: la ayuda desplegable solo va en el Inicio del panel (no en cada pantalla).
+  if (key !== "") return null;
   const h = HELP[key];
   if (!h) return null;
   return (

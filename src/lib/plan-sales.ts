@@ -30,3 +30,19 @@ export function nextPlan(tier: string, meta: Meta, plans: Record<string, readonl
   const n = paid[0];
   return n ? { key: n.k, label: n.v!.label!, price: Number(n.v!.price), adds: n.adds.map(([, t]) => t) } : null;
 }
+
+/** Límites del plan en una línea («1 profesional · hasta 30 servicios y productos · turnos sin límite»). */
+export function planLimits(v: { pros?: number; max_items?: number; max_turnos?: number; courses?: number } | undefined, academia = false, withPros = true) {
+  const pros = Math.max(1, Number(v?.pros) || 1);
+  const items = Number(v?.max_items) || 0;
+  const turnos = Number(v?.max_turnos) || 0;
+  return [
+    withPros ? `${pros} profesional${pros === 1 ? "" : "es"} incluido${pros === 1 ? "" : "s"}` : "",
+    items > 0 ? `hasta ${items} servicios y productos` : "servicios y productos ilimitados",
+    turnos > 0 ? `hasta ${turnos} turnos por mes` : "turnos ilimitados",
+    academia ? `${Number(v?.courses) || 0} cursos incluidos` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+    .replace(/^./, (c) => c.toUpperCase());
+}

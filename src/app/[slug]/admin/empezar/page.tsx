@@ -1,23 +1,23 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { Suspense } from "react";
 import Loading from "@/app/[slug]/admin/loading";
 import { BrandMaker } from "@/components/brand-maker";
-import { CopyButton } from "@/components/copy-button";
 import { NoAccess, Save } from "@/components/form";
-import { QrCode } from "@/components/qr";
 import { requireMember } from "@/lib/admin";
+import { guideFor } from "@/lib/guide";
 import { RUBROS } from "@/lib/rubros";
+import { WELCOME_MAX } from "@/lib/texts";
 import { DAY_KEYS, DAY_LABEL, HOURS_PRESETS, maxItemsOf, setupIncluded, staffFor } from "@/lib/setup";
 import type { Business, DaySchedule, Item, Staff } from "@/types/db";
-import { finish, leave, stepCobro, stepEquipo, stepHorarios, stepMarca, stepPrecios, stepRubro } from "./actions";
+import { finish, leave, stepCobro, stepDatos, stepEquipo, stepHorarios, stepMarca, stepPrecios, stepRubro } from "./actions";
 import { NewRows, PriceRow, type WzItem } from "./rows";
 
 export const metadata = { title: "Armá tu tienda" };
 
 const STEPS = [
   { t: "Tu rubro", min: 1 },
-  { t: "Tu nombre y tu logo", min: 3 },
+  { t: "Tu negocio", min: 3 },
+  { t: "Tu logo", min: 3 },
   { t: "Tu equipo", min: 2 },
   { t: "Tus precios", min: 10 },
   { t: "Tus horarios", min: 3 },
@@ -87,13 +87,14 @@ async function Wizard({ params, searchParams }: Pick<PageProps<"/[slug]/admin/em
       </div>
       {err && <p className="card border-red-400/40 p-3 text-sm text-red-300">{err}</p>}
       {p === 1 && <Rubro slug={slug} biz={biz} supabase={supabase} />}
-      {p === 2 && <Marca slug={slug} biz={biz} />}
-      {p === 3 && <Equipo slug={slug} biz={biz} supabase={supabase} />}
-      {p === 4 && <Precios slug={slug} biz={biz} supabase={supabase} added={sp.ok === "1"} saved={sp.ok === "2"} />}
-      {p === 5 && <Horarios slug={slug} biz={biz} supabase={supabase} />}
-      {p === 6 && <Cobro slug={slug} biz={biz} payOwner={payOwner} />}
-      {p === 7 && <Listo slug={slug} biz={biz} supabase={supabase} payOwner={payOwner} />}
-      {p < STEPS.length && (
+      {p === 2 && <Datos slug={slug} biz={biz} />}
+      {p === 3 && <Marca slug={slug} biz={biz} />}
+      {p === 4 && <Equipo slug={slug} biz={biz} supabase={supabase} />}
+      {p === 5 && <Precios slug={slug} biz={biz} supabase={supabase} added={sp.ok === "1"} saved={sp.ok === "2"} />}
+      {p === 6 && <Horarios slug={slug} biz={biz} supabase={supabase} />}
+      {p === 7 && <Cobro slug={slug} biz={biz} payOwner={payOwner} />}
+      {p === 8 && <Listo slug={slug} biz={biz} supabase={supabase} payOwner={payOwner} />}
+      {p < STEPS.length && p !== 2 && (
         <p className="text-center text-[13px]">
           <Link href={nextHref} className="text-[var(--soft)] underline-offset-4 hover:underline">
             Saltar este paso por ahora
@@ -142,6 +143,56 @@ async function Rubro({ slug, biz, supabase }: { slug: string; biz: Business; sup
   );
 }
 
+/** Paso 2: datos del negocio. Nombre y WhatsApp son obligatorios; lo demás, si lo tiene. */
+function Datos({ slug, biz }: { slug: string; biz: Business }) {
+  const c = biz.contact ?? {};
+  const lab = "block space-y-1 text-sm";
+  return (
+    <form action={stepDatos.bind(null, slug)} className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="title-grad text-3xl">Los datos de tu negocio</h1>
+        <p className="muted text-sm">Es lo que ven tus clientes para encontrarte y escribirte. Lo marcado con * es obligatorio; lo demás, solo si lo tenés.</p>
+      </div>
+      <div className="card space-y-3 p-4">
+        <label className={lab}>
+          <span className="font-semibold">Nombre del negocio *</span>
+          <input name="name" required maxLength={60} defaultValue={biz.name} placeholder="Ej: Aura Estética" className={field} />
+        </label>
+        <label className={lab}>
+          <span className="font-semibold">¿Qué hacés? (una línea, opcional)</span>
+          <input name="welcome" maxLength={WELCOME_MAX} defaultValue={biz.brand?.welcome ?? ""} placeholder="Ej: Uñas, cejas y pestañas en Palermo. Reservá en 1 minuto." className={field} />
+          <small className="muted">Aparece arriba en tu tienda, debajo del nombre.</small>
+        </label>
+        <label className={lab}>
+          <span className="font-semibold">WhatsApp *</span>
+          <input name="whatsapp" required inputMode="numeric" maxLength={20} defaultValue={c.whatsapp ?? ""} placeholder="5491122334455" className={field} />
+          <small className="muted">Con código de país y de área, sin espacios ni +. Por acá te escriben tus clientes.</small>
+        </label>
+      </div>
+      <div className="card space-y-3 p-4">
+        <b className="block">Dónde atendés (opcional)</b>
+        <input name="address" maxLength={200} defaultValue={c.address ?? ""} placeholder="Dirección. Ej: Av. Corrientes 1234, CABA" className={field} />
+        <input name="maps" maxLength={1000} defaultValue={c.maps ?? ""} placeholder="Link de Google Maps (https://…)" className={field} />
+        <small className="muted block">Si atendés a domicilio u online, dejalo vacío.</small>
+      </div>
+      <div className="card space-y-3 p-4">
+        <b className="block">Tus redes (si tenés)</b>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <input name="instagram" maxLength={60} defaultValue={c.instagram ?? ""} placeholder="Instagram: tuusuario" className={field} />
+          <input name="facebook" maxLength={200} defaultValue={c.facebook ?? ""} placeholder="Facebook: usuario o link" className={field} />
+          <input name="tiktok" maxLength={60} defaultValue={c.tiktok ?? ""} placeholder="TikTok: tuusuario" className={field} />
+        </div>
+      </div>
+      <div className="card space-y-3 p-4">
+        <b className="block">Algo más para contar (opcional)</b>
+        <textarea name="about" rows={3} maxLength={600} defaultValue={biz.brand?.studio?.about ?? ""} placeholder="Ej: años de experiencia, estacionamiento, accesibilidad, formas de pago, si atendés con cita previa…" className={field} />
+        <small className="muted block">Se muestra en la página «Sobre nosotros» de tu tienda (si tu plan la incluye) y lo podés cambiar cuando quieras desde Marca.</small>
+      </div>
+      <Save>Guardar y seguir →</Save>
+    </form>
+  );
+}
+
 function Marca({ slug, biz }: { slug: string; biz: Business }) {
   const rubro = biz.brand?.wz?.rubro ?? "";
   const photos = Object.entries(PHOTO_OF)
@@ -152,7 +203,7 @@ function Marca({ slug, biz }: { slug: string; biz: Business }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h1 className="title-grad text-3xl">Tu nombre y tu logo</h1>
+        <h1 className="title-grad text-3xl">Tu logo y tu banner</h1>
         <p className="muted text-sm">¿No tenés logo? Elegí uno de los 6 estilos que armamos con tu nombre. El banner es la foto grande de arriba de tu tienda: elegí una foto y le ponemos tu nombre.</p>
       </div>
       <BrandMaker businessId={biz.id} name={biz.name} color={color} logo={biz.brand?.logo} cover={biz.brand?.cover} photos={photos} rubro={rubro} action={stepMarca.bind(null, slug)} />
@@ -395,15 +446,16 @@ async function checks(slug: string, biz: Business, supabase: Sb, payOwner: boole
   const out: { t: string; href: string; fix: string }[] = [];
   const w = (n: number) => `/${slug}/admin/empezar?p=${n}`;
   const services = items.filter((i) => i.kind === "service");
-  if (!items.length) out.push({ t: "No tenés servicios ni productos visibles: tus clientes no van a tener qué reservar.", href: w(4), fix: "Cargar servicios" });
+  if (!items.length) out.push({ t: "No tenés servicios ni productos visibles: tus clientes no van a tener qué reservar.", href: w(5), fix: "Cargar servicios" });
   const free = items.filter((i) => !(Number(i.price) > 0));
-  if (free.length) out.push({ t: `${free.length === 1 ? `«${free[0].name}» está` : `${free.length} servicios están`} sin precio ($0).`, href: w(4), fix: "Poner precios" });
+  if (free.length) out.push({ t: `${free.length === 1 ? `«${free[0].name}» está` : `${free.length} servicios están`} sin precio ($0).`, href: w(5), fix: "Poner precios" });
+  if (!(biz.contact?.whatsapp ?? "").replace(/\D/g, "")) out.push({ t: "Falta tu WhatsApp: tus clientes no tienen cómo escribirte.", href: w(2), fix: "Cargarlo" });
   const p = biz.payments ?? {};
   const canPay = (p.transfer && Boolean(p.alias || p.cbu || p.cvu)) || p.mp;
   if (!canPay)
     out.push({
       t: payOwner ? "Todavía no cargaste cómo te pagan: sin eso tus clientes no pueden confirmar la reserva." : "La tienda todavía no tiene cómo cobrar (lo carga solo el dueño).",
-      href: payOwner ? w(6) : `/${slug}/admin/cobros`,
+      href: payOwner ? w(7) : `/${slug}/admin/cobros`,
       fix: payOwner ? "Cargar cobro" : "Ver estado",
     });
   const ids = new Set(staff.map((x) => x.id));
@@ -412,20 +464,17 @@ async function checks(slug: string, biz: Business, supabase: Sb, payOwner: boole
     return d && typeof d === "object" && !Object.values(d).some((y) => y?.on);
   });
   if (noDays.length) out.push({ t: `${noDays.map((x) => x.name).join(", ")} no tiene días de atención: sus servicios no muestran horarios.`, href: `/${slug}/admin/agenda?s=config`, fix: "Poner horarios" });
-  if (!Object.values(biz.booking?.days ?? {}).some((d) => d?.on)) out.push({ t: "No elegiste días de atención.", href: w(5), fix: "Elegir horarios" });
+  if (!Object.values(biz.booking?.days ?? {}).some((d) => d?.on)) out.push({ t: "No elegiste días de atención.", href: w(6), fix: "Elegir horarios" });
   const orphan = services.filter((i) => ![i.staff_id, ...(i.staff_more ?? [])].some((x) => x && ids.has(x)));
   if (orphan.length && staff.length > 1)
-    out.push({ t: `${orphan.length === 1 ? `«${orphan[0].name}» no tiene` : `${orphan.length} servicios no tienen`} quién lo haga: se reserva con la agenda general.`, href: w(4), fix: "Asignar" });
+    out.push({ t: `${orphan.length === 1 ? `«${orphan[0].name}» no tiene` : `${orphan.length} servicios no tienen`} quién lo haga: se reserva con la agenda general.`, href: w(5), fix: "Asignar" });
   if (biz.booking?.paused) out.push({ t: "Tu turnero está pausado: nadie puede reservar online.", href: `/${slug}/admin/agenda`, fix: "Encenderlo" });
   return out;
 }
 
 async function Listo({ slug, biz, supabase, payOwner }: { slug: string; biz: Business; supabase: Sb; payOwner: boolean }) {
   const issues = await checks(slug, biz, supabase, payOwner);
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "mats-multi.multimats.workers.dev";
-  const url = `${host.startsWith("localhost") ? "http" : "https"}://${host}/${slug}`;
-  const wa = `https://wa.me/?text=${encodeURIComponent(`¡Hola! 💖 Ya podés reservar tu turno en ${biz.name} desde el celular, cuando quieras:\n${url}`)}`;
+  const guide = guideFor(biz);
   return (
     <div className="space-y-4">
       <div className="space-y-1 text-center">
@@ -451,20 +500,22 @@ async function Listo({ slug, biz, supabase, payOwner }: { slug: string; biz: Bus
         </div>
       </div>
       <div className="card space-y-3 p-4">
-        <b className="block">Tu link</b>
-        <span className="block break-all text-[13px] text-[var(--soft)]">{url}</span>
-        <div className="grid grid-cols-2 gap-2">
-          <CopyButton value={url} />
-          <a href={wa} target="_blank" rel="noreferrer" className="btn !min-h-11 !bg-[#25d366] !text-[#06240f] ![background-image:none]">
-            WhatsApp
-          </a>
+        <div className="space-y-1">
+          <b className="block">Para seguir mejorando (cuando quieras)</b>
+          <p className="muted text-[12.5px]">Tu tienda ya puede recibir reservas. Esto es lo que más ayuda a vender después. Queda guardado en tu panel, en «Seguí mejorando tu tienda», y se actualiza solo con tu plan.</p>
         </div>
-        <div className="mx-auto w-40 rounded-xl bg-white p-2">
-          <QrCode value={url} className="block h-auto w-full" />
-        </div>
-        <Link href={`/${slug}/admin/compartir`} className="block text-center text-[13px] text-[var(--pk)]">
-          Descargar el QR para imprimir y textos para Instagram →
-        </Link>
+        <ul className="space-y-2">
+          {guide.slice(0, 5).map((x) => (
+            <li key={x.t} className="flex items-start gap-2.5 text-[13px]">
+              <span className="text-[17px] leading-none">{x.icon}</span>
+              <span className="min-w-0">
+                <b className="block">{x.t}</b>
+                <span className="muted text-[12.5px] leading-snug">{x.d}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="muted text-[12.5px]">Y hay muchas funciones más en tu panel, en «Más». Para compartir tu link y tu QR, entrá a «Compartir mi tienda».</p>
       </div>
       <form action={finish.bind(null, slug)}>
         <Save>Ir a mi panel</Save>

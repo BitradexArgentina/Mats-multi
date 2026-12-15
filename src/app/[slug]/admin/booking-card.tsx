@@ -39,6 +39,8 @@ export type BookingView = {
   ok?: boolean;
   /** Ya se mandó la confirmación del turno por WhatsApp (se manda una sola vez). */
   waConf?: boolean;
+  /** El turno se reprogramó: horario anterior («Antes: …»). */
+  moved?: string;
   canNoshow: boolean;
   credit: string;
 };
@@ -176,6 +178,7 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   const isBooked = b.status === "reservado";
   const live = (isPending || isBooked) && !b.past;
   const rows: [string, string, string, boolean?][] = [
+    ["🔁", "Reprogramado", b.moved ?? ""],
     ["👩", "Profesional", b.pro],
     ["💰", "Total del servicio", b.total],
     ["💵", "Seña", b.sena],

@@ -74,7 +74,15 @@ export async function bookingViews(
       noshow: Boolean(b.noshow),
       ok: Boolean(b.client_ok_at),
       waConf: Boolean(b.wa_conf_at),
+      moved: movedText(b.moved_from, biz.tz),
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };
   });
+}
+
+/** «Antes: lun 22/12 a las 10:00 h»: el horario que tenía el turno antes de reprogramarse. */
+function movedText(from: string | null | undefined, tz: string) {
+  if (!from) return "";
+  const w = whenShort(from, 0, tz);
+  return `Antes: ${w.day} a las ${w.time.replace(" h", "").split(" a ")[0]} h`;
 }
