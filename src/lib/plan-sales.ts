@@ -1,7 +1,7 @@
 /** Funciones de cada plan contadas «para vender», compartidas por la página de ventas y los paneles. */
 export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
   { title: "Tu tienda y tu turnero", keys: [["turnero", "Turnero online 24 h con seña"], ["fotos", "Logo, banner y fotos de cada servicio"], ["diseno", "Diseño libre: colores, fondo y secciones"], ["trabajos", "Carrusel de trabajos (antes y después)"], ["studio", "Página del studio con reseñas"], ["promo", "Promo emergente al entrar"]] },
-  { title: "Turnos sin trabajo extra", keys: [["reagendar", "El cliente reagenda o cancela solo"], ["semana", "Agenda semanal"], ["espera", "Lista de espera automática"], ["sobreturno", "Turnos extra fuera de agenda"], ["retoque", "Aviso de retoque para que vuelva"]] },
+  { title: "Turnos sin trabajo extra", keys: [["reagendar", "El cliente reagenda o cancela solo"], ["semana", "Agenda semanal"], ["historias", "Agenda para historias de Instagram: 5 diseños y el color que elijas"], ["espera", "Lista de espera automática"], ["sobreturno", "Turnos extra fuera de agenda"], ["retoque", "Aviso de retoque para que vuelva"]] },
   { title: "Cobros", keys: [["mp_auto", "Mercado Pago automático"], ["cobros", "Caja del día por medio de pago"], ["stats", "Estadísticas de ingresos y clientes"]] },
   { title: "Vender más", keys: [["giftcards", "Gift cards con tu marca"], ["cupones", "Cupones de descuento"], ["fidelidad", "Tarjeta de fidelidad con sellos"]] },
   { title: "Tus clientes", keys: [["clientes", "Ficha de cada cliente con historial"], ["cumple", "Cumpleaños con saludo listo"], ["noshow", "Control de ausencias («No vino»)"]] },
@@ -10,8 +10,9 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
   { title: "Tu panel", keys: [["invitados", "Equipo con permisos"], ["backups", "Copias de seguridad"], ["frases", "Frase motivadora del día"], ["musica", "Música en tu panel"], ["soporte", "Soporte directo con Mats"]] },
 ];
 
-/** Las partes de la academia vienen con la academia (igual que en hasFeature). */
-export const planHas = (on: readonly string[], f: string) => (f.startsWith("aca_") ? on.includes("academia") : on.includes(f));
+/** Las partes de la academia vienen con la academia (igual que en hasFeature). La agenda para historias viene con todo plan que tiene turnero, incluso el gratis. */
+export const planHas = (on: readonly string[], f: string) =>
+  f.startsWith("aca_") ? on.includes("academia") : f === "historias" ? on.includes("turnero") : on.includes(f);
 
 type Meta = Record<string, { label?: string; price?: number | string; order?: number } | undefined>;
 
