@@ -11,7 +11,7 @@ import { InstallApp } from "@/components/install-app";
 import { SetupProgress } from "@/components/setup-progress";
 import { Referidos } from "@/components/referidos";
 import { PushButton } from "@/components/push-button";
-import { hasFeature } from "@/lib/features";
+import { hasFeature, planLabel } from "@/lib/features";
 import { RemindersCard } from "./reminders-card";
 import { getBusiness } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
@@ -304,7 +304,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       {owner && <PlanNow slug={slug} biz={biz} supabase={supabase} />}
 
       {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
-      <Referidos slug={slug} name={biz.name} count={refs ?? 0} />
+      <Referidos slug={slug} name={biz.name} count={refs ?? 0} plan={{ key: biz.tier || "pro", label: biz.tier === "total" ? "Studio Total" : biz.tier === "academia" ? "Academia" : planLabel(biz.tier || "pro") }} />
 
       {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}
     </section>

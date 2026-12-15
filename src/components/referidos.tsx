@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 
-/** Invitá a otro negocio: cuando contrata Esencial o un plan superior, a vos se te suma 1 mes gratis. */
-export function Referidos({ slug, name, count }: { slug: string; name: string; count: number }) {
+/**
+ * Invitá a otro negocio: cuando contrata Esencial o un plan superior, a vos se te suma 1 mes gratis.
+ * Con Academia o Studio Total, el invitado tiene que contratar ese mismo plan o uno superior (regla de abono_paid).
+ */
+export function Referidos({ slug, name, count, plan }: { slug: string; name: string; count: number; plan?: { key: string; label: string } }) {
+  const high = plan && (plan.key === "academia" || plan.key === "total");
   const [ok, setOk] = useState(false);
   const link = `https://mats-multi.multimats.workers.dev/empezar?ref=${slug}`;
   const msg = `¡Hola! Yo uso Multi Mats para ${name}: mis clientes reservan y pagan la seña solas, online. Probalo gratis con mi link:\n${link}`;
@@ -13,7 +17,7 @@ export function Referidos({ slug, name, count }: { slug: string; name: string; c
         <span className="text-3xl">🎁</span>
         <p className="text-[13.5px] leading-snug">
           <b className="block text-[15px]">Invitá y ganá 1 mes gratis</b>
-          Por cada negocio que se sume con tu link y contrate el plan Esencial o uno superior, te regalamos un mes.
+          {high ? `Por cada negocio que se sume con tu link y contrate el plan ${plan.label} o uno superior, te regalamos un mes.` : "Por cada negocio que se sume con tu link y contrate el plan Esencial o uno superior, te regalamos un mes."}
           {count > 0 && (
             <span className="brand block font-semibold">
               Ya trajiste {count} {count === 1 ? "negocio" : "negocios"} 🙌
