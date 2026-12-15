@@ -157,6 +157,16 @@ export async function stepPrecios(slug: string, form: FormData) {
     if (cur && valid.has(cur)) return { staff_id: cur };
     return { staff_id: (team?.[0]?.id as string | undefined) ?? (await staffFor(supabase, fresh)) };
   };
+  const own = (u: string) => /^https:\/\//.test(u) && u.includes(`/media/${fresh.id}/`);
+  /** Fotos nuevas del renglón (hasta 2): ocupan su lugar y reemplazan las de muestra de la plantilla; las propias se conservan. */
+  const mediaOf = (p: string, cur: Item["media"] = []) => {
+    const n = [txt(form, `photo_${p}`, 1000), txt(form, `photo2_${p}`, 1000)].map((u) => (own(u) ? u : ""));
+    if (!n[0] && !n[1]) return {};
+    const imgs = cur.filter((m) => m.type === "image");
+    const at = (i: number) => (imgs[i] && own(imgs[i].url) ? imgs[i].url : "");
+    const urls = [n[0] || at(0), n[1] || at(1), ...imgs.slice(2).map((m) => m.url).filter(own)].filter((u, i, all) => u && all.indexOf(u) === i);
+    return { media: [...urls.map((url) => ({ url, type: "image" as const })), ...cur.filter((m) => m.type === "video")].slice(0, 8) };
+  };
   const rowOf = async (p: string, cur?: string | null): Promise<Partial<Item>> => {
     const kind: Item["kind"] = form.get(`kind_${p}`) === "product" ? "product" : "service";
     const price = money(`price_${p}`);
@@ -173,8 +183,9 @@ export async function stepPrecios(slug: string, form: FormData) {
     };
   };
   const ids = form.getAll("id").map(String);
-  const { data: curRows } = ids.length ? await supabase.from("items").select("id,staff_id").eq("business_id", fresh.id).in("id", ids) : { data: [] };
+  const { data: curRows } = ids.length ? await supabase.from("items").select("id,staff_id,media").eq("business_id", fresh.id).in("id", ids) : { data: [] };
   const curStaff = new Map((curRows ?? []).map((r) => [r.id as string, r.staff_id as string | null]));
+  const curMedia = new Map((curRows ?? []).map((r) => [r.id as string, (r.media ?? []) as Item["media"]]));
   // Primero se eliminan y se ocultan (liberan lugar) y después se guardan los cambios.
   // Eliminar no rompe nada: los turnos viejos guardan el nombre del servicio.
   const gone = new Set(ids.filter((id) => form.get(`del_${id}`) === "on"));
@@ -185,7 +196,7 @@ export async function stepPrecios(slug: string, form: FormData) {
   for (const id of ids) if (!gone.has(id) && form.get(`hide_${id}`) === "on") await supabase.from("items").update({ active: false }).eq("id", id).eq("business_id", fresh.id);
   for (const id of ids) {
     if (gone.has(id) || form.get(`hide_${id}`) === "on") continue;
-    const { error } = await supabase.from("items").update(await rowOf(id, curStaff.get(id))).eq("id", id).eq("business_id", fresh.id);
+    const { error } = await supabase.from("items").update({ ...(await rowOf(id, curStaff.get(id))), ...mediaOf(id, curMedia.get(id)) }).eq("id", id).eq("business_id", fresh.id);
     if (error) back("No pudimos guardar un servicio. Revisá los datos y probá de nuevo.");
   }
   // Nuevos renglones.
@@ -203,7 +214,7 @@ export async function stepPrecios(slug: string, form: FormData) {
       category: row.kind === "product" ? "Productos" : "Servicios",
       short: "",
       descr: "",
-      media: [],
+      media: mediaOf(p).media ?? [],
       active: true,
       sort: 100 + i,
     });

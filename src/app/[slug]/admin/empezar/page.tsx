@@ -266,6 +266,8 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
     old_price: Number(i.old_price) || 0,
     duration_min: i.duration_min,
     staff: [i.staff_id, ...(i.staff_more ?? [])].filter((x): x is string => !!x),
+    // Foto propia = subida a la carpeta de esta tienda (las de la plantilla del rubro son de muestra).
+    photos: (i.media ?? []).filter((m) => m.type === "image").slice(0, 2).map((m) => ({ url: m.url, own: m.url.includes(`/media/${biz.id}/`) })),
   }));
   const room = lim == null ? 20 : Math.max(0, lim - items.length);
   return (
@@ -298,13 +300,13 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
       {items.length > 0 ? (
         <div className="space-y-3">
           {items.map((i, n) => (
-            <PriceRow key={i.id} p={i.id} n={n + 1} item={i} staff={staff} />
+            <PriceRow key={i.id} p={i.id} n={n + 1} item={i} staff={staff} bizId={biz.id} />
           ))}
         </div>
       ) : (
         <p className="card p-3 text-sm">Todavía no tenés servicios. Sumalos abajo o pegá tu lista.</p>
       )}
-      <NewRows staff={staff} room={room} start={items.length} />
+      <NewRows staff={staff} room={room} start={items.length} bizId={biz.id} />
       <details className="card space-y-2 p-3" open={items.length === 0}>
         <summary className="cursor-pointer text-[14px] font-semibold">📋 Pegar mi lista de precios (como la tengo en WhatsApp)</summary>
         <p className="muted text-[12.5px]">Uno por renglón, con el precio. Si ponés la duración («45 min», «1 h 30») también la tomamos. Un renglón sin precio, como «Uñas:», es una categoría.</p>
@@ -438,16 +440,18 @@ function Cobro({ slug, biz, payOwner }: { slug: string; biz: Business; payOwner:
 /** Revisión final: lo que le haría perder reservas o clientes, con el link para arreglarlo. */
 async function checks(slug: string, biz: Business, supabase: Sb, payOwner: boolean) {
   const [{ data: its }, { data: st }] = await Promise.all([
-    supabase.from("items").select("id,name,kind,price,staff_id,staff_more").eq("business_id", biz.id).eq("active", true),
+    supabase.from("items").select("id,name,kind,price,staff_id,staff_more,media").eq("business_id", biz.id).eq("active", true),
     supabase.from("staff").select("id,name,hours").eq("business_id", biz.id).eq("active", true),
   ]);
-  const items = (its ?? []) as Pick<Item, "id" | "name" | "kind" | "price" | "staff_id" | "staff_more">[];
+  const items = (its ?? []) as Pick<Item, "id" | "name" | "kind" | "price" | "staff_id" | "staff_more" | "media">[];
   const staff = (st ?? []) as Pick<Staff, "id" | "name" | "hours">[];
   const out: { t: string; href: string; fix: string }[] = [];
   const w = (n: number) => `/${slug}/admin/empezar?p=${n}`;
   const services = items.filter((i) => i.kind === "service");
   if (!items.length) out.push({ t: "No tenés servicios ni productos visibles: tus clientes no van a tener qué reservar.", href: w(5), fix: "Cargar servicios" });
   const free = items.filter((i) => !(Number(i.price) > 0));
+  const noPic = items.filter((i) => !(i.media ?? []).some((m) => m.type === "image" && m.url.includes(`/media/${biz.id}/`)));
+  if (noPic.length) out.push({ t: `${noPic.length === 1 ? `«${noPic[0].name}» no tiene` : `${noPic.length} servicios no tienen`} una foto tuya (sin foto o con la de muestra). Con 1 ya alcanza para publicar.`, href: w(5), fix: "Subir fotos" });
   if (free.length) out.push({ t: `${free.length === 1 ? `«${free[0].name}» está` : `${free.length} servicios están`} sin precio ($0).`, href: w(5), fix: "Poner precios" });
   if (!(biz.contact?.whatsapp ?? "").replace(/\D/g, "")) out.push({ t: "Falta tu WhatsApp: tus clientes no tienen cómo escribirte.", href: w(2), fix: "Cargarlo" });
   const p = biz.payments ?? {};
