@@ -832,43 +832,66 @@ export function AgendaStory(info: Info & { className?: string }) {
 
   const name = () =>
     `Agenda ${pros.length > 1 ? (pros.find((x) => x.id === pro)?.name ?? "") + " " : ""}${day}.jpg`;
-  const blob = () =>
-    new Promise<Blob | null>(
-      (r) => img?.toBlob(r, "image/jpeg", 0.95) ?? r(null),
+  // La imagen lista como archivo apenas se dibuja: así «Descargar» y «Compartir» funcionan al primer toque
+  // (el celular solo deja compartir si se llama en el mismo toque, sin esperas en el medio).
+  const [file, setFile] = useState<File | null>(null);
+  useEffect(() => {
+    if (!img) return;
+    let off = false;
+    img.toBlob(
+      (b) => {
+        if (!off && b) setFile(new File([b], name(), { type: "image/jpeg" }));
+      },
+      "image/jpeg",
+      0.95,
     );
-  async function save() {
-    const b = await blob();
-    if (!b) return;
-    const n = name();
+    return () => {
+      off = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [img]);
+  const [msg, setMsg] = useState("");
+  const canShareFiles = (f: File | null) => {
     try {
-      const f = new File([b], n, { type: "image/jpeg" });
-      if (
-        /iPhone|iPad/i.test(navigator.userAgent) &&
-        navigator.canShare?.({ files: [f] })
-      ) {
-        await navigator.share({ files: [f] });
-        return;
-      }
-    } catch (e) {
-      if ((e as Error)?.name === "AbortError") return;
+      return Boolean(f && typeof navigator !== "undefined" && navigator.canShare?.({ files: [f] }));
+    } catch {
+      return false;
     }
-    const u = URL.createObjectURL(b);
+  };
+  function download(f: File) {
+    const u = URL.createObjectURL(f);
     const a = document.createElement("a");
     a.href = u;
-    a.download = n;
+    a.download = f.name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
-  async function share() {
-    const b = await blob();
-    if (!b) return;
-    try {
-      await navigator.share({
-        files: [new File([b], name(), { type: "image/jpeg" })],
+  function save() {
+    if (!file) return;
+    setMsg("");
+    // iPhone y iPad no guardan descargas en Fotos: se abre «Compartir» y ahí se toca «Guardar imagen».
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && canShareFiles(file)) {
+      navigator.share({ files: [file] }).catch((e) => {
+        if ((e as Error)?.name !== "AbortError") download(file);
       });
-    } catch {}
+      return;
+    }
+    download(file);
+    setMsg("✓ Imagen descargada. La encontrás en Descargas o en la galería de tu celular.");
+  }
+  function share() {
+    if (!file) return;
+    setMsg("");
+    if (!canShareFiles(file)) {
+      download(file);
+      setMsg("Tu navegador no deja compartir directo: la descargamos para que la subas a tu historia.");
+      return;
+    }
+    navigator.share({ files: [file] }).catch((e) => {
+      if ((e as Error)?.name !== "AbortError") setMsg("No se pudo compartir. Probá con «Descargar».");
+    });
   }
   const chip = (on: boolean) =>
     `shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-transparent [background:var(--metal)] text-[#17130b]" : "border-[var(--line)]"}`;
@@ -983,22 +1006,20 @@ export function AgendaStory(info: Info & { className?: string }) {
                 <button
                   type="button"
                   onClick={save}
-                  disabled={!img}
+                  disabled={!file}
                   className="btn btn-primary !min-h-11"
                 >
                   ⬇️ Descargar
                 </button>
-                {typeof navigator !== "undefined" &&
-                  "canShare" in navigator && (
-                    <button
-                      type="button"
-                      onClick={share}
-                      disabled={!img}
-                      className="btn btn-outline !min-h-11"
-                    >
-                      📤 Compartir
-                    </button>
-                  )}
+                <button
+                  type="button"
+                  onClick={share}
+                  disabled={!file}
+                  className="btn btn-outline !min-h-11"
+                >
+                  📤 Compartir
+                </button>
+                {msg && <p className="col-span-2 text-center text-[12px] text-[var(--soft)]">{msg}</p>}
               </div>
             </div>
           </div>,
