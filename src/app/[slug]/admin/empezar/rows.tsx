@@ -15,42 +15,71 @@ const digits = (v: string) => Math.max(0, Math.round(Number(v.replace(/\D/g, "")
  * Un renglón del paso «Tus precios»: tipo (servicio o producto), nombre, precio, precio anterior sugerido,
  * duración y quién lo hace. `p` es el prefijo de los campos (id del servicio o «n0», «n1»… para los nuevos).
  */
-export function PriceRow({ p, item, staff, isNew = false }: { p: string; item?: WzItem; staff: WzStaff[]; isNew?: boolean }) {
+export function PriceRow({ p, n, item, staff, isNew = false, onRemove }: { p: string; n: number; item?: WzItem; staff: WzStaff[]; isNew?: boolean; onRemove?: () => void }) {
   const [kind, setKind] = useState<"service" | "product">(item?.kind ?? "service");
+  const [name, setName] = useState(item?.name ?? "");
   const [price, setPrice] = useState(item?.price ? String(item.price) : "");
   const [old, setOld] = useState(item?.old_price ? String(item.old_price) : "");
   const [hide, setHide] = useState(false);
+  const [del, setDel] = useState(false);
   const pr = digits(price);
   const sug = suggestOld(pr);
   const od = digits(old);
   const showTip = pr > 0 && !od;
   const pct = pr > 0 && od > pr ? Math.round(((od - pr) / od) * 100) : 0;
+  // Eliminado: queda una franja con «Deshacer»; se borra de verdad al tocar «Guardar y seguir».
+  if (del)
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-red-400/40 bg-red-500/[.06] px-3.5 py-3 text-[13px]">
+        <input type="hidden" name="id" value={p} />
+        <input type="hidden" name={`del_${p}`} value="on" />
+        <span className="min-w-0 flex-1">
+          🗑 <b>{name || "Este servicio"}</b> se elimina al tocar «Guardar y seguir».
+        </span>
+        <button type="button" onClick={() => setDel(false)} className="chip !h-8 shrink-0 !px-3 text-[12px]">
+          Deshacer
+        </button>
+      </div>
+    );
   return (
-    <div className={`space-y-2 p-3 ${hide ? "opacity-50" : ""}`}>
+    <div className={`card space-y-2.5 !rounded-2xl p-3.5 ${hide ? "opacity-55" : ""}`}>
       {!isNew && <input type="hidden" name="id" value={p} />}
+      <div className="flex items-center gap-2">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full [background:var(--metal)] text-[13px] font-bold text-[#17130b]">{n}</span>
+        <b className="min-w-0 flex-1 truncate text-[15px]">{name || (isNew ? "Nuevo" : "Sin nombre")}</b>
+        <span className="shrink-0 rounded-full border border-[var(--gold-line)] px-2 py-0.5 text-[11px] text-[var(--soft)]">
+          {hide ? "Oculto" : kind === "service" ? "Servicio" : "Producto"}
+        </span>
+      </div>
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <input name={`name_${p}`} defaultValue={item?.name ?? ""} maxLength={80} placeholder={isNew ? "Nombre (ej.: Corte y peinado)" : "Nombre"} aria-label="Nombre" className={field} />
+        <input name={`name_${p}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Nombre" aria-label="Nombre" className={field} />
         <select name={`kind_${p}`} value={kind} onChange={(e) => setKind(e.target.value === "product" ? "product" : "service")} aria-label="Tipo" className={`${field} !w-auto`}>
           <option value="service">Servicio (con turno)</option>
           <option value="product">Producto (se compra)</option>
         </select>
       </div>
       <div className={`grid gap-2 ${kind === "service" ? "grid-cols-3" : "grid-cols-2"}`}>
-        <label className="relative block">
-          <span className="mb-0.5 block text-[11px] text-[var(--soft)]">Precio</span>
-          <span className="pointer-events-none absolute bottom-3 left-2.5 text-[var(--soft)]">$</span>
-          <input name={`price_${p}`} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" aria-label="Precio" className={`${field} pl-6`} />
+        <label className="block min-w-0">
+          <span className="mb-0.5 block truncate text-[11px] text-[var(--soft)]">Precio</span>
+          <span className="relative block">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--soft)]">$</span>
+            <input name={`price_${p}`} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" aria-label="Precio" className={`${field} pl-6`} />
+          </span>
         </label>
-        <label className="relative block">
-          <span className="mb-0.5 block text-[11px] text-[var(--soft)]">Precio anterior (opcional)</span>
-          <span className="pointer-events-none absolute bottom-3 left-2.5 text-[var(--soft)]">$</span>
-          <input name={`old_${p}`} value={old} onChange={(e) => setOld(e.target.value)} inputMode="numeric" aria-label="Precio anterior" className={`${field} pl-6`} />
+        <label className="block min-w-0">
+          <span className="mb-0.5 block truncate text-[11px] text-[var(--soft)]">Precio anterior</span>
+          <span className="relative block">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--soft)]">$</span>
+            <input name={`old_${p}`} value={old} onChange={(e) => setOld(e.target.value)} inputMode="numeric" placeholder="opcional" aria-label="Precio anterior (opcional)" className={`${field} pl-6 placeholder:text-[12px]`} />
+          </span>
         </label>
         {kind === "service" && (
-          <label className="relative block">
-            <span className="mb-0.5 block text-[11px] text-[var(--soft)]">Duración</span>
-            <input name={`dur_${p}`} type="number" min={5} max={600} step={5} defaultValue={item?.duration_min ?? 60} aria-label="Minutos" className={`${field} pr-9`} />
-            <span className="pointer-events-none absolute bottom-3 right-2.5 text-[12px] text-[var(--soft)]">min</span>
+          <label className="block min-w-0">
+            <span className="mb-0.5 block truncate text-[11px] text-[var(--soft)]">Duración</span>
+            <span className="relative block">
+              <input name={`dur_${p}`} type="number" min={5} max={600} step={5} defaultValue={item?.duration_min ?? 60} aria-label="Minutos" className={`${field} pr-9`} />
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-[var(--soft)]">min</span>
+            </span>
           </label>
         )}
       </div>
@@ -81,31 +110,47 @@ export function PriceRow({ p, item, staff, isNew = false }: { p: string; item?: 
           </div>
         </div>
       )}
-      {!isNew && (
-        <label className="flex items-center gap-2 text-[12.5px] text-[var(--soft)]">
-          <input type="checkbox" name={`hide_${p}`} checked={hide} onChange={(e) => setHide(e.target.checked)} className="h-4 w-4 accent-[var(--pk)]" /> Ocultar (no lo hago o no lo vendo)
-        </label>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hair)] pt-2.5">
+        {!isNew ? (
+          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-[var(--soft)]">
+            <input type="checkbox" name={`hide_${p}`} checked={hide} onChange={(e) => setHide(e.target.checked)} className="h-4 w-4 accent-[var(--pk)]" /> Ocultar por ahora (no se borra)
+          </label>
+        ) : (
+          <span />
+        )}
+        <button
+          type="button"
+          onClick={() => (isNew ? onRemove?.() : setDel(true))}
+          className="rounded-full border border-red-400/45 px-3 py-1.5 text-[12.5px] font-semibold text-red-300"
+        >
+          🗑 {isNew ? "Quitar" : "Eliminar"}
+        </button>
+      </div>
     </div>
   );
 }
 
 /** Renglones vacíos para sumar servicios o productos nuevos (hasta lo que permite el plan). */
-export function NewRows({ staff, room }: { staff: WzStaff[]; room: number }) {
-  const [n, setN] = useState(0);
+export function NewRows({ staff, room, start }: { staff: WzStaff[]; room: number; start: number }) {
+  // Cada renglón nuevo tiene su número fijo (n0, n1…); «Quitar» lo saca de la lista sin mover los demás.
+  const [keys, setKeys] = useState<number[]>([]);
+  const [next, setNext] = useState(0);
   const max = Math.min(20, room);
   return (
-    <div className="space-y-2">
-      {n > 0 && (
-        <div className="card divide-y divide-[var(--hair)] p-0">
-          {Array.from({ length: n }, (_, i) => (
-            <PriceRow key={i} p={`n${i}`} staff={staff} isNew />
-          ))}
-        </div>
-      )}
-      <input type="hidden" name="new_n" value={n} />
-      {n < max ? (
-        <button type="button" onClick={() => setN(n + 1)} className="btn btn-dashed !min-h-11 text-sm">
+    <div className="space-y-3">
+      {keys.map((k, i) => (
+        <PriceRow key={k} p={`n${k}`} n={start + i + 1} staff={staff} isNew onRemove={() => setKeys(keys.filter((x) => x !== k))} />
+      ))}
+      <input type="hidden" name="new_n" value={next} />
+      {keys.length < max && next < 20 ? (
+        <button
+          type="button"
+          onClick={() => {
+            setKeys([...keys, next]);
+            setNext(next + 1);
+          }}
+          className="btn btn-dashed !min-h-11 text-sm"
+        >
           ➕ Agregar un servicio o producto
         </button>
       ) : (

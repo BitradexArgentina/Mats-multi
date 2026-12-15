@@ -140,10 +140,16 @@ export async function stepPrecios(slug: string, form: FormData) {
   const ids = form.getAll("id").map(String);
   const { data: curRows } = ids.length ? await supabase.from("items").select("id,staff_id").eq("business_id", fresh.id).in("id", ids) : { data: [] };
   const curStaff = new Map((curRows ?? []).map((r) => [r.id as string, r.staff_id as string | null]));
-  // Primero se ocultan (liberan lugar) y después se guardan los cambios.
-  for (const id of ids) if (form.get(`hide_${id}`) === "on") await supabase.from("items").update({ active: false }).eq("id", id).eq("business_id", fresh.id);
+  // Primero se eliminan y se ocultan (liberan lugar) y después se guardan los cambios.
+  // Eliminar no rompe nada: los turnos viejos guardan el nombre del servicio.
+  const gone = new Set(ids.filter((id) => form.get(`del_${id}`) === "on"));
+  if (gone.size) {
+    const { error } = await supabase.from("items").delete().eq("business_id", fresh.id).in("id", [...gone]);
+    if (error) back("No pudimos eliminar un servicio. Probá de nuevo.");
+  }
+  for (const id of ids) if (!gone.has(id) && form.get(`hide_${id}`) === "on") await supabase.from("items").update({ active: false }).eq("id", id).eq("business_id", fresh.id);
   for (const id of ids) {
-    if (form.get(`hide_${id}`) === "on") continue;
+    if (gone.has(id) || form.get(`hide_${id}`) === "on") continue;
     const { error } = await supabase.from("items").update(await rowOf(id, curStaff.get(id))).eq("id", id).eq("business_id", fresh.id);
     if (error) back("No pudimos guardar un servicio. Revisá los datos y probá de nuevo.");
   }

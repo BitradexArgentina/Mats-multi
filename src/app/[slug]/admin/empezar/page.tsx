@@ -221,7 +221,17 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
     <form action={stepPrecios.bind(null, slug)} className="space-y-4">
       <div className="space-y-1">
         <h1 className="title-grad text-3xl">Tus servicios y precios</h1>
-        <p className="muted text-sm">Todo en una pantalla. Elegí si es un servicio (con turno) o un producto (se compra), poné el precio y cuánto dura. Tildá «Ocultar» en lo que no hacés.</p>
+        <p className="muted text-sm">Esto es lo que tus clientes van a ver y reservar en tu tienda.</p>
+      </div>
+      <div className="card space-y-1.5 border-[var(--gold-line)] p-3.5 text-[13px]">
+        <b className="block text-[14px]">¿Para qué sirve este paso?</b>
+        <p className="text-[var(--soft)]">Cada tarjeta es un servicio o producto distinto de tu tienda. Revisá una por una:</p>
+        <ul className="list-disc space-y-0.5 pl-5 text-[var(--soft)]">
+          <li><b className="text-[var(--ink)]">Servicio</b>: el cliente elige día y horario y reserva un turno. <b className="text-[var(--ink)]">Producto</b>: se compra sin turno.</li>
+          <li>Poné el precio y cuánto dura. El precio anterior es opcional: se muestra tachado para que vean que ahorran.</li>
+          <li>Si tenés equipo, marcá quién lo hace.</li>
+          <li>«Ocultar» lo saca de la tienda sin borrarlo. «Eliminar» lo borra del todo.</li>
+        </ul>
       </div>
       {added && <p className="card border-emerald-400/40 p-3 text-sm text-emerald-200">✅ Listo, sumamos los servicios de tu lista. Revisalos y tocá «Guardar y seguir».</p>}
       {saved && <p className="card border-emerald-400/40 p-3 text-sm text-emerald-200">✅ Guardado.</p>}
@@ -235,15 +245,15 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
         )}
       </p>
       {items.length > 0 ? (
-        <div className="card divide-y divide-[var(--hair)] p-0">
-          {items.map((i) => (
-            <PriceRow key={i.id} p={i.id} item={i} staff={staff} />
+        <div className="space-y-3">
+          {items.map((i, n) => (
+            <PriceRow key={i.id} p={i.id} n={n + 1} item={i} staff={staff} />
           ))}
         </div>
       ) : (
         <p className="card p-3 text-sm">Todavía no tenés servicios. Sumalos abajo o pegá tu lista.</p>
       )}
-      <NewRows staff={staff} room={room} />
+      <NewRows staff={staff} room={room} start={items.length} />
       <details className="card space-y-2 p-3" open={items.length === 0}>
         <summary className="cursor-pointer text-[14px] font-semibold">📋 Pegar mi lista de precios (como la tengo en WhatsApp)</summary>
         <p className="muted text-[12.5px]">Uno por renglón, con el precio. Si ponés la duración («45 min», «1 h 30») también la tomamos. Un renglón sin precio, como «Uñas:», es una categoría.</p>
