@@ -274,7 +274,7 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
     <form action={stepPrecios.bind(null, slug)} className="space-y-4">
       <div className="space-y-1">
         <h1 className="title-grad text-3xl">Tus servicios y precios</h1>
-        <p className="muted text-sm">Esto es lo que tus clientes van a ver y reservar en tu tienda.</p>
+        <p className="muted text-sm">Esto es lo que tus clientes van a ver y reservar en tu tienda. Tocá 📷 para subir la foto de cada uno: para publicar alcanza con 5 servicios o productos con foto, y el resto lo completás después.</p>
       </div>
       <div className="card space-y-1.5 border-[var(--gold-line)] p-3.5 text-[13px]">
         <b className="block text-[14px]">¿Para qué sirve este paso?</b>
@@ -450,8 +450,9 @@ async function checks(slug: string, biz: Business, supabase: Sb, payOwner: boole
   const services = items.filter((i) => i.kind === "service");
   if (!items.length) out.push({ t: "No tenés servicios ni productos visibles: tus clientes no van a tener qué reservar.", href: w(5), fix: "Cargar servicios" });
   const free = items.filter((i) => !(Number(i.price) > 0));
-  const noPic = items.filter((i) => !(i.media ?? []).some((m) => m.type === "image" && m.url.includes(`/media/${biz.id}/`)));
-  if (noPic.length) out.push({ t: `${noPic.length === 1 ? `«${noPic[0].name}» no tiene` : `${noPic.length} servicios no tienen`} una foto tuya (sin foto o con la de muestra). Con 1 ya alcanza para publicar.`, href: w(5), fix: "Subir fotos" });
+  // Fotos (pedido Maty): se cuentan solo los que de verdad no tienen ninguna foto.
+  const noPic = items.filter((i) => !(i.media ?? []).some((m) => m.type === "image" && m.url));
+  if (noPic.length) out.push({ t: `${noPic.length === 1 ? `«${noPic[0].name}» no tiene` : `${noPic.length} servicios o productos no tienen`} foto.`, href: w(5), fix: "Subir fotos" });
   if (free.length) out.push({ t: `${free.length === 1 ? `«${free[0].name}» está` : `${free.length} servicios están`} sin precio ($0).`, href: w(5), fix: "Poner precios" });
   if (!(biz.contact?.whatsapp ?? "").replace(/\D/g, "")) out.push({ t: "Falta tu WhatsApp: tus clientes no tienen cómo escribirte.", href: w(2), fix: "Cargarlo" });
   const p = biz.payments ?? {};
@@ -479,6 +480,12 @@ async function checks(slug: string, biz: Business, supabase: Sb, payOwner: boole
 async function Listo({ slug, biz, supabase, payOwner }: { slug: string; biz: Business; supabase: Sb; payOwner: boolean }) {
   const issues = await checks(slug, biz, supabase, payOwner);
   const guide = guideFor(biz);
+  // Para terminar: al menos 5 servicios o productos con foto (o todos, si tiene menos de 5).
+  const { data: pics } = await supabase.from("items").select("media").eq("business_id", biz.id).eq("active", true);
+  const total = (pics ?? []).length;
+  const withPic = (pics ?? []).filter((i) => ((i.media ?? []) as { type: string; url: string }[]).some((m) => m.type === "image" && m.url)).length;
+  const needPics = Math.min(5, total);
+  const picsOk = withPic >= needPics;
   return (
     <div className="space-y-4">
       <div className="space-y-1 text-center">
@@ -521,9 +528,22 @@ async function Listo({ slug, biz, supabase, payOwner }: { slug: string; biz: Bus
         </ul>
         <p className="muted text-[12.5px]">Y hay muchas funciones más en tu panel, en «Más». Para compartir tu link y tu QR, entrá a «Compartir mi tienda».</p>
       </div>
-      <form action={finish.bind(null, slug)}>
-        <Save>Ir a mi panel</Save>
-      </form>
+      {picsOk ? (
+        <form action={finish.bind(null, slug)}>
+          {total > withPic && <p className="muted mb-2 text-center text-[12.5px]">Podés seguir sumando fotos después, desde Servicios.</p>}
+          <Save>Ir a mi panel</Save>
+        </form>
+      ) : (
+        <div className="card space-y-2 border-amber-400/50 p-4 text-center text-sm">
+          <b className="block">📷 Falta poco: subí fotos a {needPics - withPic} {needPics - withPic === 1 ? "servicio más" : "servicios más"}</b>
+          <p className="muted text-[12.5px]">
+            Para publicar necesitás al menos {needPics} {needPics === 1 ? "servicio o producto" : "servicios o productos"} con foto (tenés {withPic}). Los demás los podés completar después.
+          </p>
+          <Link href={`/${slug}/admin/empezar?p=5`} className="btn btn-primary !min-h-11">
+            Subir fotos
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

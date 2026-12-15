@@ -33,16 +33,20 @@ self.addEventListener("push", (e) => {
   } catch {
     d = { title: "🔔 Nueva reserva", body: e.data ? e.data.text() : "" };
   }
+  // Un solo aviso por novedad: si ya hay uno con la misma etiqueta, se reemplaza (con sonido y vibración).
   e.waitUntil(
     self.registration.showNotification(d.title || "🔔 Nueva reserva", {
       body: d.body || "Entró una reserva nueva",
-      icon: "/brand/icon-192.png",
+      icon: d.icon || "/brand/icon-192.png",
       badge: "/brand/badge.png",
+      image: d.image || undefined,
       tag: d.tag || "mats-aviso",
       renotify: true,
       silent: false,
       requireInteraction: true,
+      timestamp: Date.now(),
       vibrate: d.vibrate || [300, 120, 300, 120, 300],
+      actions: [{ action: "ver", title: "Ver ahora" }],
       data: { url: d.url || "/" },
     }),
   );

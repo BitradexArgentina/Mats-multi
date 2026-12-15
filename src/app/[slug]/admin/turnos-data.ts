@@ -75,6 +75,9 @@ export async function bookingViews(
       ok: Boolean(b.client_ok_at),
       waConf: Boolean(b.wa_conf_at),
       moved: movedText(b.moved_from, biz.tz),
+      moves: Number(b.moves ?? 0),
+      s: Date.parse(b.starts_at),
+      e: Date.parse(b.ends_at),
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };
   });

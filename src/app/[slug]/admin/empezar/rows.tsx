@@ -221,7 +221,7 @@ function RowPhotos({ p, bizId, cur }: { p: string; bizId: string; cur: { url: st
         {mine >= 2 ? (
           <span className="text-emerald-300">✓ Fotos listas</span>
         ) : mine === 1 ? (
-          <span className="text-emerald-300">✓ Ya se puede publicar. Sumá una 2.ª foto si tenés.</span>
+          <span className="text-emerald-300">✓ Listo. Sumá una 2.ª foto si tenés.</span>
         ) : demo ? (
           <span className="text-amber-300">Son fotos de muestra: tocá y subí una de tu trabajo.</span>
         ) : (

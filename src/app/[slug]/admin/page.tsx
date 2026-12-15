@@ -11,6 +11,7 @@ import { InstallApp } from "@/components/install-app";
 import { SetupProgress } from "@/components/setup-progress";
 import { Referidos } from "@/components/referidos";
 import { PushButton } from "@/components/push-button";
+import { AgendaStory } from "@/components/agenda-story";
 import { hasFeature, planLabel } from "@/lib/features";
 import { RemindersCard } from "./reminders-card";
 import { getBusiness } from "@/lib/business";
@@ -303,6 +304,10 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
       {/* Plan vigente e invitación al siguiente (solo el dueño, con plan pago). */}
       {owner && <PlanNow slug={slug} biz={biz} supabase={supabase} />}
 
+      {/* Agenda para historias (como Luciana): imagen del día con horarios libres y reservados. */}
+      {hasFeature(biz, "turnero") && (
+        <AgendaStory slug={slug} bizId={biz.id} name={biz.name} logo={biz.brand?.logo} color={/^#[0-9a-f]{6}$/i.test(biz.brand?.primary ?? "") ? biz.brand.primary! : "#d4aa55"} tz={biz.tz} config={biz.booking} />
+      )}
       {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
       <Referidos slug={slug} name={biz.name} count={refs ?? 0} plan={{ key: biz.tier || "pro", label: biz.tier === "total" ? "Studio Total" : biz.tier === "academia" ? "Academia" : planLabel(biz.tier || "pro") }} />
 

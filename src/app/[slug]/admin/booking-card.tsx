@@ -41,6 +41,11 @@ export type BookingView = {
   waConf?: boolean;
   /** El turno se reprogramó: horario anterior («Antes: …»). */
   moved?: string;
+  /** Veces que el cliente lo cambió desde su link (aunque no sepamos el horario anterior). */
+  moves?: number;
+  /** Inicio y fin (ms) para marcar el turno en curso y el siguiente. */
+  s?: number;
+  e?: number;
   canNoshow: boolean;
   credit: string;
 };
@@ -66,7 +71,7 @@ const STATUS_TONE: Record<string, { bar: string; pill: string }> = {
 };
 
 /** Tarjeta de turno igual al panel de Luciana: hora, servicio, cliente, detalle y botones que avisan por WhatsApp. */
-export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string; bizName: string }) {
+export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: string; bizName: string; mark?: "now" | "next" }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const [sure, setSure] = useState<Kind | null>(null);
@@ -178,7 +183,6 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   const isBooked = b.status === "reservado";
   const live = (isPending || isBooked) && !b.past;
   const rows: [string, string, string, boolean?][] = [
-    ["🔁", "Reprogramado", b.moved ?? ""],
     ["👩", "Profesional", b.pro],
     ["💰", "Total del servicio", b.total],
     ["💵", "Seña", b.sena],
@@ -189,8 +193,29 @@ export function BookingCard({ b, slug, bizName }: { b: BookingView; slug: string
   ];
 
   return (
-    <article className="card relative overflow-hidden !rounded-2xl p-4 pl-5">
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${tone.bar}`} />
+    <article
+      className={`card relative overflow-hidden !rounded-2xl p-4 pl-5 ${mark === "now" ? "!border-amber-300 bg-amber-300/[.07] ring-2 ring-amber-300/70" : mark === "next" ? "!border-sky-400 bg-sky-400/[.06] ring-2 ring-sky-400/60" : ""}`}
+    >
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${mark === "now" ? "bg-amber-300" : mark === "next" ? "bg-sky-400" : tone.bar}`} />
+      {mark && (
+        <span className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${mark === "now" ? "bg-amber-300 text-[#1a1203]" : "bg-sky-400 text-[#04121c]"}`}>
+          {mark === "now" ? "● En curso ahora" : "➜ Siguiente turno"}
+        </span>
+      )}
+      {(b.moved || (b.moves ?? 0) > 0) && b.status !== "bloqueado" && (
+        <div className="mb-3 rounded-xl border border-violet-400/50 bg-violet-400/[.10] px-3 py-2 text-[13px] leading-snug">
+          <b className="block text-violet-200">🔁 El cliente reprogramó este turno</b>
+          {b.moved ? (
+            <span className="text-[var(--soft)]">
+              <s>{b.moved.replace(/^Antes: /, "")}</s> → <b className="text-[var(--ink)]">{b.when}</b>
+            </span>
+          ) : (
+            <span className="text-[var(--soft)]">
+              Nuevo horario: <b className="text-[var(--ink)]">{b.when}</b>
+            </span>
+          )}
+        </div>
+      )}
       <div className="flex items-start gap-3">
         <div className="min-w-[58px]">
           <b className="block text-[22px] font-bold leading-none tracking-tight">{b.time}</b>
@@ -287,6 +312,10 @@ export function BookingList({ items, slug, bizName, empty, tz }: { items: Bookin
   const key = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Argentina/Buenos_Aires" }).format(new Date(ms));
   const now = nowMs();
   const rel: Record<string, string> = { [key(now)]: "Hoy", [key(now + 864e5)]: "Mañana" };
+  // Turno en curso (amarillo) y el siguiente (azul): solo turnos vigentes, no bloqueos ni cancelados.
+  const vivo = (b: BookingView) => (b.status === "reservado" || b.status === "pendiente") && b.s != null && b.e != null;
+  const nowIds = new Set(items.filter((b) => vivo(b) && b.s! <= now && now < b.e!).map((b) => b.id));
+  const nextId = items.filter((b) => vivo(b) && b.s! > now).sort((a, b) => a.s! - b.s!)[0]?.id;
   return (
     <div className="space-y-5">
       {days.map((d) => {
@@ -298,7 +327,7 @@ export function BookingList({ items, slug, bizName, empty, tz }: { items: Bookin
               {list[0].dayLabel}
             </h3>
             {list.map((b) => (
-              <BookingCard key={b.id} b={b} slug={slug} bizName={bizName} />
+              <BookingCard key={b.id} b={b} slug={slug} bizName={bizName} mark={nowIds.has(b.id) ? "now" : b.id === nextId ? "next" : undefined} />
             ))}
           </section>
         );

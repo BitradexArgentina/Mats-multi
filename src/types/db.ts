@@ -432,6 +432,7 @@ export type Database = {
       platform_seed_business: { Args: { p_business: string }; Returns: undefined };
       push_public_key: { Args: Record<string, never>; Returns: string };
       save_push_sub: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string }; Returns: boolean };
+      save_push_sub2: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_origin: string }; Returns: boolean };
       drop_push_sub: { Args: { p_endpoint: string }; Returns: boolean };
       test_push: { Args: Record<string, never>; Returns: boolean };
       platform_create_business: {

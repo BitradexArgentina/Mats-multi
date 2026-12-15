@@ -26,12 +26,12 @@ export function Referidos({ slug, name, count, plan }: { slug: string; name: str
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" className="btn btn-primary !min-h-11 text-[13.5px]">
+        <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" className="btn btn-primary !h-9 !min-h-0 !py-0 whitespace-nowrap !text-[12.5px]">
           Mandar por WhatsApp
         </a>
         <button
           type="button"
-          className="btn btn-outline !min-h-11 text-[13.5px]"
+          className="btn btn-outline !h-9 !min-h-0 !py-0 whitespace-nowrap !text-[12.5px]"
           onClick={async () => {
             await navigator.clipboard?.writeText(link).catch(() => {});
             setOk(true);

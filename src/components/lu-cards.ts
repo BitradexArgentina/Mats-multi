@@ -11,7 +11,7 @@ export function brandOf(): string {
   return /^#[0-9a-f]{6}$/i.test(v) ? v : "#d4aa55";
 }
 
-function fam(v: string, fb: string) {
+export function fam(v: string, fb: string) {
   if (typeof window === "undefined") return fb;
   const f = getComputedStyle(document.body).getPropertyValue(v).trim();
   return f ? `${f}, ${fb}` : fb;

@@ -4,6 +4,11 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const TZ = "America/Argentina/Buenos_Aires";
+// Dirección oficial: los avisos de suscripciones hechas en direcciones viejas (onrender, matiaslaferrere12)
+// llegaban repetidos al mismo celular. Solo se usa la de la dirección actual.
+const ORIGIN = "https://mats-multi.multimats.workers.dev";
+const SINCE = Date.parse("2026-12-14T05:50:00Z"); // cambio de dirección; las viejas sin origen son anteriores
+const current = (s: { origin?: string | null; created_at?: string }) => (s.origin ? s.origin === ORIGIN : Date.parse(s.created_at ?? "") >= SINCE);
 const money = (n: number) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Number(n || 0));
 const when = (iso: string, tz: string) =>
@@ -16,6 +21,12 @@ Deno.serve(async (req: Request) => {
     if (!cfg || req.headers.get("x-push-secret") !== cfg.secret) return new Response("no", { status: 401 });
     const b = await req.json();
 
+    // Logo de la tienda como ícono del aviso (si es un link https); si no, el de Mats.
+    const logoOf = async (id: string) => {
+      const { data } = await sb.from("businesses").select("brand").eq("id", id).single();
+      const u = String(data?.brand?.logo ?? "");
+      return /^https:\/\//.test(u) ? u : `${ORIGIN}/brand/icon-192.png`;
+    };
     let payload: string;
     let userIds: string[] = [];
     if (b.test) {
@@ -35,6 +46,7 @@ Deno.serve(async (req: Request) => {
           : `${name} · ${money(o.total)}`,
         url: biz ? `/${biz.slug}/admin/agenda` : "/",
         tag: `pedido-${o.id}`,
+        icon: await logoOf(o.business_id),
       });
       const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", o.business_id);
       userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
@@ -48,6 +60,7 @@ Deno.serve(async (req: Request) => {
         body: `${name} · ${k.service}${b.action === "cancel" ? "" : ` · ahora ${when(k.starts_at, biz?.tz)}`}`,
         url: biz ? `/${biz.slug}/admin/agenda` : "/",
         tag: `turno-${b.booking}`,
+        icon: await logoOf(k.business_id),
       });
       // También queda como novedad en el Inicio del panel.
       await sb.from("biz_events").insert({
@@ -65,7 +78,7 @@ Deno.serve(async (req: Request) => {
       // Novedad del panel (gift card, lista de espera, retoques, cumpleaños, turnos de mañana).
       const { data: ev } = await sb.from("biz_events").select("*").eq("id", b.event).single();
       if (!ev) return new Response("sin novedad", { status: 404 });
-      payload = JSON.stringify({ title: `${ev.icon} ${ev.title}`, body: ev.body, url: ev.url || "/", tag: `ev-${ev.id}` });
+      payload = JSON.stringify({ title: `${ev.icon} ${ev.title}`, body: ev.body, url: ev.url || "/", tag: `ev-${ev.id}`, icon: await logoOf(ev.business_id) });
       const { data: mem } = await sb.from("business_members").select("user_id").eq("business_id", ev.business_id);
       userIds = (mem ?? []).map((m: { user_id: string }) => m.user_id);
     } else if (b.kind === "transfer") {
@@ -87,12 +100,14 @@ Deno.serve(async (req: Request) => {
     if (!userIds.length) return Response.json({ ok: true, sent: 0 });
 
     webpush.setVapidDetails("mailto:avisos@mats.app", cfg.vapid_pub, cfg.vapid_priv);
-    const { data: subs } = await sb.from("push_subs").select("*").in("user_id", userIds);
+    const { data: all } = await sb.from("push_subs").select("*").in("user_id", [...new Set(userIds)]);
+    // Una sola por celular: misma dirección de envío = mismo aparato.
+    const subs = [...new Map((all ?? []).filter(current).map((s: { endpoint: string }) => [s.endpoint, s])).values()];
     let sent = 0;
     let gone = 0;
     const errs: string[] = [];
     await Promise.all(
-      (subs ?? []).map(async (s: { id: string; endpoint: string; p256dh: string; auth: string }) => {
+      (subs as { id: string; endpoint: string; p256dh: string; auth: string }[]).map(async (s) => {
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
             TTL: 86400,

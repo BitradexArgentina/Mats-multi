@@ -17,6 +17,7 @@ import { Caja, Espera, Retoques, Semana, Stats } from "./extra";
 import { OverForm } from "../over-form";
 import { StaffHoursEditor } from "./staff-hours";
 import { DiaColumnas } from "./dia";
+import { AgendaStory } from "@/components/agenda-story";
 
 export const metadata = { title: "Turnos" };
 
@@ -127,31 +128,34 @@ async function Turnos({
   const paused = Boolean(biz.booking.paused);
   return (
     <section className="space-y-4">
-      {owner && hasFeature(biz, "turnero") && (
-        <form action={toggleBooking.bind(null, slug, !paused)} className={`card flex items-center gap-3 p-3.5 ${paused ? "!border-red-400/50" : ""}`}>
-          <span className={`h-3 w-3 shrink-0 rounded-full ${paused ? "bg-red-400" : "bg-emerald-400"}`} />
-          <span className="min-w-0 flex-1">
-            <b className="block text-[15px]">{paused ? "Turnero apagado" : "Turnero encendido"}</b>
-            <small className="muted block text-[12.5px] leading-snug">
-              {paused
-                ? "Tus clientes no pueden reservar online. Tus horarios, servicios y turnos ya agendados siguen intactos."
-                : "Tus clientes reservan online. Si lo apagás no se borra nada y los turnos ya agendados siguen igual."}
-            </small>
-          </span>
-          <button className={`btn !min-h-10 !w-auto shrink-0 !px-4 !text-[13px] ${paused ? "btn-primary" : "btn-outline"}`}>{paused ? "Encender" : "Apagar"}</button>
-        </form>
-      )}
-      {owner && !paused && (
-        <form action={toggleNowa.bind(null, slug, biz.booking.nowa?.on === false)} className="card flex items-center gap-3 p-3.5">
-          <span className="text-[20px]">⏳</span>
-          <span className="min-w-0 flex-1">
-            <b className="block text-[15px]">Liberar reservas sin comprobante {biz.booking.nowa?.on === false ? "(apagado)" : "(encendido)"}</b>
-            <small className="muted block text-[12.5px] leading-snug">
-              Si alguien reserva por transferencia y no envía el comprobante: a los {biz.booking.nowa?.warn ?? 15} minutos le avisamos por mail y a vos en Novedades; a los {biz.booking.nowa?.free ?? 30} minutos el horario se libera solo. Nunca toca turnos confirmados o pagados.
-            </small>
-          </span>
-          <button className="btn btn-outline !min-h-10 !w-auto shrink-0 !px-4 !text-[13px]">{biz.booking.nowa?.on === false ? "Encender" : "Apagar"}</button>
-        </form>
+      {/* Pedido Maty: controles compactos (interruptores) para que los turnos sean lo principal. */}
+      {owner && (hasFeature(biz, "turnero") || !paused) && (
+        <div className={`card divide-y divide-[var(--hair)] !rounded-2xl px-3.5 py-1 ${paused ? "!border-red-400/50" : ""}`}>
+          {hasFeature(biz, "turnero") && (
+            <form action={toggleBooking.bind(null, slug, !paused)} className="flex items-center gap-3 py-2">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${paused ? "bg-red-400" : "bg-emerald-400"}`} />
+              <span className="min-w-0 flex-1 text-[14px] font-semibold">
+                Turnero online <small className={`font-normal ${paused ? "text-red-300" : "text-[var(--soft)]"}`}>{paused ? "· apagado, nadie puede reservar" : "· recibiendo reservas"}</small>
+              </span>
+              <Switch on={!paused} label={paused ? "Encender turnero" : "Apagar turnero"} />
+            </form>
+          )}
+          {!paused && (
+            <form action={toggleNowa.bind(null, slug, biz.booking.nowa?.on === false)} className="py-2">
+              <div className="flex items-center gap-3">
+                <span className="text-[14px]">⏳</span>
+                <span className="min-w-0 flex-1 text-[14px] font-semibold">Liberar reservas sin comprobante</span>
+                <Switch on={biz.booking.nowa?.on !== false} label={biz.booking.nowa?.on === false ? "Encender" : "Apagar"} />
+              </div>
+              <details className="group [&_summary::-webkit-details-marker]:hidden">
+                <summary className="muted cursor-pointer list-none pl-7 text-[12px] underline-offset-2 hover:underline">¿Cómo funciona?</summary>
+                <p className="muted pl-7 pt-1 text-[12px] leading-snug">
+                  Si alguien reserva por transferencia y no envía el comprobante: a los {biz.booking.nowa?.warn ?? 15} minutos le avisamos por mail y a vos en Novedades; a los {biz.booking.nowa?.free ?? 30} minutos el horario se libera solo. Nunca toca turnos confirmados o pagados.
+                </p>
+              </details>
+            </form>
+          )}
+        </div>
       )}
       <div className="card space-y-3 p-4">
         <p className="eyebrow">Secciones de turnos</p>
@@ -216,6 +220,9 @@ async function Turnos({
               {action("historial", `🗂️ Historial (${history.length})`, "border-sky-400/40 bg-sky-400/[.05] text-sky-200")}
               {action("bloquear", "🚫 Bloquear horario", "border-red-400/45 bg-red-500/[.06] text-red-300")}
               {hasFeature(biz, "sobreturno") && action("sobreturno", "➕ Cargar un turno extra", "col-span-2 border-violet-400/45 bg-violet-400/[.06] text-violet-200")}
+              <div className="col-span-2">
+                <AgendaStory slug={slug} bizId={biz.id} name={biz.name} logo={biz.brand?.logo} color={/^#[0-9a-f]{6}$/i.test(biz.brand?.primary ?? "") ? biz.brand.primary! : "#d4aa55"} tz={biz.tz} config={biz.booking} />
+              </div>
             </div>
           </div>
           {v === "bloquear" ? (
@@ -498,5 +505,14 @@ function SelfConfig({ biz }: { biz: Business }) {
         <input name="self_txt" defaultValue={s.txt} maxLength={140} className={sel} />
       </label>
     </fieldset>
+  );
+}
+
+/** Interruptor compacto (es el botón del formulario: al tocarlo cambia el estado). */
+function Switch({ on, label }: { on: boolean; label: string }) {
+  return (
+    <button aria-label={label} title={label} className={`relative h-7 w-12 shrink-0 rounded-full border transition ${on ? "border-transparent [background:var(--metal)]" : "border-[var(--line)] bg-white/10"}`}>
+      <span className={`absolute top-0.5 h-[22px] w-[22px] rounded-full shadow transition-all ${on ? "left-[22px] bg-[#17130b]" : "left-0.5 bg-[var(--soft)]"}`} />
+    </button>
   );
 }

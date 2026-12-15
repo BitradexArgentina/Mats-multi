@@ -44,19 +44,19 @@ export async function RemindersCard({ slug, businessId, tz, supabase }: { slug: 
   const tone: Record<string, string> = { ok: "text-emerald-300", sent: "text-[var(--soft)]", mv: "text-violet-300", x: "text-red-300" };
   const mark: Record<string, string> = { ok: "✓", sent: "✓", mv: "↻", x: "✕" };
   return (
-    <div className="card space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <span>
-          <h2 className="font-head text-[18px] font-bold">Recordatorios automáticos</h2>
-          <p className="muted text-[12.5px] leading-snug">Cada cliente que deja su email recibe un aviso 24 h antes y confirma con un toque.</p>
-        </span>
+    <details className="card group overflow-hidden [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
+        <span className="text-[18px]">✉️</span>
+        <b className="font-head min-w-0 flex-1 text-[16px] font-bold">Recordatorios automáticos</b>
         {sent > 0 && (
-          <span className="shrink-0 rounded-xl border border-[var(--hair)] px-2.5 py-1.5 text-center leading-tight">
-            <b className="brand block text-[18px]">{Math.round((ok / sent) * 100)}%</b>
-            <small className="muted text-[10.5px]">confirman</small>
+          <span className="shrink-0 rounded-full border border-[var(--hair)] px-2.5 py-0.5 text-[12px]">
+            <b className="brand">{Math.round((ok / sent) * 100)}%</b> <span className="muted">confirman</span>
           </span>
         )}
-      </div>
+        <span className="muted text-lg transition group-open:rotate-180">⌄</span>
+      </summary>
+      <div className="space-y-3 border-t border-[var(--hair)] p-4">
+      <p className="muted text-[12.5px] leading-snug">Cada cliente que deja su email recibe un aviso 24 h antes y confirma con un toque.</p>
       {items.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--hair2)] p-3 text-[13px] text-[var(--soft)]">
           Todavía no salió ningún recordatorio. Sale solo, un día antes de cada turno reservado.
@@ -77,6 +77,7 @@ export async function RemindersCard({ slug, businessId, tz, supabase }: { slug: 
       <Link href={`/${slug}/admin/agenda`} className="inline-block text-[12.5px] font-semibold text-[var(--pk)]">
         Ver la agenda →
       </Link>
-    </div>
+      </div>
+    </details>
   );
 }

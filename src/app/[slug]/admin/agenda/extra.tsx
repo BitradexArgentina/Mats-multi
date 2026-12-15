@@ -6,9 +6,11 @@ import type { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
 import { clientMsg } from "@/lib/client-msg";
 import { SITE } from "@/lib/trial-steps";
-import type { Booking, Business, Item, Order, Staff, Waitlist } from "@/types/db";
+import type { Booking, Business, DaySchedule, Item, Order, Staff, Waitlist } from "@/types/db";
 import { waitlistSet } from "../actions";
 import { Commissions } from "./commissions";
+import { WeekGrid } from "./week-grid";
+import { bookingViews } from "../turnos-data";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 
@@ -22,7 +24,7 @@ const PAY: Record<string, string> = { transfer: "Transferencia", mp: "Mercado Pa
 const shiftKey = (key: string, days: number, tz: string) => dayKey(zonedMs(key, 12 * 60, tz) + days * 864e5, tz);
 const navBtn = "rounded-full border border-[var(--gold-line)] px-3.5 py-1.5 text-[13px] font-semibold";
 
-/** Semana: de lunes a domingo, con los turnos de cada día. */
+/** Semana: grilla de lunes a domingo como la de Luciana; cada turno se toca para ver su ficha. */
 export async function Semana({ slug, biz, supabase, w, now }: { slug: string; biz: Business; supabase: Sb; w: number; now: number }) {
   const today = dayKey(now, biz.tz);
   const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = lunes
@@ -30,30 +32,85 @@ export async function Semana({ slug, biz, supabase, w, now }: { slug: string; bi
   const days = Array.from({ length: 7 }, (_, i) => shiftKey(monday, i, biz.tz));
   const from = new Date(zonedMs(days[0], 0, biz.tz)).toISOString();
   const to = new Date(zonedMs(days[6], 24 * 60, biz.tz)).toISOString();
-  const { data } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("business_id", biz.id)
-    .gte("starts_at", from)
-    .lt("starts_at", to)
-    .in("status", ["pendiente", "reservado", "completado", "bloqueado"])
-    .order("starts_at");
+  const [{ data }, { data: staffRows }] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select("*")
+      .eq("business_id", biz.id)
+      .gte("starts_at", from)
+      .lt("starts_at", to)
+      .in("status", ["pendiente", "reservado", "completado", "bloqueado"])
+      .order("starts_at"),
+    supabase.from("staff").select("*").eq("business_id", biz.id),
+  ]);
   const all = (data ?? []) as Booking[];
+  const staff = (staffRows ?? []) as Staff[];
+  const views = await bookingViews(supabase, biz, all, staff);
+  // Rango de horas: el horario del negocio y el propio de cada profesional (igual que Luciana).
+  const toMin = (t?: string) => {
+    const [h, m] = String(t ?? "").split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+  const scheds = [biz.booking?.days ?? {}, ...staff.filter((x) => x.active).map((x) => ((x.hours as { days?: Record<string, DaySchedule> } | null)?.days ?? {}))];
+  let fr = 24 * 60;
+  let tt = 0;
+  for (const sc of scheds) for (const d of Object.values(sc ?? {})) if (d?.on) {
+    fr = Math.min(fr, toMin(d.from));
+    tt = Math.max(tt, toMin(d.to));
+  }
+  const minOf = (iso: string) => {
+    const k = dayKey(Date.parse(iso), biz.tz);
+    return Math.round((Date.parse(iso) - zonedMs(k, 0, biz.tz)) / 60000);
+  };
+  for (const b of all) {
+    fr = Math.min(fr, minOf(b.starts_at));
+    tt = Math.max(tt, minOf(b.ends_at) || 24 * 60);
+  }
+  if (fr >= tt) {
+    fr = 8 * 60;
+    tt = 20 * 60;
+  }
+  fr = Math.floor(fr / 60) * 60;
+  const step = Math.max(5, Number(biz.booking?.step) || 30);
+  const RH = 26;
+  const height = ((tt - fr) / step) * RH;
+  const anyOn = (k: string) => {
+    const wd = String(new Date(`${k}T12:00:00Z`).getUTCDay());
+    return scheds.some((sc) => (sc as Record<string, DaySchedule | undefined>)?.[wd]?.on) && !(biz.booking?.off ?? []).includes(k);
+  };
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const hours = [];
+  for (let m = fr; m < tt; m += 60) hours.push({ label: hhmm(m), top: ((m - fr) / step) * RH });
+  const blocks = all.map((b) => {
+    const s = minOf(b.starts_at);
+    const e = Math.max(s + 5, minOf(b.ends_at) || 24 * 60);
+    return {
+      id: b.id,
+      k: dayKey(Date.parse(b.starts_at), biz.tz),
+      top: Math.max(0, ((s - fr) / step) * RH),
+      h: Math.max(RH - 2, ((e - s) / step) * RH - 2),
+      time: hhmm(s),
+      label: b.status === "bloqueado" ? "Bloqueado" : (b.customer?.n || b.service || "").split(" ")[0],
+      st: b.status,
+    };
+  });
   const href = (n: number) => `/${slug}/admin/agenda?s=semana&w=${n}`;
   const p0 = dayParts(days[0]);
   const p6 = dayParts(days[6]);
+  const lab = `${p0.day} ${p0.month} – ${p6.day} ${p6.month}`;
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <Link href={href(w - 1)} className={navBtn}>
-          ← Anterior
+      <div className="flex items-center gap-2">
+        <Link href={href(w - 1)} aria-label="Semana anterior" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] text-[22px]">
+          ‹
         </Link>
-        <b className="text-center text-sm">
-          {p0.day} {p0.month} – {p6.day} {p6.month}
-        </b>
-        <Link href={href(w + 1)} className={navBtn}>
-          Siguiente →
+        <span className="flex-1 text-center leading-tight">
+          <b className="block">{w === 0 ? "Esta semana" : lab}</b>
+          {w === 0 && <small className="muted">{lab}</small>}
+        </span>
+        <Link href={href(w + 1)} aria-label="Semana siguiente" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] text-[22px]">
+          ›
         </Link>
       </div>
       {w !== 0 && (
@@ -61,43 +118,18 @@ export async function Semana({ slug, biz, supabase, w, now }: { slug: string; bi
           Volver a esta semana
         </Link>
       )}
-      <div className="grid gap-2 md:grid-cols-7">
-        {days.map((k) => {
-          const list = all.filter((b) => dayKey(Date.parse(b.starts_at), biz.tz) === k);
+      <WeekGrid
+        days={days.map((k) => {
           const p = dayParts(k);
-          return (
-            <section key={k} className={`card !rounded-xl p-2.5 ${k === today ? "ring-1 ring-[var(--pk)]" : ""}`}>
-              <h3 className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px]">
-                <b className="uppercase tracking-wide">
-                  {p.dow} {p.day}
-                </b>
-                <span className="muted text-[11px]">{list.filter((b) => b.status !== "bloqueado").length} turnos</span>
-              </h3>
-              {list.length === 0 && <p className="muted text-[12px]">Libre</p>}
-              <div className="space-y-1">
-                {list.map((b) => {
-                  const t = whenShort(b.starts_at, Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000), biz.tz).time;
-                  return (
-                    <div key={b.id} className={`rounded-md border-l-[3px] bg-[var(--s2)] px-2 py-1 text-[12px] leading-tight ${DOT[b.status] ?? ""}`}>
-                      <b className="tabular-nums">{t.split(" a ")[0]}</b>{" "}
-                      <span className={b.noshow ? "text-red-300 line-through" : ""}>
-                        {b.status === "bloqueado" ? b.note || "Bloqueado" : b.customer.n || "Cliente"}
-                      </span>
-                      {b.status !== "bloqueado" && <span className="muted block truncate">{b.service}</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          );
+          return { k, dow: p.dow, day: Number(p.day), today: k === today, off: !anyOn(k) };
         })}
-      </div>
-      <p className="muted flex flex-wrap gap-3 text-[11px]">
-        <span>🟢 Reservado</span>
-        <span>🟡 Por confirmar</span>
-        <span>🔵 Atendido</span>
-        <span>⚪ Bloqueado</span>
-      </p>
+        blocks={blocks}
+        hours={hours}
+        height={height}
+        views={views}
+        slug={slug}
+        bizName={biz.name}
+      />
     </div>
   );
 }

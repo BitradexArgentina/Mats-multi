@@ -463,13 +463,17 @@ async function Master({
       )}
 
       {sec === "solicitudes" && (
-        <div className="card flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
-          <span className="min-w-0 flex-1">
-            <b className="block">Aviso con sonido cuando entra una transferencia</b>
-            <small className="muted">Activalo en cada celular o compu donde quieras enterarte al instante para aprobarla.</small>
-          </span>
-          <PushButton />
-        </div>
+        <details className="card group overflow-hidden text-sm [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
+            <span className="text-xl">🔔</span>
+            <b className="min-w-0 flex-1 text-[16px]">Alertas con sonido</b>
+            <span className="muted text-lg transition group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hair)] p-3">
+            <small className="muted min-w-0 flex-1">Te avisa al instante cuando entra una transferencia para aprobar. Activalo en cada celular o compu.</small>
+            <PushButton />
+          </div>
+        </details>
       )}
       {sec === "solicitudes" && <Transferencias supabase={supabase} />}
       {sec === "solicitudes" && <Solicitudes supabase={supabase} />}

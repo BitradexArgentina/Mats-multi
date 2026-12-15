@@ -11,6 +11,14 @@ const b64u = (s: string) => {
 const timeout = <T,>(p: Promise<T>, ms: number, m: string) =>
   Promise.race([p, new Promise<T>((_, j) => setTimeout(() => j(new Error(m)), ms))]);
 
+/** Guarda la suscripción con la dirección actual; si la base todavía no tiene la función nueva, usa la vieja. */
+async function saveSub(j: PushSubscriptionJSON) {
+  const sb = createClient();
+  const args = { p_endpoint: j.endpoint!, p_p256dh: j.keys!.p256dh, p_auth: j.keys!.auth };
+  const r = await sb.rpc("save_push_sub2", { ...args, p_origin: location.origin });
+  return r.error ? sb.rpc("save_push_sub", args) : r;
+}
+
 type State = "loading" | "unsupported" | "off" | "on" | "blocked" | "busy";
 
 /** Activar / probar avisos push en este celular (como "Probar aviso" de Luciana). */
@@ -25,6 +33,8 @@ export function PushButton({ className = "" }: { className?: string }) {
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = await reg?.pushManager.getSubscription();
       setState(sub && Notification.permission === "granted" ? "on" : "off");
+      // Marca de qué dirección es este aviso (así no llegan repetidos desde direcciones viejas).
+      if (sub && Notification.permission === "granted") saveSub(sub.toJSON()).catch(() => {});
     }, 0);
     return () => clearTimeout(t);
   }, []);
@@ -52,7 +62,7 @@ export function PushButton({ className = "" }: { className?: string }) {
           "el celular no respondió (revisá la conexión)",
         );
       const j = sub.toJSON();
-      const { error } = await sb.rpc("save_push_sub", { p_endpoint: j.endpoint!, p_p256dh: j.keys!.p256dh, p_auth: j.keys!.auth });
+      const { error } = await saveSub(j);
       if (error) throw error;
       setState("on");
       setMsg("Listo, avisos activados en este celular. Tocá «Probar aviso».");

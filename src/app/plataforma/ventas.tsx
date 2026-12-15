@@ -254,13 +254,26 @@ export async function Transferencias({ supabase }: { supabase: Sb }) {
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
   const pend = list.filter((t) => t.status === "pendiente").length;
+  // Ordenados: primero los pendientes (más viejos arriba, para atenderlos en orden) y después el resto, lo más nuevo arriba.
+  const sorted = [...list].sort((a, b) =>
+    a.status === "pendiente" && b.status === "pendiente"
+      ? Date.parse(a.created_at) - Date.parse(b.created_at)
+      : a.status === "pendiente"
+        ? -1
+        : b.status === "pendiente"
+          ? 1
+          : Date.parse(b.created_at) - Date.parse(a.created_at),
+  );
   return (
-    <section id="transferencias" className="scroll-mt-4 space-y-3">
-      <h2 className="title-grad text-2xl">Pagos por transferencia{pend ? ` · ${pend} por revisar` : ""}</h2>
-      <p className="muted text-sm">
-        Mirá el comprobante. Si la plata entró, tocá <b>Aprobar</b>: el plan se activa solo y, si es una tienda nueva, recién ahí le llega el mail con su usuario y contraseña. Si no entró, tocá <b>Rechazar</b> (no se le manda nada).
-      </p>
-      {list.map((t) => {
+    <details id="transferencias" open={pend > 0} className="card group scroll-mt-4 overflow-hidden [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
+        <span className="text-xl">💸</span>
+        <b className="min-w-0 flex-1 text-[16px]">Planes pagos por transferencia</b>
+        {pend > 0 && <b className="grid h-7 min-w-7 place-items-center rounded-full bg-[var(--pk)] px-2 text-[13px] text-black">{pend}</b>}
+        <span className="muted text-lg transition group-open:rotate-180">⌄</span>
+      </summary>
+      <div className="space-y-3 border-t border-[var(--hair)] p-3">
+      {sorted.map((t) => {
         const ok = t.status === "aprobado" || t.status === "aprobada";
         const no = t.status === "rechazado" || t.status === "rechazada";
         const what =
@@ -272,7 +285,7 @@ export async function Transferencias({ supabase }: { supabase: Sb }) {
             <div className="flex items-center gap-3">
               <a href={pub(t.path)} target="_blank" rel="noreferrer" className="block h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-black">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={pub(t.path)} alt="Comprobante" className="h-full w-full object-cover" />
+                <img src={pub(t.path)} alt="Comprobante" loading="lazy" className="h-full w-full object-cover" />
               </a>
               <div className="min-w-0 flex-1 text-sm">
                 <b className="block">
@@ -290,7 +303,8 @@ export async function Transferencias({ supabase }: { supabase: Sb }) {
           </div>
         );
       })}
-    </section>
+      </div>
+    </details>
   );
 }
 
