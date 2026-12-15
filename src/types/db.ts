@@ -65,6 +65,8 @@ export type Contact = {
   instagram?: string;
   tiktok?: string;
   facebook?: string;
+  /** Link para dejar una reseña en Google (perfil del negocio). */
+  google?: string;
 };
 
 export type Payments = {

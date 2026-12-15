@@ -93,6 +93,7 @@ async function save(slug: string, form: FormData) {
         instagram: txt(form, "instagram", 60).replace(/^@/, ""),
         tiktok: txt(form, "tiktok", 60).replace(/^@/, ""),
         facebook: txt(form, "facebook", 200).replace(/^@/, ""),
+        google: url(form, "google"),
       },
     })
     .eq("id", biz.id);
@@ -243,6 +244,15 @@ async function Marca({
               <Field label={<><Soc k="tk" size={18} /> TikTok</>} name="tiktok" defaultValue={c.tiktok} placeholder="tuestudio" />
             </div>
             <Field label={<><Soc k="fb" size={18} /> Facebook (usuario o link)</>} name="facebook" defaultValue={c.facebook} />
+          </Spot>
+          <Spot zone="redes" title="Reseñas en Google" where="El botón «Dejanos tu reseña en Google» en tu tienda, en tu academia y en la tarjeta del turno. También va en el mensaje «Pedir reseña».">
+            <Field
+              label="⭐ Link de tu negocio en Google para reseñas"
+              name="google"
+              defaultValue={c.google}
+              placeholder="https://g.page/r/..."
+              hint="En Google buscá tu negocio, tocá «Pedir opiniones» (o «Compartir perfil») y pegá ese link acá."
+            />
           </Spot>
         </div>
       </FormTabs>

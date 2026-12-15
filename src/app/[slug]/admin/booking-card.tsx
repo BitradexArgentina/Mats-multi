@@ -50,6 +50,8 @@ export type BookingView = {
   credit: string;
   /** Cuidados después del servicio de este servicio (si la tienda los escribió). */
   care?: string;
+  /** Link de reseñas en Google de la tienda. */
+  rev?: string;
 };
 
 type Kind =
@@ -113,6 +115,7 @@ export function BookingCard({
     link: b.link && origin ? `${origin}${b.link}` : "",
     store: origin ? `${origin}/${slug}` : "",
     selfOn: b.selfOn,
+    rev: b.rev,
   };
   const MSG: Partial<Record<Kind, string>> = {
     aceptar: clientMsg.confirmado(c),
@@ -369,7 +372,7 @@ export function BookingCard({
                   b.rest ? `💵 Cobrar resto ${b.rest}` : "✔️ Marcar realizado",
                 )}
               {b.phone &&
-                b.link &&
+                (b.link || b.rev) &&
                 b.past &&
                 !b.noshow &&
                 btn("resena", "green", "⭐ Pedir reseña")}

@@ -92,6 +92,7 @@ export async function stepDatos(slug: string, form: FormData) {
         instagram: txt(form, "instagram", 60).replace(/^@/, ""),
         facebook: txt(form, "facebook", 200).replace(/^@/, ""),
         tiktok: txt(form, "tiktok", 60).replace(/^@/, ""),
+        google: c.google ?? "",
       },
     },
     { welcome: txt(form, "welcome", WELCOME_MAX), studio: { ...(fresh.brand?.studio ?? {}), about } },

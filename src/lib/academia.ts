@@ -64,6 +64,7 @@ export function academiaHtml(biz: Business, items: Item[], origin: string, staff
     ig: handle(ct.instagram, "https://www.instagram.com/"),
     fb: handle(ct.facebook),
     tt: handle(ct.tiktok, "https://www.tiktok.com/@"),
+    grev: /^https:\/\//.test(String(ct.google ?? "")) ? String(ct.google) : "",
     addr: plain(ct.address ?? ""),
     pay: pay.transfer === false ? { mplink: pay.mp ? pay.mplink ?? "" : "" } : { alias: pay.alias ?? "", cbu: pay.cbu || pay.cvu || "", titular: pay.titular ?? "", banco: pay.banco ?? "", mplink: pay.mp ? pay.mplink ?? "" : "" },
     gift: hasFeature(biz, "giftcards"),

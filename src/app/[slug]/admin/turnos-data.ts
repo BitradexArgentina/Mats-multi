@@ -78,6 +78,7 @@ export async function bookingViews(
       moves: Number(b.moves ?? 0),
       s: Date.parse(b.starts_at),
       e: Date.parse(b.ends_at),
+      rev: /^https:\/\//.test(biz.contact?.google ?? "") ? biz.contact!.google! : "",
       care: b.item_id ? String(biz.booking?.care?.[b.item_id] ?? "").trim() : "",
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };

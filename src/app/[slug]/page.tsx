@@ -23,6 +23,7 @@ import { gcCfg, gcPayOk } from "@/lib/giftcard";
 import { academiaCourses, academiaOn } from "@/lib/academia";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { WorksCarousel } from "@/components/works-carousel";
+import { GoogleReview } from "@/components/google-review";
 import { HEADLINE_MAX, WELCOME_MAX, storeText } from "@/lib/texts";
 
 export default function StorePage({ params }: PageProps<"/[slug]">) {
@@ -245,6 +246,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
     ),
     redes: (
       <>
+        <GoogleReview url={c.google} className="mx-auto mb-3 max-w-sm" />
         <div className="flex flex-wrap justify-center gap-2">
           {hasFeature(biz, "studio") && (
             <Link className="chip" href={`/${biz.slug}/studio`}>

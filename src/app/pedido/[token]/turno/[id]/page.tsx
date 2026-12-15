@@ -9,6 +9,7 @@ import type { BookingConfig, Brand, Contact, StaffHours } from "@/types/db";
 import { TuTurno, type SelfCfg } from "./tu-turno";
 import { ConfirmVisit } from "./confirm-visit";
 import { ReviewForm } from "./review-form";
+import { GoogleReview } from "@/components/google-review";
 
 export async function generateMetadata({ params }: PageProps<"/pedido/[token]/turno/[id]">) {
   const { token } = await params;
@@ -65,6 +66,7 @@ async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/t
         </div>
         {["pendiente", "reservado"].includes(k.status) && Date.parse(k.s) > nowMs() && <ConfirmVisit token={token} id={id} auto={auto} bizName={b.name} done={!!k.ok} />}
         {past && <ReviewForm token={token} id={id} bizName={b.name} service={k.service} start={pre} done={Number(mine?.rating ?? 0)} />}
+        {past && <GoogleReview url={b.contact?.google} />}
         <TuTurno
           token={token}
           slug={b.slug}
@@ -87,6 +89,7 @@ async function Turno({ params, searchParams }: Pick<PageProps<"/pedido/[token]/t
           }}
           socials={{ ig: b.contact?.instagram, fb: b.contact?.facebook, tk: b.contact?.tiktok }}
         />
+        {!past && <GoogleReview url={b.contact?.google} className="mt-3" />}
       </section>
     </div>
   );

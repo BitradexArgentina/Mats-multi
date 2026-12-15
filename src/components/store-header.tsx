@@ -102,6 +102,7 @@ function Menu({ slug, name, logo, tag, cats, contact, aca, gift }: { slug: strin
         ...(contact.facebook ? [{ icon: <Soc k="fb" size={21} />, label: "Facebook", href: /^https?:/.test(contact.facebook) ? contact.facebook : `https://facebook.com/${at(contact.facebook)}`, external: true }] : []),
         ...(contact.tiktok ? [{ icon: <Soc k="tk" size={21} />, label: "TikTok", href: /^https?:/.test(contact.tiktok) ? contact.tiktok : `https://tiktok.com/@${at(contact.tiktok)}`, external: true }] : []),
         ...(maps ? [{ icon: <Soc k="maps" size={21} />, label: "Cómo llegar", href: maps, external: true }] : []),
+        ...(/^https:\/\//.test(contact.google ?? "") ? [{ icon: <span className="text-[19px] leading-none">⭐</span>, label: "Dejanos tu reseña en Google", href: contact.google!, external: true }] : []),
       ],
     },
     {
