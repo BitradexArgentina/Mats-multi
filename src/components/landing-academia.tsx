@@ -47,7 +47,7 @@ export function LandingAcademia() {
             <Link href="/empezar?plan=academia" className="btn btn-primary flex-1 !min-h-[52px] whitespace-nowrap !rounded-2xl">
               Crear mi academia gratis <IconArrow size={18} />
             </Link>
-            <Link href="/lingua-idiomas/academia" className="btn btn-outline flex-1 !min-h-[52px] !rounded-2xl">
+            <Link href="/lingua-idiomas/academia" className="btn btn-outline flex-1 !min-h-[52px] !rounded-2xl lg:whitespace-nowrap">
               Ver una academia real
             </Link>
           </div>

@@ -424,8 +424,8 @@ export default function Home() {
               Tu próximo cliente está buscando turno <em className="bg-[image:var(--metal-text)] bg-clip-text text-transparent">ahora mismo</em>
             </h2>
             <p className="text-[17px] text-[var(--soft)]">Que te encuentre lista. Activá tu tienda hoy y recibí tu primera reserva esta semana.</p>
-            <Suspense fallback={<Ctas o={null} />}>
-              <OfferCtas />
+            <Suspense fallback={<Ctas o={null} center />}>
+              <OfferCtas center />
             </Suspense>
           </div>
         </section>
@@ -486,14 +486,15 @@ async function AgencyCta() {
   );
 }
 
-async function OfferCtas() {
-  return <Ctas o={await matsOffer()} />;
+async function OfferCtas({ center }: { center?: boolean }) {
+  return <Ctas o={await matsOffer()} center={center} />;
 }
 
-function Ctas({ o }: { o: Offer | null }) {
+// center: en PC queda centrado (cierre de la página). Sin center, alineado a la izquierda (portada). En celular es igual.
+function Ctas({ o, center }: { o: Offer | null; center?: boolean }) {
   const trial = o?.trial ?? 15;
   return (
-    <div className="mx-auto max-w-md space-y-3 lg:mx-0">
+    <div className={`mx-auto max-w-md space-y-3 ${center ? "" : "lg:mx-0"}`}>
       <Link href="/empezar" className="btn btn-primary !min-h-[58px] !rounded-2xl text-[16.5px]">
         Probar gratis {trial} días <IconArrow size={18} />
       </Link>
@@ -511,7 +512,7 @@ function Ctas({ o }: { o: Offer | null }) {
           </Link>
         )}
       </div>
-      <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--soft)] lg:justify-start">
+      <p className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--soft)] ${center ? "" : "lg:justify-start"}`}>
         {["Sin tarjeta", "Sin comisión", "Cancelás cuando quieras"].map((t) => (
           <span key={t} className="inline-flex items-center gap-1.5">
             <span className="text-[var(--pk)]">
@@ -550,16 +551,21 @@ function Demos() {
               <Phone src={`/landing/demo/${d.slug}.jpg`} alt={`Tienda demo ${d.name}`} made />
             </Link>
             <div className="space-y-2 pt-1 text-center">
-              <p className="eyebrow !text-[10px]">{d.rubro}</p>
+              <p className="eyebrow !text-[10px] lg:truncate" title={d.rubro}>{d.rubro}</p>
               <b className="block font-display text-[21px] leading-tight">{d.name}</b>
-              <div className="flex flex-wrap justify-center gap-1.5">
+              {/* Celular: etiquetas y dos botones. PC: igual que las demos de academias (una línea y un botón). */}
+              <div className="flex flex-wrap justify-center gap-1.5 lg:hidden">
                 {d.tags.map((t) => (
                   <span key={t} className="rounded-full border border-[var(--gold-soft)] px-2.5 py-0.5 text-[11px] text-[var(--soft)]">
                     {t}
                   </span>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <p className="hidden truncate text-[12px] text-[var(--soft)] lg:block">{d.tags[0]}</p>
+              <Link href={`/${d.slug}`} className="btn btn-primary !hidden !min-h-10 !rounded-xl !px-2 text-[13px] lg:!flex">
+                Ver tienda
+              </Link>
+              <div className="grid grid-cols-2 gap-2 pt-1 lg:hidden">
                 <Link href={`/${d.slug}`} className="btn btn-primary !min-h-10 !rounded-xl !px-2 text-[13px]">
                   Ver tienda
                 </Link>
@@ -638,7 +644,8 @@ async function Price() {
           <b className="text-[var(--ink)]">{formatPrice(Math.ceil(from / 30 / 10) * 10, "ARS")} por día</b> (se paga una vez por mes), sin comisión: lo que cobrás es 100% tuyo.
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* PC: con 4 planes van en una fila; con 5 o más, filas de 3 centradas (sin tarjeta suelta). Celular igual. */}
+      <div className={`grid gap-4 sm:grid-cols-2 ${list.length === 4 ? "lg:grid-cols-4" : "lg:flex lg:flex-wrap lg:justify-center"}`}>
         {list.map(([k, v]) => {
           const top = k === "pro";
           const on = planList(k, plans);
@@ -649,11 +656,11 @@ async function Price() {
           return (
             <div
               key={k}
-              className={`relative flex flex-col rounded-[24px] p-px ${top ? "bg-[linear-gradient(160deg,rgba(240,210,140,.8),rgba(212,170,85,.15)_45%,rgba(212,170,85,.55))] shadow-[0_40px_80px_-40px_rgba(212,170,85,.4)]" : "bg-[var(--line)]"}`}
+              className={`relative flex flex-col rounded-[24px] p-px ${list.length === 4 ? "" : "lg:w-[calc((100%-2rem)/3)]"} ${top ? "bg-[linear-gradient(160deg,rgba(240,210,140,.8),rgba(212,170,85,.15)_45%,rgba(212,170,85,.55))] shadow-[0_40px_80px_-40px_rgba(212,170,85,.4)]" : "bg-[var(--line)]"}`}
             >
               <div className="flex flex-1 flex-col gap-4 rounded-[23px] bg-[linear-gradient(180deg,#15120d,#0a0908)] p-5">
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 lg:min-h-[30px]">
                     <b className="text-[13px] uppercase tracking-[.2em] text-[var(--pk)]">{v.label}</b>
                     {top && <span className="badge badge-gold !px-3 !py-1 !text-[10px]">Más elegido</span>}
                   </div>

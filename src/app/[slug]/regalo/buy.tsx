@@ -110,12 +110,17 @@ export function GiftBuy(p: Props) {
         <h1 className="title-grad text-[30px] leading-tight">🎁 Regalá una gift card</h1>
         <p className="muted text-[14px]">Completá los datos y mirá cómo queda.</p>
       </div>
+      {/* PC: la tarjeta queda fija a la izquierda y el formulario a la derecha. En el celular, uno abajo del otro. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="lg:sticky lg:top-24">
       <GiftCardView
         g={{ kind: k, svc: svc?.name ?? "Elegí qué regalar", amount: A, para: d.para, de: d.de, msg: d.msg }}
         logo={p.logo}
         name={p.name}
         currency={p.currency}
       />
+      </div>
+      <div className="space-y-4">
 
       <section className={sec}>
         <h2 className={h}>1 · ¿Qué querés regalar?</h2>
@@ -241,6 +246,8 @@ export function GiftBuy(p: Props) {
       <Link href={`/${p.slug}`} className="btn btn-outline">
         ← Volver
       </Link>
+      </div>
+      </div>
     </section>
   );
 }

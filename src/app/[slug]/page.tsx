@@ -122,9 +122,10 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
         {gcOn && (
           <section
             id="giftcards"
-            className="card relative space-y-3 overflow-hidden px-4 pb-4 pt-5"
+            className="card relative space-y-3 overflow-hidden px-4 pb-4 pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:grid-rows-[1fr_auto_auto] lg:gap-x-10 lg:gap-y-3 lg:space-y-0 lg:p-8"
           >
-            <div className="space-y-1.5">
+            {/* PC: texto y botones a la izquierda, tarjeta a la derecha. Celular igual que siempre. */}
+            <div className="space-y-1.5 lg:self-end">
               <small className="eyebrow block">🎁 GIFT CARDS</small>
               <b className="font-display block text-[26px] leading-tight">
                 Regalá una experiencia
@@ -136,7 +137,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
                   : "Llega digital, lista para mandar por WhatsApp."}
               </p>
             </div>
-            <Link href={`/${biz.slug}/regalo`} className="block">
+            <Link href={`/${biz.slug}/regalo`} className="block lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
               <GiftCardView
                 g={{ para: "Alguien especial", amount: gcEx }}
                 logo={biz.brand.logo}
@@ -146,11 +147,11 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
             </Link>
             <Link
               href={`/${biz.slug}/regalo/saldo`}
-              className="btn btn-outline !min-h-11 text-[13.5px]"
+              className="btn btn-outline !min-h-11 text-[13.5px] lg:col-start-1 lg:row-start-3"
             >
               🔎 Consultar saldo de mi gift card
             </Link>
-            <Link href={`/${biz.slug}/regalo`} className="btn btn-primary">
+            <Link href={`/${biz.slug}/regalo`} className="btn btn-primary lg:col-start-1 lg:row-start-2">
               Regalar una gift card <IconArrow size={20} />
             </Link>
           </section>
@@ -160,8 +161,9 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
     formacion: (
       <>
         {aca && (
-          <section id="formacion" className="card relative space-y-3 overflow-hidden px-4 pb-4 pt-5">
-            <div className="space-y-1.5">
+          <section id="formacion" className="card relative space-y-3 overflow-hidden px-4 pb-4 pt-5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 lg:p-8">
+            {/* PC: los dos botones quedan uno al lado del otro. Celular igual que siempre. */}
+            <div className="space-y-1.5 lg:col-span-2">
               <small className="eyebrow block">🎓 FORMACIÓN</small>
               <b className="font-display block text-[26px] leading-tight">Aprendé con {biz.name}</b>
               <p className="text-[14px] text-[var(--soft)]">
@@ -169,7 +171,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
               </p>
             </div>
             {aca.length > 0 && (
-              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 lg:col-span-2 lg:mx-0 lg:px-0">
                 {aca.slice(0, 6).map((c) => (
                   <a key={c.id} href={`/${biz.slug}/academia#/curso/${encodeURIComponent(c.id)}`} className="card w-[72%] max-w-[280px] shrink-0 snap-center overflow-hidden !rounded-2xl">
                     {acaImg(c.img) && (

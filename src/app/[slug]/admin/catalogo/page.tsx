@@ -400,12 +400,13 @@ async function Catalogo({
       {(items ?? []).length === 0 && (
         <p className="text-sm muted">Todavía no cargaste servicios.</p>
       )}
-      <ul className="space-y-2">
+      {/* PC: dos columnas para no tener una lista eterna. Celular igual. */}
+      <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">
         {(items ?? []).map((i) => (
           <li key={i.id}>
             <Link
               href={`/${slug}/admin/catalogo?editar=${i.id}`}
-              className="flex items-center justify-between gap-3 card !rounded-xl p-3 text-sm"
+              className="flex items-center justify-between gap-3 card !rounded-xl p-3 text-sm lg:h-full"
             >
               <span>
                 <b>{i.name}</b>{" "}
