@@ -27,6 +27,10 @@ const plus15 = (t?: string) => {
 };
 
 export const clientMsg = {
+  /** Pedir reseña (idéntico a Luciana), con el link del turno donde deja las estrellas. */
+  resena: (c: MsgCtx) => `${hi(c)} Gracias por elegirnos para tu *${c.service}*. Si te gustó el resultado, ¿nos dejarías una reseña? Nos ayuda muchísimo 🙏✨${c.link ? `\n${c.link}` : ""}`,
+  /** Cuidados después del servicio (idéntico a Luciana). */
+  cuidados: (c: MsgCtx, care: string) => `${hi(c)} Gracias por venir. Te dejo los cuidados para tu *${c.service}*:\n\n${care}\n\nCualquier duda, escribime. ✨`,
   /** Turno confirmado (idéntico a Luciana) con la tarjeta del turno. */
   confirmado: (c: MsgCtx) =>
     c.link

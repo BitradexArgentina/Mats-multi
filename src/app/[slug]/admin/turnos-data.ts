@@ -11,7 +11,7 @@ const PAY_LABEL: Record<string, string> = { transfer: "Transferencia", mp: "Merc
 export const BK_LABEL: Record<string, string> = {
   pendiente: "Por confirmar",
   reservado: "Reservado",
-  completado: "Completado",
+  completado: "Realizado",
   cancelado: "Cancelado",
   vencido: "Vencido",
   bloqueado: "Bloqueado",
@@ -78,6 +78,7 @@ export async function bookingViews(
       moves: Number(b.moves ?? 0),
       s: Date.parse(b.starts_at),
       e: Date.parse(b.ends_at),
+      care: b.item_id ? String(biz.booking?.care?.[b.item_id] ?? "").trim() : "",
       canNoshow: canNo && Date.parse(b.starts_at) < Date.now() && ["reservado", "completado", "pendiente"].includes(b.status),
     };
   });

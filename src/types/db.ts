@@ -96,6 +96,7 @@ export type BookingConfig = {
   self?: { on?: boolean; h?: number; mv?: boolean; cx?: boolean; mx?: number; txt?: string };
   loyalty?: { every?: number; reward?: string }; // tarjeta de fidelidad
   gc?: Partial<GiftCfg>; // gift cards (como Luciana)
+  care?: Record<string, string>; // cuidados después del servicio, por servicio (como Luciana)
   paused?: boolean; // el dueño apagó el turnero (no se toman reservas nuevas; nada se borra)
   /** Reservas por transferencia sin comprobante: aviso y liberación (minutos). */
   nowa?: { on?: boolean; warn?: number; free?: number };

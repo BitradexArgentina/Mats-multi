@@ -1,8 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
-import { dayKey, freeSlots, hm, longDay, zonedMs, type Busy } from "@/lib/slots";
+import {
+  dayKey,
+  freeSlots,
+  hm,
+  longDay,
+  zonedMs,
+  type Busy,
+} from "@/lib/slots";
 import { fam, light, loadImg, rgba } from "./lu-cards";
 import type { BookingConfig, Contact, StaffHours } from "@/types/db";
 import { PALETTES } from "@/lib/themes";
@@ -13,15 +21,31 @@ import { PALETTES } from "@/lib/themes";
  */
 type Pro = { id: string; name: string; hours: StaffHours | null };
 type Svc = { duration: number; staff: string[] };
-type Info = { slug: string; bizId: string; name: string; logo?: string | null; color: string; tz: string; config: BookingConfig; social?: Contact };
+type Info = {
+  slug: string;
+  bizId: string;
+  name: string;
+  logo?: string | null;
+  color: string;
+  tz: string;
+  config: BookingConfig;
+  social?: Contact;
+};
 
 /** La red social de la tienda (Instagram primero) para mostrar abajo de la imagen, en vez de la dirección web. */
 function socialOf(c?: Contact): { net: string; handle: string } | null {
-  const pick: [keyof Contact, string][] = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["facebook", "Facebook"]];
+  const pick: [keyof Contact, string][] = [
+    ["instagram", "Instagram"],
+    ["tiktok", "TikTok"],
+    ["facebook", "Facebook"],
+  ];
   for (const [k, net] of pick) {
     const h = String(c?.[k] || "")
       .trim()
-      .replace(/^https?:\/\/(www\.|m\.)?(instagram|facebook|tiktok)\.com\//i, "")
+      .replace(
+        /^https?:\/\/(www\.|m\.)?(instagram|facebook|tiktok)\.com\//i,
+        "",
+      )
       .replace(/[/?#].*$/, "")
       .replace(/^@/, "");
     if (h) return { net, handle: k === "facebook" ? h : "@" + h };
@@ -46,15 +70,25 @@ function logoLayer(lg: HTMLImageElement, w: number, h: number) {
   try {
     const im = g.getImageData(0, 0, c.width, c.height);
     const d = im.data;
-    const at = (X: number, Y: number) => (Math.min(c.height - 1, Y) * c.width + Math.min(c.width - 1, X)) * 4;
-    const cs = [at(1, 1), at(c.width - 2, 1), at(1, c.height - 2), at(c.width - 2, c.height - 2)];
+    const at = (X: number, Y: number) =>
+      (Math.min(c.height - 1, Y) * c.width + Math.min(c.width - 1, X)) * 4;
+    const cs = [
+      at(1, 1),
+      at(c.width - 2, 1),
+      at(1, c.height - 2),
+      at(c.width - 2, c.height - 2),
+    ];
     solid = cs.filter((i) => d[i + 3] > 200).length >= 3;
     if (solid) {
       const bg = [0, 1, 2].map((k) => cs.reduce((t, i) => t + d[i + k], 0) / 4);
       let lum = 0;
       let n = 0;
       for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]);
+        const dist = Math.hypot(
+          d[i] - bg[0],
+          d[i + 1] - bg[1],
+          d[i + 2] - bg[2],
+        );
         const a = Math.max(0, Math.min(1, (dist - 28) / 70));
         d[i + 3] = Math.round(d[i + 3] * a);
         if (a > 0.6) {
@@ -90,10 +124,11 @@ function logoLayer(lg: HTMLImageElement, w: number, h: number) {
       const d = g.getImageData(0, 0, c.width, c.height).data;
       let lum = 0;
       let n = 0;
-      for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 150) {
-        lum += (d[i] + d[i + 1] + d[i + 2]) / 3;
-        n++;
-      }
+      for (let i = 0; i < d.length; i += 16)
+        if (d[i + 3] > 150) {
+          lum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+          n++;
+        }
       dim = n > 0 && lum / n < 70;
       bright = n > 0 && lum / n > 110;
     } catch {}
@@ -103,15 +138,62 @@ function logoLayer(lg: HTMLImageElement, w: number, h: number) {
 
 /** Los 5 diseños para elegir. Todos usan el color elegido (de la paleta o el de la marca). */
 export const STORY_STYLES = [
-  { key: "neon", label: "Neón", light: false, sw: true, frame: false, spark: false, pill: "neon" },
-  { key: "metal", label: "Metalizado", light: false, sw: false, frame: true, spark: false, pill: "metal" },
-  { key: "lineas", label: "Líneas finas", light: false, sw: false, frame: true, spark: false, pill: "line" },
-  { key: "brillos", label: "Brillos", light: false, sw: false, frame: false, spark: true, pill: "glass" },
-  { key: "claro", label: "Claro", light: true, sw: true, frame: false, spark: false, pill: "solid" },
+  {
+    key: "neon",
+    label: "Neón",
+    light: false,
+    sw: true,
+    frame: false,
+    spark: false,
+    pill: "neon",
+  },
+  {
+    key: "metal",
+    label: "Metalizado",
+    light: false,
+    sw: false,
+    frame: true,
+    spark: false,
+    pill: "metal",
+  },
+  {
+    key: "lineas",
+    label: "Líneas finas",
+    light: false,
+    sw: false,
+    frame: true,
+    spark: false,
+    pill: "line",
+  },
+  {
+    key: "brillos",
+    label: "Brillos",
+    light: false,
+    sw: false,
+    frame: false,
+    spark: true,
+    pill: "glass",
+  },
+  {
+    key: "claro",
+    label: "Claro",
+    light: true,
+    sw: true,
+    frame: false,
+    spark: false,
+    pill: "solid",
+  },
 ] as const;
 type Style = (typeof STORY_STYLES)[number];
 
-function rr(x: CanvasRenderingContext2D, X: number, Y: number, w: number, h: number, r: number) {
+function rr(
+  x: CanvasRenderingContext2D,
+  X: number,
+  Y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
   x.beginPath();
   x.moveTo(X + r, Y);
   x.arcTo(X + w, Y, X + w, Y + h, r);
@@ -122,20 +204,43 @@ function rr(x: CanvasRenderingContext2D, X: number, Y: number, w: number, h: num
 }
 
 /** Horarios del día para un profesional: todos los que trabaja (th) y cuáles siguen libres (ok). */
-function daySlots(info: Info, k: string, pro: Pro | null, svcs: Svc[], busy: Busy[]) {
-  const mine = svcs.filter((s) => !pro || s.staff.includes(pro.id) || !s.staff.length);
+function daySlots(
+  info: Info,
+  k: string,
+  pro: Pro | null,
+  svcs: Svc[],
+  busy: Busy[],
+) {
+  const mine = svcs.filter(
+    (s) => !pro || s.staff.includes(pro.id) || !s.staff.length,
+  );
   const durs = [...new Set(mine.map((s) => s.duration))];
   const th = new Set<number>();
   const av = new Set<number>();
   for (const d of durs.length ? durs : [60]) {
-    const base = { config: info.config, tz: info.tz, key: k, duration: d, staff: pro?.id ?? null, hours: pro?.hours ?? null };
+    const base = {
+      config: info.config,
+      tz: info.tz,
+      key: k,
+      duration: d,
+      staff: pro?.id ?? null,
+      hours: pro?.hours ?? null,
+    };
     freeSlots({ ...base, busy: [] }).forEach((m) => th.add(m));
     freeSlots({ ...base, busy }).forEach((m) => av.add(m));
   }
   return [...th].sort((a, b) => a - b).map((m) => ({ m, ok: av.has(m) }));
 }
 
-async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { m: number; ok: boolean }[], col: string, V: Style) {
+async function draw(
+  info: Info,
+  k: string,
+  pro: Pro | null,
+  many: boolean,
+  S: { m: number; ok: boolean }[],
+  col: string,
+  V: Style,
+) {
   const c = document.createElement("canvas");
   c.width = 1080;
   c.height = 1920;
@@ -149,7 +254,18 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
   const SC = fam("--font-script", '"Segoe Script", cursive');
   const SR = fam("--font-display", "Georgia, serif");
   try {
-    await Promise.race([Promise.all([`120px ${SC}`, `700 60px ${P}`, `600 40px ${P}`, `500 30px ${P}`, `italic 600 60px ${SR}`].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 3000))]);
+    await Promise.race([
+      Promise.all(
+        [
+          `120px ${SC}`,
+          `700 60px ${P}`,
+          `600 40px ${P}`,
+          `500 30px ${P}`,
+          `italic 600 60px ${SR}`,
+        ].map((f) => document.fonts.load(f)),
+      ),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]);
   } catch {}
   const lg = await loadImg(info.logo);
   const glow = (b: number, gc?: string) => {
@@ -185,8 +301,17 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
     for (let i = 0; i < 4; i++) {
       x.beginPath();
       x.moveTo(pts[0], pts[1]);
-      x.bezierCurveTo(pts[2], pts[3] + i * 8, pts[4], pts[5] + i * 10, pts[6], pts[7] + i * 6);
-      x.strokeStyle = i ? rgba(col, a * 0.35) : light(col, 0.75).replace("rgb", "rgba").replace(")", `,${a})`);
+      x.bezierCurveTo(
+        pts[2],
+        pts[3] + i * 8,
+        pts[4],
+        pts[5] + i * 10,
+        pts[6],
+        pts[7] + i * 6,
+      );
+      x.strokeStyle = i
+        ? rgba(col, a * 0.35)
+        : light(col, 0.75).replace("rgb", "rgba").replace(")", `,${a})`);
       x.lineWidth = wd * (i ? 3.5 : 1);
       glow(30);
       x.stroke();
@@ -222,13 +347,14 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
   if (V.spark) {
     // Destellos fijos (siempre los mismos, para que la imagen no cambie sola).
     let sd = 7;
-    const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+    const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
     x.save();
     for (let i = 0; i < 130; i++) {
       const sx = rnd() * W;
       const sy = rnd() * H;
       const r = 1 + rnd() * 3.2;
-      x.fillStyle = i % 3 ? rgba(col, 0.5 + rnd() * 0.5) : "rgba(255,255,255,.8)";
+      x.fillStyle =
+        i % 3 ? rgba(col, 0.5 + rnd() * 0.5) : "rgba(255,255,255,.8)";
       x.shadowColor = rgba(col, 0.9);
       x.shadowBlur = 12;
       x.beginPath();
@@ -248,7 +374,15 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
     x.restore();
   }
   /** Relleno de una pastilla según el diseño. Devuelve el color del texto. */
-  const pill = (X: number, Y: number, w: number, h: number, r: number, ok: boolean, big = false) => {
+  const pill = (
+    X: number,
+    Y: number,
+    w: number,
+    h: number,
+    r: number,
+    ok: boolean,
+    big = false,
+  ) => {
     rr(x, X, Y, w, h, r);
     if (!ok) {
       if (V.light) {
@@ -353,7 +487,14 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
     lb = 220;
   }
   // Ícono de calendario
-  const cal = (cx: number, cy: number, s: number, lw: number, cl: string, check: boolean) => {
+  const cal = (
+    cx: number,
+    cy: number,
+    s: number,
+    lw: number,
+    cl: string,
+    check: boolean,
+  ) => {
     x.save();
     x.strokeStyle = cl;
     x.lineWidth = lw;
@@ -409,7 +550,8 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
   x.restore();
   cal(icx, icy + isz * 0.03, isz, 3.5, V.light ? col : "#fff", true);
   x.textAlign = "left";
-  x.fillStyle = V.pill === "metal" ? metal(gx + isz + 34, gx + isz + 34 + aw) : ink;
+  x.fillStyle =
+    V.pill === "metal" ? metal(gx + isz + 34, gx + isz + 34 + aw) : ink;
   glow(22, rgba(col, 0.9));
   x.fillText("Agenda", gx + isz + 34, base);
   glow(0);
@@ -553,7 +695,11 @@ export function AgendaStory(info: Info & { className?: string }) {
   const [img, setImg] = useState<HTMLCanvasElement | null>(null);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const [opts] = useState(() => Array.from({ length: 7 }, (_, i) => dayKey(Date.now() + i * 864e5, info.tz)));
+  const [opts] = useState(() =>
+    Array.from({ length: 7 }, (_, i) =>
+      dayKey(Date.now() + i * 864e5, info.tz),
+    ),
+  );
   const [slots, setSlots] = useState<{ m: number; ok: boolean }[] | null>(null);
   // Color y diseño elegidos (se recuerdan en este dispositivo para la próxima vez).
   const mem = `mm-story-${info.bizId}`;
@@ -582,16 +728,37 @@ export function AgendaStory(info: Info & { className?: string }) {
     if (!open || pros.length) return;
     const sb = createClient();
     Promise.all([
-      sb.from("staff").select("id,name,hours,active").eq("business_id", info.bizId).eq("active", true).order("sort").order("created_at"),
-      sb.from("items").select("duration_min,staff_id,staff_more,kind,price,active").eq("business_id", info.bizId).eq("active", true).eq("kind", "service"),
+      sb
+        .from("staff")
+        .select("id,name,hours,active")
+        .eq("business_id", info.bizId)
+        .eq("active", true)
+        .order("sort")
+        .order("created_at"),
+      sb
+        .from("items")
+        .select("duration_min,staff_id,staff_more,kind,price,active")
+        .eq("business_id", info.bizId)
+        .eq("active", true)
+        .eq("kind", "service"),
     ]).then(([st, it]) => {
-      const ps = ((st.data ?? []) as Pro[]).map((p) => ({ id: p.id, name: p.name, hours: p.hours }));
+      const ps = ((st.data ?? []) as Pro[]).map((p) => ({
+        id: p.id,
+        name: p.name,
+        hours: p.hours,
+      }));
       setPros(ps);
       setPro((cur) => cur || ps[0]?.id || "");
       setSvcs(
         (it.data ?? [])
           .filter((i) => Number(i.price) > 0)
-          .map((i) => ({ duration: Number(i.duration_min) || 60, staff: [i.staff_id, ...((i.staff_more as string[] | null) ?? [])].filter(Boolean) as string[] })),
+          .map((i) => ({
+            duration: Number(i.duration_min) || 60,
+            staff: [
+              i.staff_id,
+              ...((i.staff_more as string[] | null) ?? []),
+            ].filter(Boolean) as string[],
+          })),
       );
     });
   }, [open, pros.length, info.bizId]);
@@ -605,8 +772,18 @@ export function AgendaStory(info: Info & { className?: string }) {
       const sb = createClient();
       const from = new Date(zonedMs(day, 0, info.tz)).toISOString();
       const to = new Date(zonedMs(day, 24 * 60, info.tz)).toISOString();
-      const { data } = await sb.from("bookings").select("starts_at,ends_at,staff_id,status").eq("business_id", info.bizId).gte("ends_at", from).lt("starts_at", to).in("status", ["pendiente", "reservado", "bloqueado"]);
-      const bz: Busy[] = (data ?? []).map((b) => ({ s: Date.parse(b.starts_at), e: Date.parse(b.ends_at), staff: b.staff_id }));
+      const { data } = await sb
+        .from("bookings")
+        .select("starts_at,ends_at,staff_id,status")
+        .eq("business_id", info.bizId)
+        .gte("ends_at", from)
+        .lt("starts_at", to)
+        .in("status", ["pendiente", "reservado", "bloqueado"]);
+      const bz: Busy[] = (data ?? []).map((b) => ({
+        s: Date.parse(b.starts_at),
+        e: Date.parse(b.ends_at),
+        staff: b.staff_id,
+      }));
       const p = pros.find((x) => x.id === pro) ?? pros[0] ?? null;
       if (!off) setSlots(daySlots(info, day, p, svcs, bz));
     }, 0);
@@ -625,9 +802,18 @@ export function AgendaStory(info: Info & { className?: string }) {
       setBusy(true);
       const p = pros.find((x) => x.id === pro) ?? pros[0] ?? null;
       const V = STORY_STYLES.find((v) => v.key === sty) ?? STORY_STYLES[0];
-      const c = await draw(info, day, p, pros.length > 1, slots, /^#[0-9a-f]{6}$/i.test(col) ? col : info.color, V);
+      const c = await draw(
+        info,
+        day,
+        p,
+        pros.length > 1,
+        slots,
+        /^#[0-9a-f]{6}$/i.test(col) ? col : info.color,
+        V,
+      );
       if (off) return;
-      c.style.cssText = "width:100%;height:auto;display:block;border-radius:14px";
+      c.style.cssText =
+        "width:100%;height:auto;display:block;border-radius:14px";
       setImg(c);
       setBusy(false);
     }, 0);
@@ -644,15 +830,22 @@ export function AgendaStory(info: Info & { className?: string }) {
     el.replaceChildren(img);
   }, [img]);
 
-  const name = () => `Agenda ${pros.length > 1 ? (pros.find((x) => x.id === pro)?.name ?? "") + " " : ""}${day}.jpg`;
-  const blob = () => new Promise<Blob | null>((r) => img?.toBlob(r, "image/jpeg", 0.95) ?? r(null));
+  const name = () =>
+    `Agenda ${pros.length > 1 ? (pros.find((x) => x.id === pro)?.name ?? "") + " " : ""}${day}.jpg`;
+  const blob = () =>
+    new Promise<Blob | null>(
+      (r) => img?.toBlob(r, "image/jpeg", 0.95) ?? r(null),
+    );
   async function save() {
     const b = await blob();
     if (!b) return;
     const n = name();
     try {
       const f = new File([b], n, { type: "image/jpeg" });
-      if (/iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) {
+      if (
+        /iPhone|iPad/i.test(navigator.userAgent) &&
+        navigator.canShare?.({ files: [f] })
+      ) {
         await navigator.share({ files: [f] });
         return;
       }
@@ -672,85 +865,145 @@ export function AgendaStory(info: Info & { className?: string }) {
     const b = await blob();
     if (!b) return;
     try {
-      await navigator.share({ files: [new File([b], name(), { type: "image/jpeg" })] });
+      await navigator.share({
+        files: [new File([b], name(), { type: "image/jpeg" })],
+      });
     } catch {}
   }
-  const chip = (on: boolean) => `shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-transparent [background:var(--metal)] text-[#17130b]" : "border-[var(--line)]"}`;
-  const short = (k: string, i: number) => (i === 0 ? "Hoy" : i === 1 ? "Mañana" : longDay(k).split(" ").slice(0, 2).join(" "));
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-transparent [background:var(--metal)] text-[#17130b]" : "border-[var(--line)]"}`;
+  const short = (k: string, i: number) =>
+    i === 0
+      ? "Hoy"
+      : i === 1
+        ? "Mañana"
+        : longDay(k).split(" ").slice(0, 2).join(" ");
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={info.className ?? "flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--gold-line)] px-3 py-2.5 text-[13.5px] font-semibold"}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={
+          info.className ??
+          "flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--gold-line)] px-3 py-2.5 text-[13.5px] font-semibold"
+        }
+      >
         📸 Descargar agenda para historias
       </button>
-      {open && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-3" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div className="card mx-auto max-w-md space-y-3 p-4">
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="chip !h-9 !px-3 text-[13px]">
-                ← Volver
-              </button>
-              <b>📸 Agenda para historias</b>
-            </div>
-            <p className="muted text-[12.5px]">Una imagen lista para compartir con los horarios libres y los reservados del día (sin nombres de clientes).</p>
-            {pros.length > 1 && (
-              <>
-                <p className="eyebrow">¿De quién es la agenda?</p>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {pros.map((p) => (
-                    <button key={p.id} type="button" onClick={() => setPro(p.id)} className={chip(p.id === pro)}>
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <p className="eyebrow">Día</p>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {opts.map((k, i) => (
-                <button key={k} type="button" onClick={() => setDay(k)} className={chip(k === day)}>
-                  {short(k, i)}
-                </button>
-              ))}
-            </div>
-            <p className="eyebrow">Diseño</p>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {STORY_STYLES.map((v) => (
-                <button key={v.key} type="button" onClick={() => setSty(v.key)} className={chip(v.key === sty)}>
-                  {v.label}
-                </button>
-              ))}
-            </div>
-            <p className="eyebrow">Color</p>
-            <div className="flex flex-wrap gap-2">
-              {[{ key: "marca", label: "Color de mi marca", c: info.color }, ...PALETTES.filter((o) => o.c.toLowerCase() !== info.color.toLowerCase())].map((o) => (
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-black/85 p-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]"
+            onClick={(e) => e.target === e.currentTarget && setOpen(false)}
+          >
+            <div className="card mx-auto max-w-md space-y-3 p-4">
+              <div className="flex items-center gap-2">
                 <button
-                  key={o.key}
                   type="button"
-                  title={o.label}
-                  aria-label={o.label}
-                  onClick={() => setCol(o.c)}
-                  className={`h-9 w-9 rounded-full border-2 ${col.toLowerCase() === o.c.toLowerCase() ? "border-white ring-2 ring-[var(--brand)]" : "border-white/15"}`}
-                  style={{ background: o.c }}
-                />
-              ))}
-            </div>
-            <div ref={box} className={busy ? "opacity-60" : ""}>
-              <p className="muted py-10 text-center text-sm">Armando la imagen con los turnos reales…</p>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={save} disabled={!img} className="btn btn-primary !min-h-11">
-                ⬇️ Descargar
-              </button>
-              {typeof navigator !== "undefined" && "canShare" in navigator && (
-                <button type="button" onClick={share} disabled={!img} className="btn btn-outline !min-h-11">
-                  📤 Compartir
+                  onClick={() => setOpen(false)}
+                  className="chip !h-9 !px-3 text-[13px]"
+                >
+                  ← Volver
                 </button>
+                <b>📸 Agenda para historias</b>
+              </div>
+              <p className="muted text-[12.5px]">
+                Una imagen lista para compartir con los horarios libres y los
+                reservados del día (sin nombres de clientes).
+              </p>
+              {pros.length > 1 && (
+                <>
+                  <p className="eyebrow">¿De quién es la agenda?</p>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {pros.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setPro(p.id)}
+                        className={chip(p.id === pro)}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
+              <p className="eyebrow">Día</p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {opts.map((k, i) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setDay(k)}
+                    className={chip(k === day)}
+                  >
+                    {short(k, i)}
+                  </button>
+                ))}
+              </div>
+              <p className="eyebrow">Diseño</p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {STORY_STYLES.map((v) => (
+                  <button
+                    key={v.key}
+                    type="button"
+                    onClick={() => setSty(v.key)}
+                    className={chip(v.key === sty)}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+              <p className="eyebrow">Color</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: "marca", label: "Color de mi marca", c: info.color },
+                  ...PALETTES.filter(
+                    (o) => o.c.toLowerCase() !== info.color.toLowerCase(),
+                  ),
+                ].map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    title={o.label}
+                    aria-label={o.label}
+                    onClick={() => setCol(o.c)}
+                    className={`h-9 w-9 rounded-full border-2 ${col.toLowerCase() === o.c.toLowerCase() ? "border-white ring-2 ring-[var(--brand)]" : "border-white/15"}`}
+                    style={{ background: o.c }}
+                  />
+                ))}
+              </div>
+              <div ref={box} className={busy ? "opacity-60" : ""}>
+                <p className="muted py-10 text-center text-sm">
+                  Armando la imagen con los turnos reales…
+                </p>
+              </div>
+              <div className="sticky bottom-0 -mx-4 -mb-4 grid grid-cols-2 gap-2 rounded-b-[inherit] border-t border-[var(--hair)] bg-black/85 p-3 backdrop-blur">
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={!img}
+                  className="btn btn-primary !min-h-11"
+                >
+                  ⬇️ Descargar
+                </button>
+                {typeof navigator !== "undefined" &&
+                  "canShare" in navigator && (
+                    <button
+                      type="button"
+                      onClick={share}
+                      disabled={!img}
+                      className="btn btn-outline !min-h-11"
+                    >
+                      📤 Compartir
+                    </button>
+                  )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

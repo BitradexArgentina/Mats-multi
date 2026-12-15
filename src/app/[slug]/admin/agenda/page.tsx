@@ -132,13 +132,23 @@ async function Turnos({
       {owner && (hasFeature(biz, "turnero") || !paused) && (
         <div className={`card divide-y divide-[var(--hair)] !rounded-2xl px-3.5 py-1 ${paused ? "!border-red-400/50" : ""}`}>
           {hasFeature(biz, "turnero") && (
-            <form action={toggleBooking.bind(null, slug, !paused)} className="flex items-center gap-3 py-2">
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${paused ? "bg-red-400" : "bg-emerald-400"}`} />
-              <span className="min-w-0 flex-1 text-[14px] font-semibold">
-                Turnero online <small className={`font-normal ${paused ? "text-red-300" : "text-[var(--soft)]"}`}>{paused ? "· apagado, nadie puede reservar" : "· recibiendo reservas"}</small>
-              </span>
-              <Switch on={!paused} label={paused ? "Encender turnero" : "Apagar turnero"} />
-            </form>
+            <div className="py-2">
+              <form action={toggleBooking.bind(null, slug, !paused)} className="flex items-center gap-3">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${paused ? "bg-red-400" : "bg-emerald-400"}`} />
+                <span className="min-w-0 flex-1 text-[14px] font-semibold">
+                  Turnero online <small className={`font-normal ${paused ? "text-red-300" : "text-[var(--soft)]"}`}>{paused ? "· apagado, nadie puede reservar" : "· recibiendo reservas"}</small>
+                </span>
+                <Switch on={!paused} label={paused ? "Encender turnero" : "Apagar turnero"} />
+              </form>
+              <details className="group [&_summary::-webkit-details-marker]:hidden">
+                <summary className="muted cursor-pointer list-none pl-[22px] text-[12px] underline-offset-2 hover:underline">¿Para qué sirve y cómo funciona?</summary>
+                <div className="muted space-y-1 pl-[22px] pt-1 text-[12px] leading-snug">
+                  <p>Es el interruptor de las reservas online de tu tienda. Prendido, tus clientes eligen servicio, día y horario y reservan solos las 24 horas.</p>
+                  <p>Apagado, nadie puede reservar desde la página: la tienda se sigue viendo, pero en lugar de los horarios aparece un aviso de que las reservas están pausadas y que te escriban por WhatsApp. Sirve para vacaciones, licencias o cuando tenés la agenda completa.</p>
+                  <p>Apagarlo no borra ni cambia nada: los turnos ya reservados siguen igual y desde acá los seguís manejando. Cuando lo volvés a prender, todo vuelve a funcionar al instante.</p>
+                </div>
+              </details>
+            </div>
           )}
           {!paused && (
             <form action={toggleNowa.bind(null, slug, biz.booking.nowa?.on === false)} className="py-2">
@@ -178,6 +188,7 @@ async function Turnos({
         owner ? (
           <>
             <AgendaConfig slug={slug} biz={biz} />
+            <CareConfig slug={slug} biz={biz} supabase={supabase} />
             <StaffHoursEditor slug={slug} biz={biz} staff={(staffRows ?? []) as Staff[]} saved={typeof sp.ok === "string" ? sp.ok : undefined} />
           </>
         ) : (
@@ -356,6 +367,65 @@ async function save(slug: string, form: FormData) {
   if (error) await oops(error.message);
   revalidatePath(`/${slug}`, "layout");
   refreshStore(slug, biz.id);
+}
+
+/** Guarda los cuidados después del servicio (texto por servicio), como Luciana. */
+async function saveCare(slug: string, form: FormData) {
+  "use server";
+  const { biz, supabase, owner } = await requireMember(slug);
+  if (!owner) await oops("NO_AUTORIZADO");
+  const care: Record<string, string> = {};
+  for (const [k, v] of form.entries()) {
+    if (!k.startsWith("care_")) continue;
+    const t = String(v).trim().slice(0, 1200);
+    if (t) care[k.slice(5)] = t;
+  }
+  const { error } = await supabase
+    .from("businesses")
+    .update({ booking: { ...biz.booking, care } })
+    .eq("id", biz.id);
+  if (error) await oops(error.message);
+  revalidatePath(`/${slug}/admin`, "layout");
+}
+
+/** «Cuidados después del servicio»: el texto que sale con el botón «Enviar cuidados» de cada turno realizado. */
+async function CareConfig({ slug, biz, supabase }: { slug: string; biz: Business; supabase: Awaited<ReturnType<typeof requireMember>>["supabase"] }) {
+  const { data } = await supabase.from("items").select("id,name").eq("business_id", biz.id).eq("kind", "service").order("sort").order("created_at");
+  const items = (data ?? []) as { id: string; name: string }[];
+  if (!items.length) return null;
+  const C = biz.booking.care ?? {};
+  const n = items.filter((i) => String(C[i.id] ?? "").trim()).length;
+  return (
+    <details className="card max-w-xl p-0 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
+        <span className="text-[20px]">💅</span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-[15px]">Cuidados después del servicio</b>
+          <small className="muted">
+            {n} de {items.length} servicios con texto
+          </small>
+        </span>
+        <span className="muted">▾</span>
+      </summary>
+      <form action={saveCare.bind(null, slug)} className="space-y-3 px-4 pb-4">
+        <p className="muted text-[13px]">Escribí los cuidados de cada servicio. En los turnos realizados aparece el botón «💅 Enviar cuidados», que se los manda al cliente por WhatsApp con un toque.</p>
+        {items.map((i) => (
+          <label key={i.id} className="block space-y-1 text-sm">
+            <span className="font-semibold">{i.name}</span>
+            <textarea
+              name={`care_${i.id}`}
+              rows={3}
+              maxLength={1200}
+              defaultValue={C[i.id] ?? ""}
+              placeholder="Ej: No mojar por 24 h. Evitar sauna y pileta por 48 h."
+              className="w-full rounded-xl border border-[var(--line)] bg-[var(--s1)] p-2.5 text-[var(--ink)]"
+            />
+          </label>
+        ))}
+        <Save />
+      </form>
+    </details>
+  );
 }
 
 function AgendaConfig({ slug, biz }: { slug: string; biz: Business }) {

@@ -48,9 +48,22 @@ export type BookingView = {
   e?: number;
   canNoshow: boolean;
   credit: string;
+  /** Cuidados después del servicio de este servicio (si la tienda los escribió). */
+  care?: string;
 };
 
-type Kind = "aceptar" | "rechazar" | "cobrar" | "confirmado" | "recordar" | "demora" | "libre" | "reprogramar" | "cancelar";
+type Kind =
+  | "aceptar"
+  | "rechazar"
+  | "cobrar"
+  | "confirmado"
+  | "recordar"
+  | "demora"
+  | "libre"
+  | "reprogramar"
+  | "cancelar"
+  | "resena"
+  | "cuidados";
 
 /** Colores por tipo de acción (como Luciana): verde avisa/confirma, oro cobra o demora, violeta reprograma, rojo cancela. */
 const TONE = {
@@ -71,7 +84,17 @@ const STATUS_TONE: Record<string, { bar: string; pill: string }> = {
 };
 
 /** Tarjeta de turno igual al panel de Luciana: hora, servicio, cliente, detalle y botones que avisan por WhatsApp. */
-export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: string; bizName: string; mark?: "now" | "next" }) {
+export function BookingCard({
+  b,
+  slug,
+  bizName,
+  mark,
+}: {
+  b: BookingView;
+  slug: string;
+  bizName: string;
+  mark?: "now" | "next";
+}) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const [sure, setSure] = useState<Kind | null>(null);
@@ -100,19 +123,26 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
     libre: clientMsg.libre(c),
     reprogramar: clientMsg.reprogramar(c),
     cancelar: clientMsg.cancelar(c),
+    resena: clientMsg.resena(c),
+    cuidados: b.care ? clientMsg.cuidados(c, b.care) : "",
   };
 
-  const NEXT: Partial<Record<Kind, "reservado" | "cancelado" | "completado">> = {
-    aceptar: "reservado",
-    rechazar: "cancelado",
-    cancelar: "cancelado",
-    cobrar: "completado",
-  };
+  const NEXT: Partial<Record<Kind, "reservado" | "cancelado" | "completado">> =
+    {
+      aceptar: "reservado",
+      rechazar: "cancelado",
+      cancelar: "cancelado",
+      cobrar: "completado",
+    };
 
   function act(kind: Kind) {
     setErr("");
     // Cancelar, rechazar y cobrar piden un segundo toque para no tocarlos sin querer.
-    if ((kind === "cancelar" || kind === "rechazar" || kind === "cobrar") && sure !== kind) return setSure(kind);
+    if (
+      (kind === "cancelar" || kind === "rechazar" || kind === "cobrar") &&
+      sure !== kind
+    )
+      return setSure(kind);
     setSure(null);
     const text = MSG[kind];
     const href = b.phone && text ? waLink(b.phone, text) : "";
@@ -173,7 +203,7 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
       type="button"
       disabled={pending || (!b.phone && !NEXT[k])}
       onClick={() => act(k)}
-      className={`flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition hover:brightness-125 disabled:opacity-40 ${TONE[t]} ${wide ? "w-full" : ""}`}
+      className={`flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] font-semibold transition hover:brightness-125 disabled:opacity-40 ${TONE[t]} ${wide ? "w-full" : ""}`}
     >
       {sure === k ? "Tocá de nuevo para confirmar" : label}
     </button>
@@ -182,10 +212,22 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
   const isPending = b.status === "pendiente";
   const isBooked = b.status === "reservado";
   const live = (isPending || isBooked) && !b.past;
+  // Turno ya hecho (reservado que pasó o completado): reseña, «No vino», cuidados y cobrar el resto.
+  const past2 =
+    (b.past && (isBooked || b.status === "completado")) || b.canNoshow;
+  // Como Luciana: si ya pagó todo, una sola línea «Pagó el total».
+  const paidAll =
+    Boolean(b.sena) &&
+    b.sena.replace(/ ✓$/, "") === b.total &&
+    b.sena.endsWith("✓");
   const rows: [string, string, string, boolean?][] = [
     ["👩", "Profesional", b.pro],
-    ["💰", "Total del servicio", b.total],
-    ["💵", "Seña", b.sena],
+    ...(paidAll
+      ? ([["💰", "Pagó el total", b.total]] as [string, string, string][])
+      : ([
+          ["💰", "Total del servicio", b.total],
+          ["💵", "Seña", b.sena],
+        ] as [string, string, string][])),
     ["🎟️", "Descuento", b.credit],
     ["💳", "Medio de pago", b.pay],
     ["⏳", "Resta cobrar", b.rest, true],
@@ -194,20 +236,28 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
 
   return (
     <article
-      className={`card relative overflow-hidden !rounded-2xl p-4 pl-5 ${mark === "now" ? "!border-amber-300 bg-amber-300/[.07] ring-2 ring-amber-300/70" : mark === "next" ? "!border-sky-400 bg-sky-400/[.06] ring-2 ring-sky-400/60" : ""}`}
+      className={`card relative overflow-hidden !rounded-2xl p-3.5 pl-[18px] ${mark === "now" ? "!border-amber-300 bg-amber-300/[.07] ring-2 ring-amber-300/70" : mark === "next" ? "!border-sky-400 bg-sky-400/[.06] ring-2 ring-sky-400/60" : ""}`}
     >
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${mark === "now" ? "bg-amber-300" : mark === "next" ? "bg-sky-400" : tone.bar}`} />
+      <span
+        aria-hidden
+        className={`absolute inset-y-0 left-0 w-1.5 ${mark === "now" ? "bg-amber-300" : mark === "next" ? "bg-sky-400" : tone.bar}`}
+      />
       {mark && (
-        <span className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${mark === "now" ? "bg-amber-300 text-[#1a1203]" : "bg-sky-400 text-[#04121c]"}`}>
+        <span
+          className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${mark === "now" ? "bg-amber-300 text-[#1a1203]" : "bg-sky-400 text-[#04121c]"}`}
+        >
           {mark === "now" ? "● En curso ahora" : "➜ Siguiente turno"}
         </span>
       )}
       {(b.moved || (b.moves ?? 0) > 0) && b.status !== "bloqueado" && (
         <div className="mb-3 rounded-xl border border-violet-400/50 bg-violet-400/[.10] px-3 py-2 text-[13px] leading-snug">
-          <b className="block text-violet-200">🔁 El cliente reprogramó este turno</b>
+          <b className="block text-violet-200">
+            🔁 El cliente reprogramó este turno
+          </b>
           {b.moved ? (
             <span className="text-[var(--soft)]">
-              <s>{b.moved.replace(/^Antes: /, "")}</s> → <b className="text-[var(--ink)]">{b.when}</b>
+              <s>{b.moved.replace(/^Antes: /, "")}</s> →{" "}
+              <b className="text-[var(--ink)]">{b.when}</b>
             </span>
           ) : (
             <span className="text-[var(--soft)]">
@@ -217,28 +267,40 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
         </div>
       )}
       <div className="flex items-start gap-3">
-        <div className="min-w-[58px]">
-          <b className="block text-[22px] font-bold leading-none tracking-tight">{b.time}</b>
+        <div className="min-w-[54px]">
+          <b className="block text-[21px] font-bold leading-none tracking-tight">
+            {b.time}
+          </b>
           <span className="muted text-[12px]">{b.end}</span>
         </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-start justify-between gap-2">
             <b className="text-[15.5px] leading-snug">{b.service}</b>
-            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${b.noshow ? "bg-red-500 text-white" : tone.pill}`}>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${b.noshow ? "bg-red-500 text-white" : tone.pill}`}
+            >
               {b.noshow ? "No vino" : b.statusLabel}
             </span>
           </div>
           {b.client && (
             <span className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--soft)]">
               {b.client}
-              {b.ok && <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">✓ Confirmó que viene</span>}
+              {b.ok && (
+                <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  ✓ Confirmó que viene
+                </span>
+              )}
             </span>
           )}
-          {b.noWa && <span className="block rounded-lg border border-amber-400/40 bg-amber-400/[.08] px-2.5 py-1 text-[12.5px] text-amber-200">⏳ Todavía no envió el comprobante por WhatsApp</span>}
+          {b.noWa && (
+            <span className="block rounded-lg border border-amber-400/40 bg-amber-400/[.08] px-2.5 py-1 text-[12.5px] text-amber-200">
+              ⏳ Todavía no envió el comprobante por WhatsApp
+            </span>
+          )}
           {b.phone && (
             <a
               href={`tel:${b.phone}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/[.08] px-3 py-1 text-[13px] font-semibold text-emerald-200"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/[.08] px-2.5 py-0.5 text-[12.5px] font-semibold text-emerald-200"
             >
               📱 {b.phone}
             </a>
@@ -247,15 +309,22 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
       </div>
 
       {b.status !== "bloqueado" && (
-        <dl className="mt-3 space-y-1.5 rounded-xl border border-[var(--hair2)] bg-black/40 p-3 text-[13.5px]">
+        <dl className="mt-2.5 space-y-1 rounded-xl border border-[var(--hair2)] bg-black/40 px-3 py-2 text-[13px]">
           {rows
             .filter(([, , v]) => v)
             .map(([icon, label, value, accent]) => (
-              <div key={label} className="flex items-center justify-between gap-3">
+              <div
+                key={label}
+                className="flex items-center justify-between gap-3"
+              >
                 <dt className="muted">
                   {icon} {label}
                 </dt>
-                <dd className={`text-right font-semibold ${accent ? "text-amber-300" : ""}`}>{value}</dd>
+                <dd
+                  className={`text-right font-semibold ${accent ? "text-amber-300" : ""}`}
+                >
+                  {value}
+                </dd>
               </div>
             ))}
         </dl>
@@ -263,40 +332,68 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
 
       {err && <p className="mt-2 text-sm text-red-300">{err}</p>}
 
-      {live && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {isPending && btn("aceptar", "solid", "✅ Aceptar y avisar al cliente", true)}
-          {isBooked && b.rest && btn("cobrar", "gold", `💵 Cobrar resto ${b.rest}`)}
-          {isBooked &&
-            (sent ? (
-              <span className="flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-emerald-400/30 px-3.5 text-[13px] font-semibold text-emerald-300/80">✓ Confirmación enviada</span>
-            ) : (
-              btn("confirmado", "green", "✅ Turno reservado")
-            ))}
-          {btn("recordar", "green", "🔔 Recordatorio")}
-          {isBooked && btn("demora", "gold", "⏳ Demora 15 min")}
-          {isBooked && btn("libre", "green", "🟢 Estoy libre")}
-          {btn("reprogramar", "violet", "🔄 Reprogramar")}
-          {isPending ? btn("rechazar", "red", "Rechazar") : btn("cancelar", "red", "Cancelar")}
-        </div>
-      )}
-      {(b.canNoshow || (isBooked && b.past)) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {isBooked && b.past && !b.noshow && btn("cobrar", "gold", "💵 Marcar como cobrado")}
-          {b.canNoshow && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const r = await markNoshow(slug, b.id, !b.noshow);
-                  if (!r.ok) setErr(r.error ?? "Error");
-                })
-              }
-              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition hover:brightness-125 disabled:opacity-40 ${b.noshow ? TONE.gold : TONE.red}`}
-            >
-              {b.noshow ? "↩️ Sí vino (deshacer)" : "🚫 No vino"}
-            </button>
+      {(live || past2) && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {live && (
+            <>
+              {isPending &&
+                btn("aceptar", "solid", "✅ Aceptar y avisar al cliente", true)}
+              {isBooked &&
+                b.rest &&
+                btn("cobrar", "gold", `💵 Cobrar resto ${b.rest}`)}
+              {isBooked &&
+                (sent ? (
+                  <span className="flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-400/30 px-3 text-[12.5px] font-semibold text-emerald-300/80">
+                    ✓ Confirmación enviada
+                  </span>
+                ) : (
+                  btn("confirmado", "green", "✅ Turno reservado")
+                ))}
+              {btn("recordar", "green", "🔔 Recordatorio")}
+              {isBooked && btn("demora", "gold", "⏳ Demora 15 min")}
+              {isBooked && btn("libre", "green", "🟢 Estoy libre")}
+              {btn("reprogramar", "violet", "🔄 Reprogramar")}
+              {isPending
+                ? btn("rechazar", "red", "Rechazar")
+                : btn("cancelar", "red", "Cancelar")}
+            </>
+          )}
+          {past2 && (
+            <>
+              {isBooked &&
+                b.past &&
+                !b.noshow &&
+                btn(
+                  "cobrar",
+                  "gold",
+                  b.rest ? `💵 Cobrar resto ${b.rest}` : "✔️ Marcar realizado",
+                )}
+              {b.phone &&
+                b.link &&
+                b.past &&
+                !b.noshow &&
+                btn("resena", "green", "⭐ Pedir reseña")}
+              {b.canNoshow && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      const r = await markNoshow(slug, b.id, !b.noshow);
+                      if (!r.ok) setErr(r.error ?? "Error");
+                    })
+                  }
+                  className={`flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[12.5px] font-semibold transition hover:brightness-125 disabled:opacity-40 ${b.noshow ? TONE.gold : TONE.red}`}
+                >
+                  {b.noshow ? "↩️ Sí vino (deshacer)" : "🚫 No vino"}
+                </button>
+              )}
+              {b.phone &&
+                b.care &&
+                b.past &&
+                !b.noshow &&
+                btn("cuidados", "green", "💅 Enviar cuidados")}
+            </>
           )}
         </div>
       )}
@@ -305,17 +402,45 @@ export function BookingCard({ b, slug, bizName, mark }: { b: BookingView; slug: 
 }
 
 /** Lista agrupada por día ("MIÉRCOLES 9 DE DICIEMBRE"), como Luciana. */
-export function BookingList({ items, slug, bizName, empty, tz }: { items: BookingView[]; slug: string; bizName: string; empty: string; tz?: string }) {
-  if (!items.length) return <p className="card p-4 text-center text-sm text-[var(--soft)]">{empty}</p>;
+export function BookingList({
+  items,
+  slug,
+  bizName,
+  empty,
+  tz,
+}: {
+  items: BookingView[];
+  slug: string;
+  bizName: string;
+  empty: string;
+  tz?: string;
+}) {
+  if (!items.length)
+    return (
+      <p className="card p-4 text-center text-sm text-[var(--soft)]">{empty}</p>
+    );
   const days = [...new Set(items.map((b) => b.dayKey))];
   // «Hoy» y «Mañana» bien visibles arriba de cada día, para ubicarse de un vistazo.
-  const key = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Argentina/Buenos_Aires" }).format(new Date(ms));
+  const key = (ms: number) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz || "America/Argentina/Buenos_Aires",
+    }).format(new Date(ms));
   const now = nowMs();
-  const rel: Record<string, string> = { [key(now)]: "Hoy", [key(now + 864e5)]: "Mañana" };
+  const rel: Record<string, string> = {
+    [key(now)]: "Hoy",
+    [key(now + 864e5)]: "Mañana",
+  };
   // Turno en curso (amarillo) y el siguiente (azul): solo turnos vigentes, no bloqueos ni cancelados.
-  const vivo = (b: BookingView) => (b.status === "reservado" || b.status === "pendiente") && b.s != null && b.e != null;
-  const nowIds = new Set(items.filter((b) => vivo(b) && b.s! <= now && now < b.e!).map((b) => b.id));
-  const nextId = items.filter((b) => vivo(b) && b.s! > now).sort((a, b) => a.s! - b.s!)[0]?.id;
+  const vivo = (b: BookingView) =>
+    (b.status === "reservado" || b.status === "pendiente") &&
+    b.s != null &&
+    b.e != null;
+  const nowIds = new Set(
+    items.filter((b) => vivo(b) && b.s! <= now && now < b.e!).map((b) => b.id),
+  );
+  const nextId = items
+    .filter((b) => vivo(b) && b.s! > now)
+    .sort((a, b) => a.s! - b.s!)[0]?.id;
   return (
     <div className="space-y-5">
       {days.map((d) => {
@@ -323,11 +448,27 @@ export function BookingList({ items, slug, bizName, empty, tz }: { items: Bookin
         return (
           <section key={d} className="space-y-3">
             <h3 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.12em] text-[var(--soft)]">
-              {rel[d] && <span className="rounded-full bg-[var(--pk)] px-2.5 py-0.5 text-[11px] tracking-[.08em] text-[#1a1208]">{rel[d]}</span>}
+              {rel[d] && (
+                <span className="rounded-full bg-[var(--pk)] px-2.5 py-0.5 text-[11px] tracking-[.08em] text-[#1a1208]">
+                  {rel[d]}
+                </span>
+              )}
               {list[0].dayLabel}
             </h3>
             {list.map((b) => (
-              <BookingCard key={b.id} b={b} slug={slug} bizName={bizName} mark={nowIds.has(b.id) ? "now" : b.id === nextId ? "next" : undefined} />
+              <BookingCard
+                key={b.id}
+                b={b}
+                slug={slug}
+                bizName={bizName}
+                mark={
+                  nowIds.has(b.id)
+                    ? "now"
+                    : b.id === nextId
+                      ? "next"
+                      : undefined
+                }
+              />
             ))}
           </section>
         );

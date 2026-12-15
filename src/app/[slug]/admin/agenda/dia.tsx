@@ -171,7 +171,7 @@ export async function DiaColumnas({ slug, biz, supabase, d, now }: { slug: strin
       <div className="flex flex-wrap justify-center gap-3 text-[11.5px] text-[var(--soft)]">
         <span>🟩 Reservado</span>
         <span>🟨 Por confirmar</span>
-        <span>🟦 Atendido</span>
+        <span>🟦 Realizado</span>
         <span>⬜ Bloqueado</span>
       </div>
     </div>
