@@ -221,7 +221,7 @@ async function Turnos({
               {action("bloquear", "🚫 Bloquear horario", "border-red-400/45 bg-red-500/[.06] text-red-300")}
               {hasFeature(biz, "sobreturno") && action("sobreturno", "➕ Cargar un turno extra", "col-span-2 border-violet-400/45 bg-violet-400/[.06] text-violet-200")}
               <div className="col-span-2">
-                <AgendaStory slug={slug} bizId={biz.id} name={biz.name} logo={biz.brand?.logo} color={/^#[0-9a-f]{6}$/i.test(biz.brand?.primary ?? "") ? biz.brand.primary! : "#d4aa55"} tz={biz.tz} config={biz.booking} />
+                <AgendaStory slug={slug} bizId={biz.id} name={biz.name} logo={biz.brand?.logo} color={/^#[0-9a-f]{6}$/i.test(biz.brand?.primary ?? "") ? biz.brand.primary! : "#d4aa55"} tz={biz.tz} config={biz.booking} social={biz.contact} />
               </div>
             </div>
           </div>

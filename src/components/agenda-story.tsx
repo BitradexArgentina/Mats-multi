@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { dayKey, freeSlots, hm, longDay, zonedMs, type Busy } from "@/lib/slots";
 import { fam, light, loadImg, rgba } from "./lu-cards";
-import type { BookingConfig, StaffHours } from "@/types/db";
+import type { BookingConfig, Contact, StaffHours } from "@/types/db";
 
 /**
  * «Agenda para historias» igual a la de Luciana Moyano Studio: elegís profesional y día, y se arma una imagen
@@ -12,7 +12,78 @@ import type { BookingConfig, StaffHours } from "@/types/db";
  */
 type Pro = { id: string; name: string; hours: StaffHours | null };
 type Svc = { duration: number; staff: string[] };
-type Info = { slug: string; bizId: string; name: string; logo?: string | null; color: string; tz: string; config: BookingConfig };
+type Info = { slug: string; bizId: string; name: string; logo?: string | null; color: string; tz: string; config: BookingConfig; social?: Contact };
+
+/** La red social de la tienda (Instagram primero) para mostrar abajo de la imagen, en vez de la dirección web. */
+function socialOf(c?: Contact): { net: string; handle: string } | null {
+  const pick: [keyof Contact, string][] = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["facebook", "Facebook"]];
+  for (const [k, net] of pick) {
+    const h = String(c?.[k] || "")
+      .trim()
+      .replace(/^https?:\/\/(www\.|m\.)?(instagram|facebook|tiktok)\.com\//i, "")
+      .replace(/[/?#].*$/, "")
+      .replace(/^@/, "");
+    if (h) return { net, handle: k === "facebook" ? h : "@" + h };
+  }
+  return null;
+}
+
+/**
+ * Logo integrado a la imagen: si tiene fondo (no transparente), se quita ese fondo con un corte suave
+ * (los píxeles parecidos al color de las esquinas se vuelven transparentes) y se esfuman los bordes,
+ * así no queda un recuadro pegado. Si lo que queda es muy oscuro, se le da un brillo para que se lea.
+ */
+function logoLayer(lg: HTMLImageElement, w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  const g = c.getContext("2d")!;
+  g.drawImage(lg, 0, 0, c.width, c.height);
+  let solid = false;
+  let dim = false;
+  try {
+    const im = g.getImageData(0, 0, c.width, c.height);
+    const d = im.data;
+    const at = (X: number, Y: number) => (Math.min(c.height - 1, Y) * c.width + Math.min(c.width - 1, X)) * 4;
+    const cs = [at(1, 1), at(c.width - 2, 1), at(1, c.height - 2), at(c.width - 2, c.height - 2)];
+    solid = cs.filter((i) => d[i + 3] > 200).length >= 3;
+    if (solid) {
+      const bg = [0, 1, 2].map((k) => cs.reduce((t, i) => t + d[i + k], 0) / 4);
+      let lum = 0;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]);
+        const a = Math.max(0, Math.min(1, (dist - 28) / 70));
+        d[i + 3] = Math.round(d[i + 3] * a);
+        if (a > 0.6) {
+          lum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+          n++;
+        }
+      }
+      dim = n > 0 && lum / n < 70;
+      g.putImageData(im, 0, 0);
+    }
+  } catch {
+    solid = true; // sin poder leer los píxeles, al menos esfumar los bordes
+  }
+  if (solid) {
+    const f = Math.max(14, Math.min(c.width, c.height) * 0.12);
+    g.globalCompositeOperation = "destination-in";
+    const edge = (x0: number, y0: number, x1: number, y1: number) => {
+      const q = g.createLinearGradient(x0, y0, x1, y1);
+      q.addColorStop(0, "rgba(0,0,0,0)");
+      q.addColorStop(1, "rgba(0,0,0,1)");
+      g.fillStyle = q;
+      g.fillRect(0, 0, c.width, c.height);
+    };
+    edge(0, 0, f, 0);
+    edge(c.width, 0, c.width - f, 0);
+    edge(0, 0, 0, f);
+    edge(0, c.height, 0, c.height - f);
+    g.globalCompositeOperation = "source-over";
+  }
+  return { c, dim };
+}
 
 function rr(x: CanvasRenderingContext2D, X: number, Y: number, w: number, h: number, r: number) {
   x.beginPath();
@@ -97,7 +168,14 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
     const k2 = Math.min(560 / lg.naturalWidth, 230 / lg.naturalHeight);
     const lw = lg.naturalWidth * k2;
     const lh = lg.naturalHeight * k2;
-    x.drawImage(lg, (W - lw) / 2, 50, lw, lh);
+    const L = logoLayer(lg, lw, lh);
+    x.save();
+    if (L.dim) {
+      x.shadowColor = "rgba(255,255,255,.85)";
+      x.shadowBlur = 18;
+    }
+    x.drawImage(L.c, (W - lw) / 2, 50, lw, lh);
+    x.restore();
     lb = 50 + lh;
   } else {
     let z = 86;
@@ -330,11 +408,19 @@ async function draw(info: Info, k: string, pro: Pro | null, many: boolean, S: { 
   x.lineTo(876, by + 65);
   x.lineTo(852, by + 85);
   x.stroke();
-  // Link de la tienda, abajo
-  x.textAlign = "center";
-  x.font = `500 30px ${P}`;
-  x.fillStyle = "rgba(255,255,255,.8)";
-  x.fillText(`${location.host}/${info.slug}`, W / 2, 1720);
+  // Red social de la tienda, abajo (sin la dirección web)
+  const so = socialOf(info.social);
+  if (so) {
+    x.textAlign = "center";
+    x.font = `500 28px ${P}`;
+    x.fillStyle = "rgba(255,255,255,.7)";
+    x.fillText(`Seguinos en ${so.net}`, W / 2, 1700);
+    x.font = `700 40px ${P}`;
+    x.fillStyle = "#fff";
+    glow(16);
+    x.fillText(so.handle, W / 2, 1752);
+    glow(0);
+  }
   return c;
 }
 
