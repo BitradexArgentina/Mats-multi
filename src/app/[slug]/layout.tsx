@@ -1,44 +1,56 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { brandStyle, getBusiness } from "@/lib/business";
+import { CartProvider } from "@/components/cart";
+import { StoreHeader } from "@/components/store-header";
+import { academiaOn } from "@/lib/academia";
+import { MatsFooter } from "@/components/mats-footer";
+import { FooterGate } from "@/components/footer-gate";
+import { StoreMain } from "@/components/store-main";
+import { brandStyle, getBusiness, storeOg, listItems } from "@/lib/business";
+import { hasFeature } from "@/lib/features";
+
+/** Ícono de la pestaña del navegador: el que eligió la tienda (o su logo). */
+export async function generateMetadata({ params }: LayoutProps<"/[slug]">) {
+  const { slug } = await params;
+  try {
+    const biz = await getBusiness(slug);
+    const icon = (hasFeature(biz, "diseno") && biz.brand.icon) || biz.brand.logo;
+    return { ...storeOg(biz), ...(icon ? { icons: { icon, apple: icon } } : {}) };
+  } catch {
+    return {};
+  }
+}
 
 export default function StoreLayout({ children, params }: LayoutProps<"/[slug]">) {
   return (
-    <Suspense fallback={<div className="p-6 text-sm opacity-60">Cargando…</div>}>
+    <Suspense fallback={<div className="store min-h-full flex-1 p-6 text-sm opacity-60">Cargando…</div>}>
       <StoreShell params={params}>{children}</StoreShell>
     </Suspense>
   );
 }
 
-async function StoreShell({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: LayoutProps<"/[slug]">["params"];
-}) {
+async function StoreShell({ children, params }: { children: React.ReactNode; params: LayoutProps<"/[slug]">["params"] }) {
   const { slug } = await params;
   const biz = await getBusiness(slug);
-  const dark = (biz.brand.theme ?? "dark") === "dark";
+  const light = biz.brand.theme === "light";
+  const items = await listItems(biz.id);
+  const cats = [...new Set(items.map((i) => i.category).filter(Boolean))];
 
   return (
-    <div
-      style={brandStyle(biz)}
-      className={`flex min-h-full flex-1 flex-col ${dark ? "bg-neutral-950 text-neutral-100" : "bg-white text-neutral-900"}`}
-    >
-      <header className="border-b border-current/10">
-        <nav className="mx-auto flex max-w-4xl items-center justify-between gap-4 p-4">
-          <Link href={`/${biz.slug}`} className="flex items-center gap-3 font-semibold">
-            {biz.brand.logo && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={biz.brand.logo} alt="" className="h-9 w-9 rounded-full object-cover" />
-            )}
-            {biz.name}
-          </Link>
-          {/* PENDIENTE (fase 2): ícono del carrito con cantidad. */}
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 p-4">{children}</main>
-    </div>
+    <CartProvider slug={biz.slug} tz={biz.tz}>
+      <div style={brandStyle(biz)} className={`store flex min-h-full flex-1 flex-col ${light ? "light" : ""}`}>
+        {biz.brand.bgImg && hasFeature(biz, "diseno") && (
+          <div
+            aria-hidden
+            className="store-bgimg"
+            style={{ backgroundImage: `url("${biz.brand.bgImg.replace(/"/g, "")}")`, ["--dim" as string]: String(Math.min(95, Math.max(30, biz.brand.bgDim ?? 72)) / 100) }}
+          />
+        )}
+        <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} tag={biz.brand.texts?.tc_tag} cats={cats} contact={biz.contact} aca={academiaOn(biz)} gift={hasFeature(biz, "giftcards")} />
+        <StoreMain slug={biz.slug}>{children}</StoreMain>
+        <FooterGate slug={biz.slug}>
+          <MatsFooter slug={biz.slug} name={biz.name} />
+        </FooterGate>
+      </div>
+    </CartProvider>
   );
 }

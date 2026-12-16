@@ -1,0 +1,51 @@
+# Copia de seguridad diaria de la base de Multi Mats.
+# El repositorio es público: la copia se cifra con una clave antes de guardarse, así nadie más puede abrirla.
+# Necesita dos secretos del repositorio (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL  → cadena de conexión de Supabase (Connect → Session pooler)
+#   BACKUP_PASS      → una clave larga que solo conoce Mats
+name: Copia diaria de la base
+
+on:
+  schedule:
+    - cron: "15 6 * * *" # 3:15 de la mañana en Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Revisar secretos
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASS }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then echo "Faltan SUPABASE_DB_URL o BACKUP_PASS en los secretos del repositorio."; exit 1; fi
+      - name: Instalar pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Copiar y cifrar
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASS }}
+        run: |
+          set -euo pipefail
+          F="mats-$(date -u +%Y-%m-%d).dump"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB" -Fc --no-owner --no-privileges -n public -n auth -n storage -f "$F"
+          ls -lh "$F"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "$F.gpg" "$F"
+          rm -f "$F"
+          echo "ARCHIVO=$F.gpg" >> "$GITHUB_ENV"
+      - name: Guardar 30 días
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 30
+          if-no-files-found: error
