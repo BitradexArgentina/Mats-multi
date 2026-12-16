@@ -25,9 +25,14 @@ jobs:
       - name: Esperar que Cloudflare publique
         if: github.event_name == 'push'
         run: sleep 240
+      # Playwright se instala aparte, en una carpeta propia, para no tocar las dependencias del proyecto
+      # (antes, instalar sin el lockfile traía versiones nuevas de otros paquetes y fallaba).
       - name: Instalar navegador
         run: |
-          npm install --no-save --no-package-lock playwright@1
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
+          ln -sfn "$RUNNER_TEMP/pw/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Recorrer la web
         run: node tests/e2e/recorrido.mjs
