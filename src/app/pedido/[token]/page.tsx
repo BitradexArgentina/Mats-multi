@@ -17,6 +17,7 @@ import { MpPay } from "./mp-pay";
 import { SendWa } from "./send-wa";
 import { NowaTimer } from "./nowa-timer";
 import { AplicarCodigo } from "./codigo";
+import { waPhone } from "@/lib/whatsapp";
 
 export const metadata = { title: "Tu reserva" };
 
@@ -58,7 +59,7 @@ async function Order({ params }: Pick<PageProps<"/pedido/[token]">, "params">) {
   const logo = withDemoBrand(b.slug, b.brand ?? {}).logo;
   const $ = (n: number) => formatPrice(Number(n), b.currency);
   const p = b.payments;
-  const wa = b.contact.whatsapp?.replace(/\D/g, "");
+  const wa = waPhone(b.contact.whatsapp);
   // Mensaje de la reserva por WhatsApp, igual al de Luciana (bkMsg).
   const full = o.bookings.reduce((a, k) => a + Number(k.price ?? 0), 0);
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

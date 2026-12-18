@@ -7,6 +7,7 @@ import { dayParts, freeSlots, hm, longDay, visibleDays, zonedMs, type Busy } fro
 import type { BookingConfig, StaffHours } from "@/types/db";
 import { useCart } from "./cart";
 import { IconArrow, IconCal, IconCart, IconCheck } from "./icons";
+import { waPhone } from "@/lib/whatsapp";
 
 type Props = {
   slug: string;
@@ -114,7 +115,7 @@ export function Turnero({ slug, tz, config, item, whatsapp, waitlistForm, onAdde
       className="btn btn-dashed"
       target="_blank"
       rel="noopener"
-      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola! Quiero anotarme en la lista de espera para ${item.name}.`)}`}
+      href={`https://wa.me/${waPhone(whatsapp)}?text=${encodeURIComponent(`Hola! Quiero anotarme en la lista de espera para ${item.name}.`)}`}
     >
       ⏳ ¿No encontrás horario? Anotate en la lista de espera
     </a>

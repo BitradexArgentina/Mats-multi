@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { dayKey, dayParts, freeSlots, hm, longDay, visibleDays, whenLabel, zonedMs, type Busy } from "@/lib/slots";
 import type { BookingConfig, StaffHours } from "@/types/db";
 import { TurnoCard, type CardData } from "@/components/turno-card";
+import { waPhone } from "@/lib/whatsapp";
 
 export type SelfCfg = { on: boolean; h: number; mv: boolean; cx: boolean; mx: number; txt: string };
 type B = { id: string; service: string; s: string; e: string; status: string; staff: string | null; pro: string | null; moves: number };
@@ -104,7 +105,7 @@ export function TuTurno(p: Props) {
   const [sending, setSending] = useState(false);
   const dur = Math.round((Date.parse(b.e) - Date.parse(b.s)) / 60000);
   const when = whenLabel(b.s, dur, p.tz);
-  const wa = (t: string) => (p.whatsapp ? `https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(t)}` : undefined);
+  const wa = (t: string) => (p.whatsapp ? `https://wa.me/${waPhone(p.whatsapp)}?text=${encodeURIComponent(t)}` : undefined);
   const active = b.status === "pendiente" || b.status === "reservado";
   const lim = Date.parse(b.s) - p.self.h * 36e5;
   const ok = active && p.self.on && p.now <= lim;

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import type { MatsBank } from "@/types/db";
+import { waPhone } from "@/lib/whatsapp";
 
 export type BuyPlan = { k: string; label: string; hint: string; price: number; pros: number; proPrice: number; lim?: string };
 
@@ -178,7 +179,7 @@ export function BuyFlow({ plans, mp, wa, months, bank, tpct = 3 }: { plans: BuyP
         </p>
         <p className="text-[13px] text-[var(--soft)]">Normalmente lo aprobamos en el día. Si querés acelerarlo, avisanos por WhatsApp.</p>
         {wa && (
-          <a href={`https://wa.me/${wa.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="btn btn-primary !min-h-14">
+          <a href={`https://wa.me/${waPhone(wa)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="btn btn-primary !min-h-14">
             Avisar por WhatsApp con el comprobante
           </a>
         )}
@@ -354,7 +355,7 @@ export function BuyFlow({ plans, mp, wa, months, bank, tpct = 3 }: { plans: BuyP
             <p className="card p-4 text-sm text-[var(--soft)]">
               Los datos para transferir se están cargando.{" "}
               {wa && (
-                <a className="text-[var(--pk)] underline" href={`https://wa.me/${wa.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola! Quiero contratar Multi Mats por transferencia. ${detail}`)}`} target="_blank" rel="noreferrer">
+                <a className="text-[var(--pk)] underline" href={`https://wa.me/${waPhone(wa)}?text=${encodeURIComponent(`Hola! Quiero contratar Multi Mats por transferencia. ${detail}`)}`} target="_blank" rel="noreferrer">
                   Pedilos por WhatsApp
                 </a>
               )}

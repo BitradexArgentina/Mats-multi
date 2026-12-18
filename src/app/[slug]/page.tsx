@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { waLink } from "@/lib/whatsapp";
+import { waLink, waPhone } from "@/lib/whatsapp";
 import { redirect } from "next/navigation";
 import { Fragment } from "react";
 import { sectionPlan, type SectionKey } from "@/lib/store-layout";
@@ -256,7 +256,7 @@ async function Store({ params }: Pick<PageProps<"/[slug]">, "params">) {
           {c.whatsapp && (
             <a
               className="chip gap-2"
-              href={`https://wa.me/${c.whatsapp}`}
+              href={`https://wa.me/${waPhone(c.whatsapp)}`}
               target="_blank"
               rel="noopener"
             >
