@@ -292,6 +292,16 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
           <span className="text-[var(--pk)]">→</span>
         </Link>
       )}
+      {owner && betaOn(slug) && (
+        <Link href={`/${slug}/admin/carga-rapida`} className="card flex items-center gap-3 border-[var(--gold-line)] p-4 lg:col-span-2">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl [background:var(--metal)] text-[20px]">⚡</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px]">Carga rápida con IA</b>
+            <small className="muted block text-[12.5px] leading-snug">Servicios desde una foto, marca, textos, reglas{hasFeature(biz, "academia") ? " y academia" : ""}: todo en una pantalla.</small>
+          </span>
+          <span className="text-[var(--pk)]">→</span>
+        </Link>
+      )}
       {/* «Armá tu academia en minutos» (en prueba: solo tiendas BETA con academia). */}
       {owner && betaOn(slug) && hasFeature(biz, "academia") && (
         <Link href={`/${slug}/admin/academia-rapida`} className="card flex items-center gap-3 border-[var(--gold-line)] p-4 lg:col-span-2">

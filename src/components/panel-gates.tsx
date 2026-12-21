@@ -52,6 +52,11 @@ export function WizardGate({ biz }: { biz: Business }) {
           {step > 1 ? "Seguir configurando" : "Empezar"}
         </Link>
       )}
+      {betaOn(biz.slug) && hasFeature(biz, "turnero") && (
+        <Link href={`/${biz.slug}/admin/carga-rapida`} className="btn btn-outline !min-h-12 w-full">
+          ⚡ Carga rápida con IA: todo en una pantalla
+        </Link>
+      )}
       <MatsWa outline label="¿Te ayudamos? Escribinos" text={`¡Hola Multi Mats! Soy de ${biz.name} (/${biz.slug}). Necesito ayuda para configurar mi tienda.`} />
     </section>
   );

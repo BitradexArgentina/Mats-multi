@@ -10,6 +10,6 @@ import { usePathname } from "next/navigation";
 export function AdminGate({ slug, mode, gate, children }: { slug: string; mode: "pay" | "wizard" | null; gate: React.ReactNode; children: React.ReactNode }) {
   const path = usePathname() || "";
   if (!mode) return <>{children}</>;
-  if (mode === "wizard" && (path.startsWith(`/${slug}/admin/empezar`) || path.startsWith(`/${slug}/admin/armado`) || path.startsWith(`/${slug}/admin/academia-rapida`) || path.startsWith(`/${slug}/admin/academia-programa`))) return <>{children}</>;
+  if (mode === "wizard" && (path.startsWith(`/${slug}/admin/empezar`) || path.startsWith(`/${slug}/admin/armado`) || path.startsWith(`/${slug}/admin/academia-rapida`) || path.startsWith(`/${slug}/admin/academia-programa`) || path.startsWith(`/${slug}/admin/carga-rapida`))) return <>{children}</>;
   return <>{gate}</>;
 }
