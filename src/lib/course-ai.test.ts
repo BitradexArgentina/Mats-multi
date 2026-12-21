@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCourse } from "./course-ai.ts";
+import { looksLikeProgram, parseCourse } from "./course-ai.ts";
 
 test("arma el curso con módulos, clases y preguntas; lo que falta queda vacío", () => {
   const raw = `**TITULO:** Curso de lifting
@@ -38,4 +38,10 @@ PREGUNTAS:
 
 test("precio escrito con puntos", () => {
   assert.equal(parseCourse("PRECIO: $150.000").price, 150000);
+});
+
+test("una lista de precios no es un programa; un temario sí", () => {
+  assert.equal(looksLikeProgram("LISTA DE PRECIOS\nCapping corto $10.100\nCapping largo $11.200\nEsculpidas XL $15.000\nPedicura $9.800"), false);
+  assert.equal(looksLikeProgram("CURSO DE LIFTING\nMódulo 1: Teoría\nValor $180.000"), true);
+  assert.equal(looksLikeProgram("Introducción a la colorimetría\nTeoría del color\nPráctica en modelo"), true);
 });

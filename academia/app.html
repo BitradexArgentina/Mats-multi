@@ -1613,7 +1613,11 @@ function mmTidy(){document.querySelectorAll(".sbox:not([data-mt])").forEach(func
 /* ===== Banner propio de cada academia (lo elige el dueño en Panel → Sitio) ===== */
 function acaBan(){return D.site&&D.site.ban?im(D.site.ban):""}
 var _academiaBan=academia;
-academia=function(){var r=_academiaBan.apply(this,arguments);try{var u=acaBan(),b=document.querySelector(".ban9");if(u&&b)b.style.backgroundImage="linear-gradient(90deg,rgba(10,10,10,.92) 35%,rgba(10,10,10,.35)),url('"+u.replace(/'/g,"%27")+"')"}catch(e){}return r};
+/* Banner propio (1920 × 720): se ve ENTERO. En el celular va como imagen arriba y el título y botones debajo (antes se recortaba
+   porque el bloque queda alto y angosto); en computadora el bloque toma la misma proporción del banner. */
+academia=function(){var r=_academiaBan.apply(this,arguments);try{var u=acaBan(),b=document.querySelector(".ban9");if(u&&b){var q=u.replace(/'/g,"%27");b.classList.add("own");b.style.backgroundImage="linear-gradient(90deg,rgba(10,10,10,.92) 30%,rgba(10,10,10,.2) 70%),url('"+q+"')";
+ if(!b.querySelector(".banimg")){var im0=document.createElement("img");im0.className="banimg";im0.alt="";im0.src=u;b.insertBefore(im0,b.firstChild)}}}catch(e){}return r};
+(function(){var st=document.createElement("style");st.textContent=".ban9.own .banimg{display:none}@media(max-width:899px){.ban9.own{background-image:none!important;display:block;min-height:0}.ban9.own .banimg{display:block;width:100%;aspect-ratio:1920/720;object-fit:cover;border-bottom:1px solid var(--l)}.ban9.own .in{padding:16px 18px 20px}}@media(min-width:900px){.ban9.own{aspect-ratio:1920/720;min-height:360px;max-height:640px;background-size:cover;background-position:center;align-items:center}}";document.head.appendChild(st)})();
 function banCard(){var u=acaBan();
  return'<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:4px">Banner principal de tu academia</h3><p class="m" style="font-size:13px;margin:0 0 10px">Es la imagen grande de arriba de tu web académica, detrás del título. '+(u?"Estás usando <b>tu propio banner</b>.":"Ahora se usa una foto de tus trabajos. Subí la tuya para darle tu sello.")+'</p>'+
   (u?'<div style="border-radius:14px;overflow:hidden;border:1px solid var(--l);margin-bottom:10px;aspect-ratio:16/6;background:#000 url(\''+esc(u)+'\') center/cover"></div>':"")+

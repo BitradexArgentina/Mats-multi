@@ -12,7 +12,8 @@ export const coursePrompt = (text: string, store: string) => `Sos experto en arm
 """
 ${text.slice(0, 12000)}
 """
-Armá el curso respondiendo SOLO con este formato (cada etiqueta en su renglón):
+Si ese texto NO es el programa, temario o folleto de un curso o capacitación (por ejemplo, una lista de precios de servicios, un menú, horarios de atención o promociones), respondé SOLO: NO_ES_PROGRAMA
+Si es un curso, armalo respondiendo SOLO con este formato (cada etiqueta en su renglón):
 TITULO: <nombre del curso, como figura>
 SUBTITULO: <frase corta de venta de hasta 90 caracteres, con «vos»>
 MODALIDAD: <online, presencial o ->
@@ -103,4 +104,16 @@ export function parseCourse(raw: string): CourseDraft {
   d.mods = d.mods.slice(0, 20).map((m) => ({ ...m, lessons: m.lessons.slice(0, 40) }));
   d.faqs = d.faqs.slice(0, 6);
   return d;
+}
+
+/**
+ * Filtro previo (sin IA): una lista de precios de servicios no es un programa.
+ * Es lista si casi todos los renglones con texto terminan en un precio y no aparece nada de curso.
+ */
+export function looksLikeProgram(text: string): boolean {
+  const t = text.toLowerCase();
+  if (/(m[oó]dulo|temario|programa|clase \d|clases|unidad \d|capacitaci[oó]n|curso|taller|formaci[oó]n|certificad|aprender[aá]s|vas a aprender|contenidos)/.test(t)) return true;
+  const lines = text.split("\n").map((l) => l.trim()).filter((l) => l.length > 3);
+  const priced = lines.filter((l) => /\$\s?\d|\d[\d.]{3,}\s*$/.test(l)).length;
+  return !(lines.length >= 3 && priced / lines.length >= 0.4);
 }

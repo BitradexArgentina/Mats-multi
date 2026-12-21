@@ -1,5 +1,5 @@
 import { getAi, member, replyText } from "@/lib/ai-server";
-import { READER, TRANSCRIBE, coursePrompt, parseCourse } from "@/lib/course-ai";
+import { READER, TRANSCRIBE, coursePrompt, looksLikeProgram, parseCourse } from "@/lib/course-ai";
 
 /**
  * «Armar un curso desde el programa»: fotos (hasta 4) o texto pegado → borrador del curso. No guarda nada.
@@ -37,9 +37,13 @@ export async function POST(req: Request) {
     );
     const text = [pasted, ...texts].filter(Boolean).join("\n\n").trim();
     if (text.length < 40) return Response.json({ error: "No encontré texto en las fotos. Probá con fotos más nítidas o pegá el texto." }, { status: 422 });
-    // 2) Con todo el texto se arma el curso.
+    const notProgram = Response.json({ error: "Eso no parece el programa de un curso (por ejemplo, es una lista de precios). Subí el temario o programa del curso: módulos, clases o contenidos." }, { status: 422 });
+    if (!looksLikeProgram(text)) return notProgram;
+    // 2) Con todo el texto se arma el curso (la IA también avisa si no es un programa).
     const r = await ai.run(READER, { messages: [{ role: "user", content: coursePrompt(text, String(biz?.name ?? "la academia")) }], max_tokens: 2000, temperature: 0.2 });
-    const course = parseCourse(replyText(r));
+    const reply = replyText(r);
+    if (/NO_ES_PROGRAMA/.test(reply)) return notProgram;
+    const course = parseCourse(reply);
     if (!course.t && !course.mods.length) return Response.json({ error: "No pude armar el curso con ese programa. Probá con otras fotos o pegá el texto." }, { status: 422 });
     return Response.json({ course, left: Number(left), ms: Date.now() - t0 });
   } catch (e) {
