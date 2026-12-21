@@ -28,7 +28,7 @@ type Bulk = { id: string; url: string; to: number | null; busy?: boolean };
 const money = (n: number) => `$${n.toLocaleString("es-AR")}`;
 
 /** Redimensiona y pasa a JPEG. Lista de precios: entre 1200 y 1600 px (lo que mejor lee la IA). */
-async function toJpeg(file: File, min = 1200, max = 1600): Promise<Blob> {
+export async function toJpeg(file: File, min = 1200, max = 1600): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const side = Math.max(bmp.width, bmp.height);
   const k = Math.min(max / side, Math.max(1, min / side));

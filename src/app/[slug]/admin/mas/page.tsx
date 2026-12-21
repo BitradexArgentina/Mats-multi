@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { NoAccess } from "@/components/form";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
+import { betaOn } from "@/lib/beta";
 
 export const metadata = { title: "Más" };
 
@@ -24,6 +25,7 @@ async function Mas({ params }: Pick<PageProps<"/[slug]/admin/mas">, "params">) {
     { href: `${base}/compartir`, icon: "📲", title: "Compartir mi tienda", text: "QR para el local, link y textos para Instagram", show: true },
     { href: `${base}/empezar`, icon: "🚀", title: "Armar mi tienda paso a paso", text: "Rubro, logo, precios, horarios y cobro en 30 minutos", show: owner },
     { href: `${base}/guia`, icon: "🧭", title: "Seguí mejorando tu tienda", text: "Guía corta de lo que más ayuda a vender, según tu plan", show: owner },
+    { href: `${base}/academia-programa`, icon: "🎓", title: "Curso desde el programa", text: "Subí el programa y armamos el curso completo", show: owner && betaOn(slug) && hasFeature(biz, "academia") },
     { href: `${base}/armado`, icon: "🎁", title: "Que me armen la tienda", text: "Mandá tu lista y tus fotos: te la entregamos lista", show: owner },
     {
       href: `${base}/promos`,
