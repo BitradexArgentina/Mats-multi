@@ -72,3 +72,7 @@ Marcados con `SUPUESTO:` en el SQL. Ver también el documento de análisis.
 4. Mercado Pago automático, emails, cupones, gift cards, lista de espera, VIP, academia, push.
 5. Métricas, Google Calendar, conector para Claude, dominio propio, registro de negocios.
 6. Landing de Mats, planes y primeros negocios nuevos.
+
+## Versiones de prueba
+
+Cada push a una rama que no es la de producción arma una versión de prueba en Cloudflare (comando de vista previa: `WRANGLER_CI_MATCH_TAG= npx opennextjs-cloudflare upload`). Usa la misma base que la real y no escribe la copia KV de la página de ventas.
