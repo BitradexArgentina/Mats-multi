@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_PHOTOS, MODEL, MODEL_FALLBACK, PROMPT, SaveSchema, parseReply, type PhotoRow } from "@/lib/price-photo";
+import { MAX_PHOTOS, MODEL, MODEL_FALLBACK, MODELS, PROMPT, SaveSchema, parseReply, type PhotoRow } from "@/lib/price-photo";
 import { insertParsed } from "@/lib/setup";
 import { supabaseUrl } from "@/lib/supabase/env";
 import type { Business } from "@/types/db";
@@ -45,39 +45,16 @@ export async function POST(req: Request) {
   } catch {}
   if (!ai) return Response.json({ error: "La lectura de fotos no está disponible en este momento." }, { status: 503 });
 
-  const rows: PhotoRow[] = [];
-  for (const f of files) {
-    const image = `data:${f.type || "image/jpeg"};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}`;
-    try {
-      // Llama 4 Scout recibe la imagen dentro del mensaje.
-      const out = await ai.run(MODEL as Parameters<Ai["run"]>[0], {
-        messages: [{ role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image } }] }],
-        max_tokens: 2048,
-        temperature: 0,
-      } as never);
-      rows.push(...parseReply(out));
-      continue;
-    } catch (e) {
-      console.error("precios-foto scout", e);
-    }
-    // Respaldo: Llama 3.2 Vision (la primera vez pide aceptar la licencia de Meta).
-    let msg = "";
-    for (const agree of [false, true]) {
-      try {
-        if (agree) await ai.run(MODEL_FALLBACK, { prompt: "agree" });
-        const out = await ai.run(MODEL_FALLBACK, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 2048, temperature: 0 });
-        rows.push(...parseReply(out));
-        msg = "";
-        break;
-      } catch (e) {
-        msg = String((e as Error)?.message ?? e);
-      }
-    }
-    if (msg) {
-      console.error("precios-foto", msg);
-      // detail: el motivo técnico corto, para poder ayudar si falla.
-      return Response.json({ error: "No se pudo leer la foto. Probá con otra más nítida.", detail: msg.slice(0, 200) }, { status: 502 });
-    }
+  const want = String(form?.get("model") ?? "");
+  const model = (MODELS as readonly string[]).includes(want) ? want : MODEL;
+  const t0 = Date.now();
+  // Las fotos se leen todas a la vez (no una detrás de otra).
+  const results = await Promise.all(files.map(async (f) => readOne(ai!, model, `data:${f.type || "image/jpeg"};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}`)));
+  const bad = results.find((r) => typeof r === "string");
+  const rows: PhotoRow[] = results.flatMap((r) => (typeof r === "string" ? [] : r));
+  if (!rows.length && bad) {
+    console.error("precios-foto", bad);
+    return Response.json({ error: "No se pudo leer la foto. Probá con otra más nítida.", detail: String(bad).slice(0, 200) }, { status: 502 });
   }
   // Sin repetidos (misma lista en 2 fotos).
   const seen = new Set<string>();
@@ -87,7 +64,7 @@ export async function POST(req: Request) {
     seen.add(k);
     return true;
   });
-  return Response.json({ rows: uniq, left: Number(left) });
+  return Response.json({ rows: uniq, left: Number(left), ms: Date.now() - t0, model });
 }
 
 export async function PUT(req: Request) {
@@ -118,4 +95,26 @@ export async function PUT(req: Request) {
   } catch {
     return Response.json({ error: "No se pudieron guardar. Probá de nuevo." }, { status: 500 });
   }
+}
+
+/** Lee una foto: con el modelo elegido y, si falla, con el de respaldo. Devuelve los renglones o el motivo del error. */
+async function readOne(ai: Ai, model: string, image: string): Promise<PhotoRow[] | string> {
+  const msg = [{ role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image } }] }];
+  try {
+    const out = await ai.run(model, { messages: msg, max_tokens: 1200, temperature: 0 });
+    return parseReply(out);
+  } catch (e) {
+    console.error("precios-foto", model, e);
+  }
+  let why = "";
+  for (const agree of [false, true]) {
+    try {
+      if (agree) await ai.run(MODEL_FALLBACK, { prompt: "agree" });
+      const out = await ai.run(MODEL_FALLBACK, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 1200, temperature: 0 });
+      return parseReply(out);
+    } catch (e) {
+      why = String((e as Error)?.message ?? e);
+    }
+  }
+  return why;
 }

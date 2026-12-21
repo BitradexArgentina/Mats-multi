@@ -8,20 +8,19 @@ import { z } from "zod";
 export const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 export const MODEL_FALLBACK = "@cf/meta/llama-3.2-11b-vision-instruct";
 export const MAX_PHOTOS = 3;
+/** Modelos permitidos (para comparar velocidad desde el panel de Mats). */
+export const MODELS = [MODEL, MODEL_FALLBACK, "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/google/gemma-3-12b-it"] as const;
 export const PER_DAY = 10;
 
-export const PROMPT = `Sos un lector de listas de precios de negocios de Argentina (estética, peluquería, uñas, salud, clases, etc.).
-Leé SOLO lo que está escrito en la imagen y devolvé ÚNICAMENTE un JSON válido, sin texto antes ni después, con esta forma:
-{"items":[{"nombre":"","precio":null,"duracion_min":null,"categoria":""}]}
+export const PROMPT = `Leé esta lista de precios de un negocio de Argentina. Escribí SOLO un renglón por cada servicio o producto que tenga nombre y precio a la vista, con este formato exacto y nada más:
+nombre | precio | minutos | categoría
 Reglas:
-- Un elemento por cada servicio o producto que tenga nombre y precio a la vista.
-- NO son servicios (no los incluyas): títulos, encabezados, fechas, notas, aclaraciones, promociones o descuentos generales, ni lo que dice qué incluyen los servicios (por ejemplo «Todos los servicios incluyen…» y la lista que le sigue).
-- "precio": número entero en pesos, sin signos ni puntos de miles (ej. "$18.000" -> 18000). Si no se ve el precio, null.
-- "duracion_min": duración en minutos solo si está escrita (ej. "1 h 30" -> 90, "45 min" -> 45). Si no está escrita, null.
-- Cada precio va con el nombre que está en su MISMO renglón. Si un renglón no tiene precio, no lo incluyas.
-- "categoria": el título de la sección donde aparece (ej. «Uñas», «Pestañas»), si hay. Los encabezados de columna como «Precio» o «Valor» NO son categorías. Si no hay sección, "".
-- No inventes, no completes ni estimes datos que no estén en la imagen.
-- Si la imagen no es una lista de precios, devolvé {"items":[]}.`;
+- precio: número entero en pesos, sin $ ni puntos (ej. $18.000 -> 18000).
+- minutos: solo si está escrita la duración (ej. 1 h 30 -> 90). Si no, -.
+- categoría: el título de sección escrito arriba del servicio (ej. Uñas). Los encabezados de columna como Precio NO son categorías. Si no hay, -.
+- Cada precio va con el nombre de su MISMO renglón.
+- NO escribas títulos, fechas, notas, promociones, descuentos ni lo que «incluyen» los servicios.
+- No inventes nada. Si no es una lista de precios, no escribas nada.`;
 
 const num = z.preprocess((v) => {
   if (v === null || v === undefined || v === "") return null;
@@ -45,6 +44,15 @@ const ReplySchema = z.object({ items: z.array(z.unknown()).max(150) });
 export function parseReply(raw: unknown): PhotoRow[] {
   let data: unknown = raw;
   if (raw && typeof raw === "object" && "response" in raw) data = (raw as { response: unknown }).response;
+  if (typeof data === "string" && !/\{[\s\S]*\}/.test(data)) {
+    // Formato corto (más rápido de escribir para la IA): «nombre | precio | minutos | categoría».
+    const items = data
+      .split("\n")
+      .map((l) => l.replace(/^[\s*•\-\d.)]+(?=\S)/, "").split("|").map((c) => c.trim()))
+      .filter((c) => c.length >= 2 && !/^nombre$/i.test(c[0]))
+      .map(([nombre, precio, minutos, categoria]) => ({ nombre, precio, duracion_min: minutos === "-" ? null : minutos, categoria: !categoria || categoria === "-" ? "" : categoria }));
+    data = { items };
+  }
   if (typeof data === "string") {
     const m = data.match(/\{[\s\S]*\}/);
     if (!m) return [];

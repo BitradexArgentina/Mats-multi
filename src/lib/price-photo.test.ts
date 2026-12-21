@@ -16,3 +16,11 @@ test("respuesta rota o sin lista: nada", () => {
   assert.deepEqual(parseReply({ response: '{"items":"x"}' }), []);
   assert.deepEqual(parseReply({ items: [{ nombre: "Corte", precio: 9000 }] }), [{ nombre: "Corte", precio: 9000, duracion_min: null, categoria: "" }]);
 });
+
+test("lee el formato corto de renglones", () => {
+  const out = parseReply({ response: "nombre | precio | minutos | categoría\n1. Capping corto | 10100 | - | Uñas\n- Lifting | $22.000 | 60 | -\nTodos los servicios incluyen | - | - | -" });
+  assert.deepEqual(out, [
+    { nombre: "Capping corto", precio: 10100, duracion_min: null, categoria: "Uñas" },
+    { nombre: "Lifting", precio: 22000, duracion_min: 60, categoria: "" },
+  ]);
+});

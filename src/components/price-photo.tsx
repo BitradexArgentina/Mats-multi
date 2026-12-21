@@ -54,7 +54,10 @@ export function PricePhoto({ business, kind = "service", className = "", photos 
       const fd = new FormData();
       fd.set("business", business);
       for (const f of list) fd.append("photo", await toJpeg(f), "lista.jpg");
-      const r = await fetch("/api/precios-foto", { method: "POST", body: fd });
+      // Nunca más de 40 s esperando: si la IA no contesta, se avisa claro.
+      const r = await fetch("/api/precios-foto", { method: "POST", body: fd, signal: AbortSignal.timeout(40_000) }).catch((e) => {
+        throw new Error((e as Error).name === "TimeoutError" ? "La lectura tardó demasiado. Probá de nuevo o con una foto más nítida." : "No se pudo enviar la foto. Revisá tu conexión.");
+      });
       const j = (await r.json().catch(() => ({}))) as { rows?: Row[]; left?: number; error?: string };
       if (!r.ok || !j.rows) throw new Error(j.error || "No se pudo leer la foto.");
       if (typeof j.left === "number") setLeft(j.left);
