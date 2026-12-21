@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { suggestOld, upload } from "@/app/[slug]/admin/empezar/rows";
+import { SHEET, readSheet, writeSheet } from "@/lib/sections";
 
 /** De dónde salió la ficha o la duración: de la lista, de la plantilla del rubro, de la IA o de la persona. */
 type Src = "" | "lista" | "plantilla" | "ia" | "vos";
@@ -21,7 +22,7 @@ type Row = {
   dsrc: Src;
 };
 type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | "" };
-type Bulk = { url: string; to: number | null; busy?: boolean };
+type Bulk = { id: string; url: string; to: number | null; busy?: boolean };
 const money = (n: number) => `$${n.toLocaleString("es-AR")}`;
 
 /** Redimensiona y pasa a JPEG. Lista de precios: entre 1200 y 1600 px (lo que mejor lee la IA). */
@@ -75,6 +76,7 @@ export function PricePhoto({
   const [bulk, setBulk] = useState<Bulk[]>([]);
   const [fichas, setFichas] = useState<"" | "busy" | "ok" | "fail">("");
   const [sorting, setSorting] = useState(false);
+  const [pick, setPick] = useState<number | null>(null);
   const [err, setErr] = useState("");
   const [left, setLeft] = useState<number | null>(null);
   const [done, setDone] = useState<[number, number]>([0, 0]);
@@ -119,8 +121,8 @@ export function PricePhoto({
       const r = await fetch("/api/precios-foto/fichas", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ business, rubro, rows: base.slice(0, 60).map((x) => ({ nombre: x.nombre, duracion_min: x.duracion_min })) }),
-        signal: AbortSignal.timeout(40_000),
+        body: JSON.stringify({ business, rubro, rows: base.slice(0, 60).map((x) => ({ nombre: x.nombre, duracion_min: x.duracion_min, categoria: x.categoria })) }),
+        signal: AbortSignal.timeout(60_000),
       });
       const j = (await r.json()) as { fichas?: Ficha[] };
       const fs = j.fichas ?? [];
@@ -142,31 +144,51 @@ export function PricePhoto({
 
   /** Fotos de trabajos todas juntas: se suben a la carpeta de la tienda y la IA propone a qué servicio va cada una. */
   async function addBulk(files: FileList | null) {
-    const list = [...(files ?? [])].filter((f) => /^image\//.test(f.type)).slice(0, 20);
-    if (!list.length) return;
+    const list = [...(files ?? [])].filter((f) => /^image\//.test(f.type)).slice(0, Math.max(0, 20 - bulk.length));
+    if (bulkInp.current) bulkInp.current.value = "";
+    if (!list.length) return setErr(bulk.length >= 20 ? "Ya subiste 20 fotos: borrá alguna para sumar otras." : "");
     setSorting(true);
     setErr("");
+    // Cada foto aparece enseguida con su vista previa local; se sube y la IA la mira en segundo plano.
+    const ids = list.map(() => Math.random().toString(36).slice(2));
+    setBulk((b) => [...b, ...list.map((f, k) => ({ id: ids[k], url: URL.createObjectURL(f), to: null, busy: true }))]);
     try {
       const urls = await Promise.all(list.map((f) => upload(business, f).catch(() => "")));
-      const ok = list.map((f, i) => ({ f, url: urls[i] })).filter((x) => x.url);
-      if (ok.length < list.length) setErr(`No se pudieron subir ${list.length - ok.length} fotos. Probá con otras.`);
-      const start = bulk.length;
-      setBulk((b) => [...b, ...ok.map((x) => ({ url: x.url, to: null, busy: true }))]);
+      const small = await Promise.all(list.map((f) => toJpeg(f, 0, 448).catch(() => null)));
       const fd = new FormData();
       fd.set("business", business);
       fd.set("names", JSON.stringify(rows.map((r) => r.nombre)));
-      for (const x of ok) fd.append("photo", await toJpeg(x.f, 0, 448), "foto.jpg");
-      const r = await fetch("/api/precios-foto/fotos", { method: "POST", body: fd, signal: AbortSignal.timeout(40_000) }).catch(() => null);
+      const sent: number[] = [];
+      list.forEach((_, k) => {
+        if (urls[k] && small[k]) {
+          fd.append("photo", small[k]!, "foto.jpg");
+          sent.push(k);
+        }
+      });
+      const r = sent.length ? await fetch("/api/precios-foto/fotos", { method: "POST", body: fd, signal: AbortSignal.timeout(60_000) }).catch(() => null) : null;
       const j = r ? ((await r.json().catch(() => ({}))) as { to?: (number | null)[] }) : {};
-      setBulk((b) => b.map((x, i) => (i < start ? x : { url: x.url, to: j.to?.[i - start] ?? null })));
+      const bad = list.length - list.filter((_, k) => urls[k]).length;
+      if (bad) setErr(`No se pudieron subir ${bad} ${bad === 1 ? "foto" : "fotos"}. Probá con otras (JPG o PNG).`);
+      setBulk((b) =>
+        b
+          .map((x) => {
+            const k = ids.indexOf(x.id);
+            if (k < 0) return x;
+            if (!urls[k]) return null;
+            const pos = sent.indexOf(k);
+            return { id: x.id, url: urls[k], to: pos >= 0 ? (j.to?.[pos] ?? null) : null, busy: false };
+          })
+          .filter((x): x is Bulk => x !== null),
+      );
     } finally {
+      // Nunca queda una foto trabada en «Mirando la foto…».
+      setBulk((b) => b.map((x) => (ids.includes(x.id) && x.busy ? { ...x, busy: false } : x)));
       setSorting(false);
-      if (bulkInp.current) bulkInp.current.value = "";
     }
   }
 
   /** Fotos finales de cada renglón: las subidas de a una y las del lote asignadas, hasta lo que permite el plan. */
-  const photosOf = (i: number) => [...rows[i].fotos, ...bulk.filter((b) => b.to === i).map((b) => b.url)].slice(0, perItem);
+  const photosOf = (i: number) => [...rows[i].fotos, ...bulk.filter((b) => b.to === i && !b.busy && b.url.startsWith("http")).map((b) => b.url)].slice(0, perItem);
 
   async function save() {
     const keep = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.nombre.trim());
@@ -224,15 +246,42 @@ export function PricePhoto({
     setStep("pick");
     setRows([]);
     setBulk([]);
+    setPick(null);
     setFichas("");
     setErr("");
   };
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className || "btn btn-outline !min-h-11 w-full"}>
-        📷 Cargar con una foto
-      </button>
+      {className ? (
+        <button type="button" onClick={() => setOpen(true)} className={className}>
+          📷 Cargar con una foto
+        </button>
+      ) : (
+        <div className="card space-y-2.5 border-[var(--gold-line)] p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl [background:var(--metal)] text-[20px]">📷</span>
+            <div className="min-w-0 space-y-0.5">
+              <b className="block text-[15px]">Cargá todos tus {word} con una foto</b>
+              <p className="text-[12.5px] leading-snug text-[var(--soft)]">Sacale una foto a tu lista de precios: en segundos armamos cada {svc ? "servicio" : "producto"} con su precio, su ficha y su duración. Vos revisás, sumás fotos de tus trabajos y guardás.</p>
+            </div>
+          </div>
+          <ol className="grid grid-cols-3 gap-1.5 text-center text-[11.5px] text-[var(--soft)]">
+            <li className="rounded-xl border border-[var(--hair)] px-1.5 py-2">
+              <b className="block text-[13px] text-[var(--ink)]">1</b>Foto de la lista
+            </li>
+            <li className="rounded-xl border border-[var(--hair)] px-1.5 py-2">
+              <b className="block text-[13px] text-[var(--ink)]">2</b>Revisás y sumás fotos
+            </li>
+            <li className="rounded-xl border border-[var(--hair)] px-1.5 py-2">
+              <b className="block text-[13px] text-[var(--ink)]">3</b>Guardás todo junto
+            </li>
+          </ol>
+          <button type="button" onClick={() => setOpen(true)} className="btn btn-primary !min-h-12 w-full">
+            📷 Cargar con una foto
+          </button>
+        </div>
+      )}
       {open &&
         createPortal(
           <div className="fixed inset-0 z-[200] overflow-y-auto bg-black/85 p-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]" onClick={(e) => e.target === e.currentTarget && step !== "reading" && step !== "saving" && close()}>
@@ -274,27 +323,24 @@ export function PricePhoto({
                         </button>
                       </div>
                       {bulk.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                          {bulk.map((b, k) => (
-                            <div key={k} className="flex items-center gap-2 rounded-xl border border-[var(--hair)] p-1.5">
-                              <img src={b.url} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
-                              <select
-                                aria-label="Servicio de esta foto"
-                                value={b.to ?? ""}
-                                disabled={b.busy}
-                                onChange={(e) => setBulk((all) => all.map((x, j) => (j === k ? { ...x, to: e.target.value === "" ? null : Number(e.target.value) } : x)))}
-                                className={`min-w-0 flex-1 rounded-lg border bg-[var(--s1)] px-1.5 py-1.5 text-[12px] text-[var(--ink)] ${b.to === null && !b.busy ? "border-amber-400/70" : "border-[var(--line)]"}`}
-                              >
-                                <option value="">{b.busy ? "Mirando la foto…" : "Sin asignar"}</option>
-                                {rows.map((r, i) => (
-                                  <option key={i} value={i}>
-                                    {r.nombre || `${svc ? "Servicio" : "Producto"} ${i + 1}`}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          ))}
-                        </div>
+                        <>
+                          <p className="text-[11.5px] text-[var(--soft)]">Tocá una foto para elegir su servicio o borrarla. Las amarillas no tienen servicio y no se guardan.</p>
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {bulk.map((b, k) => (
+                              <div key={b.id} className={`relative overflow-hidden rounded-xl border-2 ${b.busy ? "border-[var(--hair)]" : b.to === null ? "border-amber-400/80" : "border-emerald-400/70"}`}>
+                                <button type="button" onClick={() => !b.busy && setPick(k)} disabled={b.busy} className="block w-full text-left" aria-label="Elegir servicio de esta foto">
+                                  <img src={b.url} alt="" className="aspect-square w-full object-cover" />
+                                  <span className={`block truncate px-1.5 py-1 text-[11px] ${b.to === null ? "text-amber-200" : "text-[var(--ink)]"}`}>
+                                    {b.busy ? "Mirando…" : b.to === null ? "Elegí servicio" : rows[b.to]?.nombre || `${svc ? "Servicio" : "Producto"} ${b.to + 1}`}
+                                  </span>
+                                </button>
+                                <button type="button" aria-label="Borrar foto" onClick={() => setBulk((all) => all.filter((x) => x.id !== b.id))} className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-black/80 text-[12px] text-red-300">
+                                  ✕
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </>
                       )}
                     </div>
                   )}
@@ -315,18 +361,19 @@ export function PricePhoto({
                       const pct = r.precio && r.precio_anterior && r.precio_anterior > r.precio ? Math.round(((r.precio_anterior - r.precio) / r.precio_anterior) * 100) : 0;
                       const nFotos = photos ? photosOf(i).length : 0;
                       return (
-                        <div key={i} className="space-y-2 rounded-2xl border border-[var(--hair)] p-3">
-                          <div className="flex items-end gap-2">
-                            <label className="block min-w-0 flex-1">
-                              <span className={lbl}>
-                                {svc ? "Servicio" : "Producto"} {i + 1}
-                              </span>
-                              <input value={r.nombre} onChange={(e) => edit(i, { nombre: e.target.value })} placeholder="Nombre" maxLength={120} className={cell} />
-                            </label>
-                            <button type="button" aria-label="Borrar" onClick={() => remove(i)} className="h-[38px] shrink-0 rounded-lg border border-red-400/40 px-3 text-red-300">
-                              ✕
+                        <div key={i} className="card space-y-2.5 !rounded-2xl border-[var(--gold-line)] p-3.5 shadow-[0_6px_20px_rgba(0,0,0,.35)]">
+                          <div className="flex items-center gap-2">
+                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full [background:var(--metal)] text-[13px] font-bold text-[#17130b]">{i + 1}</span>
+                            <b className="min-w-0 flex-1 truncate text-[15px]">{r.nombre || "Sin nombre"}</b>
+                            {nFotos > 0 && <span className="shrink-0 rounded-full border border-emerald-400/50 px-2 py-0.5 text-[11px] text-emerald-300">📷 {nFotos}</span>}
+                            <button type="button" aria-label="Borrar" onClick={() => remove(i)} className="shrink-0 rounded-full border border-red-400/45 px-2.5 py-1 text-[12px] text-red-300">
+                              🗑
                             </button>
                           </div>
+                          <label className="block">
+                            <span className={lbl}>Nombre</span>
+                            <input value={r.nombre} onChange={(e) => edit(i, { nombre: e.target.value })} placeholder="Nombre" maxLength={120} className={cell} />
+                          </label>
                           <div className={`grid gap-2 ${svc ? "grid-cols-3" : "grid-cols-2"}`}>
                             <label className="block min-w-0">
                               <span className={lbl}>Precio</span>
@@ -359,32 +406,18 @@ export function PricePhoto({
                               ✓ Confirmar {r.duracion_min} min
                             </button>
                           )}
-                          <details className="text-[12.5px]">
-                            <summary className="cursor-pointer text-[var(--soft)]">
-                              ▸ Ficha{photos ? ", fotos" : ""} y categoría{" "}
-                              {r.fsrc === "plantilla" || r.fsrc === "ia" ? <span className="text-[var(--pk)]">· ficha sugerida ✓</span> : null}
-                              {nFotos > 0 && <span className="text-emerald-300"> · 📷 {nFotos}</span>}
+                          <details className="rounded-xl border border-[var(--hair)] bg-[var(--s1)]/40 px-3 py-2 text-[12.5px]">
+                            <summary className="cursor-pointer text-[13px] text-[var(--ink)]">
+                              📝 Ficha{photos ? " y fotos" : ""}{" "}
+                              {r.fsrc === "plantilla" || r.fsrc === "ia" ? <span className="text-[var(--pk)]">· sugerida, revisala</span> : fichas === "busy" ? <span className="text-[var(--soft)]">· preparando…</span> : <span className="text-[var(--soft)]">· opcional</span>}
                             </summary>
-                            <div className="mt-2 space-y-2">
-                              {(r.fsrc === "plantilla" || r.fsrc === "ia") && (
-                                <p className="rounded-lg border border-[var(--gold-line)] px-2.5 py-1.5 text-[12px] text-[var(--soft)]">
-                                  {r.fsrc === "plantilla" ? "Sugerida desde la plantilla de un servicio parecido. Revisá que coincida con lo que hacés, sobre todo los cuidados." : "Sugerida por la IA. Revisala y completá qué incluye si querés."}
-                                </p>
-                              )}
-                              <label className="block">
-                                <span className={lbl}>Frase corta</span>
-                                <input value={r.corta} onChange={(e) => edit(i, { corta: e.target.value, fsrc: r.fsrc && r.fsrc !== "vos" ? r.fsrc : "vos" })} maxLength={120} placeholder="Ej: Uñas prolijas y duraderas" className={cell} />
-                              </label>
-                              <label className="block">
-                                <span className={lbl}>Descripción</span>
-                                <textarea value={r.descripcion} onChange={(e) => edit(i, { descripcion: e.target.value })} maxLength={2000} rows={3} placeholder="En qué consiste el servicio" className={cell} />
-                              </label>
-                              {photos && <RowFotos bizId={business} fotos={r.fotos} max={perItem} onSet={(slot, url) => setFoto(i, slot, url)} />}
-                              <label className="block">
-                                <span className={lbl}>Categoría</span>
-                                <input value={r.categoria} onChange={(e) => edit(i, { categoria: e.target.value })} placeholder="General" maxLength={60} className={cell} />
-                              </label>
-                            </div>
+                            <FichaEdit
+                              r={r}
+                              onChange={(patch) => edit(i, patch)}
+                              cell={cell}
+                              lbl={lbl}
+                              fotos={photos ? <RowFotos bizId={business} fotos={r.fotos} max={perItem} onSet={(slot, url) => setFoto(i, slot, url)} /> : null}
+                            />
                           </details>
                         </div>
                       );
@@ -403,6 +436,53 @@ export function PricePhoto({
                 </>
               )}
 
+              {pick !== null && bulk[pick] && (
+                <div className="fixed inset-0 z-[210] flex items-end bg-black/70 sm:items-center" onClick={(e) => e.target === e.currentTarget && setPick(null)}>
+                  <div className="card mx-auto max-h-[80vh] w-full max-w-md space-y-2 overflow-y-auto !rounded-b-none p-4 sm:!rounded-2xl">
+                    <div className="flex items-center gap-3">
+                      <img src={bulk[pick].url} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                      <b className="min-w-0 flex-1 text-[15px]">¿De qué {svc ? "servicio" : "producto"} es esta foto?</b>
+                    </div>
+                    {rows.map((r, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setBulk((all) => all.map((x, k) => (k === pick ? { ...x, to: i } : x)));
+                          setPick(null);
+                        }}
+                        className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[14px] ${bulk[pick].to === i ? "border-[var(--pk)] text-[var(--pk)]" : "border-[var(--hair)]"}`}
+                      >
+                        <span className="w-6 shrink-0 text-[12px] text-[var(--soft)]">{i + 1}</span>
+                        <span className="min-w-0 flex-1 truncate">{r.nombre || `${svc ? "Servicio" : "Producto"} ${i + 1}`}</span>
+                        {bulk[pick].to === i && <span>✓</span>}
+                      </button>
+                    ))}
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBulk((all) => all.map((x, k) => (k === pick ? { ...x, to: null } : x)));
+                          setPick(null);
+                        }}
+                        className="chip !h-10 justify-center text-[13px]"
+                      >
+                        Sin servicio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBulk((all) => all.filter((_, k) => k !== pick));
+                          setPick(null);
+                        }}
+                        className="rounded-full border border-red-400/45 text-[13px] font-semibold text-red-300"
+                      >
+                        🗑 Borrar foto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
               {step === "done" && (
                 <div className="space-y-3 py-4 text-center">
                   <p className="text-[15px] font-semibold">✓ Listo: se cargaron {done[0]} {word}.</p>
@@ -467,6 +547,43 @@ function RowFotos({ bizId, fotos, max, onSet }: { bizId: string; fotos: string[]
       ))}
       <span className="min-w-0 flex-1 text-[12px] leading-snug text-[var(--soft)]">{err ? <span className="text-red-300">No se pudo subir. Probá con otra imagen.</span> : "Opcional. Ideal cuadradas, fotos reales de tu trabajo."}</span>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+    </div>
+  );
+}
+
+/** Ficha del servicio con los mismos puntos que Servicios → editar → «Ficha completa» (lib/sections.ts). */
+function FichaEdit({ r, onChange, cell, lbl, fotos }: { r: Row; onChange: (p: Partial<Row>) => void; cell: string; lbl: string; fotos: React.ReactNode }) {
+  const { text, sheet } = readSheet(r.descripcion);
+  const mark = (): Src => (r.fsrc === "plantilla" || r.fsrc === "ia" ? r.fsrc : "vos");
+  const put = (t: string, sh: Record<string, string>) => onChange({ descripcion: writeSheet(t, sh), fsrc: mark() });
+  return (
+    <div className="mt-2.5 space-y-2.5">
+      {(r.fsrc === "plantilla" || r.fsrc === "ia") && (
+        <p className="rounded-lg border border-[var(--gold-line)] bg-[color-mix(in_srgb,var(--pk)_6%,transparent)] px-2.5 py-2 text-[12px] text-[var(--soft)]">
+          {r.fsrc === "plantilla"
+            ? "✨ Ficha tomada de un servicio parecido de nuestras plantillas. Revisá que coincida con lo que hacés, sobre todo los cuidados."
+            : "✨ Ficha sugerida por la IA. Leela y ajustá lo que no sea igual en tu negocio, sobre todo los cuidados."}
+        </p>
+      )}
+      <label className="block">
+        <span className={lbl}>Frase corta (se ve en la lista)</span>
+        <input value={r.corta} onChange={(e) => onChange({ corta: e.target.value, fsrc: mark() })} maxLength={120} placeholder="Ej: Uñas prolijas y resistentes 💅" className={cell} />
+      </label>
+      <label className="block">
+        <span className={lbl}>Descripción</span>
+        <textarea value={text} onChange={(e) => put(e.target.value, sheet)} maxLength={1000} rows={3} placeholder="En qué consiste y para quién es ideal" className={cell} />
+      </label>
+      {SHEET.filter((f) => f.k !== "contra").map((f) => (
+        <label key={f.k} className="block">
+          <span className={lbl}>{f.t}</span>
+          <textarea value={sheet[f.k] ?? ""} onChange={(e) => put(text, { ...sheet, [f.k]: e.target.value })} maxLength={600} rows={3} placeholder={f.ph} className={cell} />
+        </label>
+      ))}
+      {fotos}
+      <label className="block">
+        <span className={lbl}>Categoría</span>
+        <input value={r.categoria} onChange={(e) => onChange({ categoria: e.target.value })} placeholder="General" maxLength={60} className={cell} />
+      </label>
     </div>
   );
 }
