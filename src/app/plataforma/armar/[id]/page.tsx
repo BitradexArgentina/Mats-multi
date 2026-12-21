@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
 import type { Business, Item } from "@/types/db";
 import { BatchPhotos } from "./batch-photos";
+import { PricePhoto } from "@/components/price-photo";
 
 export const metadata = { title: "Armar tienda · Panel maestro" };
 
@@ -401,6 +402,7 @@ async function Armar({ params, searchParams }: Pick<PageProps<"/plataforma/armar
       {/* 2. Pegar lista */}
       <form action={pasteList.bind(null, id)} className="card space-y-3 p-4">
         <b className="block text-lg">2. Pegar la lista de precios del cliente</b>
+        <PricePhoto business={id} className="btn btn-outline !min-h-11 w-full" />
         <p className="muted text-[13px]">
           Copiá la lista tal como te la mandó (WhatsApp, Instagram, una nota) y pegala. Un servicio por renglón. Un renglón sin precio, como «Pestañas:», es una categoría. La duración se toma si dice «60 min» o «1 h 30»; si no, queda en 60 minutos.
         </p>

@@ -9,6 +9,7 @@ import { RUBROS } from "@/lib/rubros";
 import { WELCOME_MAX } from "@/lib/texts";
 import { DAY_KEYS, DAY_LABEL, HOURS_PRESETS, maxItemsOf, setupIncluded, staffFor } from "@/lib/setup";
 import type { Business, DaySchedule, Item, Staff } from "@/types/db";
+import { PricePhoto } from "@/components/price-photo";
 import { finish, leave, stepCobro, stepDatos, stepEquipo, stepHorarios, stepMarca, stepPrecios, stepRubro } from "./actions";
 import { NewRows, PriceRow, type WzItem } from "./rows";
 
@@ -276,6 +277,12 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
         <h1 className="title-grad text-3xl">Tus servicios y precios</h1>
         <p className="muted text-sm">Esto es lo que tus clientes van a ver y reservar en tu tienda. Tocá 📷 para subir la foto de cada uno: para publicar alcanza con 5 servicios o productos con foto, y el resto lo completás después.</p>
       </div>
+      {room > 0 && (
+        <div className="space-y-1">
+          <PricePhoto business={biz.id} />
+          <p className="muted text-center text-[12px]">¿Tenés tu lista de precios en una foto? La leemos y te cargamos los servicios para que solo los revises.</p>
+        </div>
+      )}
       <div className="card space-y-1.5 border-[var(--gold-line)] p-3.5 text-[13px]">
         <b className="block text-[14px]">¿Para qué sirve este paso?</b>
         <p className="text-[var(--soft)]">Cada tarjeta es un servicio o producto distinto de tu tienda. Revisá una por una:</p>

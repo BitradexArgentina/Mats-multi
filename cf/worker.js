@@ -18,6 +18,7 @@ const KV_PAGES = new Set(["/", "/comprar"]);
 const KV_FRESH = 10 * 60_000;
 const KV_MAX = 24 * 3600_000;
 const kvKey = (url) => "p:" + url.pathname;
+const PROD_HOST = "mats-multi.multimats.workers.dev";
 const kvAt = new Map(); // key -> cuándo se guardó en KV por última vez (para no escribir de más)
 
 function keyOf(req, url) {
@@ -65,7 +66,8 @@ export default {
     const e = mem.get(key);
     const age = e ? Date.now() - e.t : Infinity;
     if (e && age < FRESH) return build(e, "HIT");
-    const kv = env.PAGES && key.endsWith("#doc") && !new URL(request.url).search && KV_PAGES.has(new URL(request.url).pathname) ? env.PAGES : null;
+    // Solo la dirección real usa la copia compartida: una versión de prueba (otra dirección) nunca la pisa.
+    const kv = env.PAGES && new URL(request.url).hostname === PROD_HOST && key.endsWith("#doc") && !new URL(request.url).search && KV_PAGES.has(new URL(request.url).pathname) ? env.PAGES : null;
     if (kv) {
       try {
         const url = new URL(request.url);

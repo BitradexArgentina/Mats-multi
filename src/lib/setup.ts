@@ -1,6 +1,6 @@
 import type { createClient } from "@/lib/supabase/server";
 import type { Business, Item } from "@/types/db";
-import { parsePriceList } from "@/lib/price-list";
+import { parsePriceList, type ParsedItem } from "@/lib/price-list";
 
 /**
  * Herramientas para armar una tienda rápido. Las usa el panel maestro (Armar tienda) y el asistente
@@ -100,7 +100,11 @@ export function designOf(brand: unknown, keys = ["primary", "accent", "theme", "
 
 /** Crea servicios (o productos) a partir de una lista de precios pegada. Devuelve [creados, encontrados]. */
 export async function pasteItems(supabase: Sb, biz: Business, text: string, opts: { category?: string; kind?: Item["kind"]; replace?: boolean } = {}) {
-  const list = parsePriceList(text, opts.category?.trim() || "General");
+  return insertParsed(supabase, biz, parsePriceList(text, opts.category?.trim() || "General"), opts);
+}
+
+/** Crea los servicios de una lista ya leída (pegada o leída de una foto), respetando el límite del plan. */
+export async function insertParsed(supabase: Sb, biz: Business, list: ParsedItem[], opts: { kind?: Item["kind"]; replace?: boolean } = {}) {
   if (!list.length) return [0, 0] as const;
   if (opts.replace) await hideItems(supabase, biz.id);
   const staff = await staffFor(supabase, biz);

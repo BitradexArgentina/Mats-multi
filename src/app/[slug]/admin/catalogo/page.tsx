@@ -1,6 +1,7 @@
 import { oops } from "@/lib/oops";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
+import { PricePhoto } from "@/components/price-photo";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -390,6 +391,7 @@ async function Catalogo({
           servicios y productos visibles que permite tu plan. Lo que ocultás no cuenta.
         </p>
       )}
+      {!atLimit && <PricePhoto business={biz.id} />}
       {sp.error === "fotos" && <p className="card p-3 text-sm text-red-300">Cargaste más fotos de las que permite tu plan. Sacá alguna y guardá de nuevo.</p>}
       {sp.error === "limite" && (
         <p className="card p-3 text-sm text-red-300">

@@ -375,6 +375,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      photo_read_take: { Args: { p_business: string }; Returns: number };
       is_platform_admin: { Args: Record<string, never>; Returns: boolean };
       mats_contact: { Args: Record<string, never>; Returns: string };
       signup_ref: { Args: { p_slug: string; p_ref: string }; Returns: undefined };
