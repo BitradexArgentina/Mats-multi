@@ -13,6 +13,8 @@ test("lee las líneas y respeta los máximos", () => {
 
 test("corta sin dejar media palabra", () => {
   assert.equal(cut("Tu momento de cuidado empieza acá", 22), "Tu momento de cuidado");
+  assert.equal(cut("¿Querés cuidarte? Reservá tu turno hoy", 33), "¿Querés cuidarte? Reservá");
+  assert.equal(cut("Experimentá bienestar en cada visita", 30), "Experimentá bienestar");
 });
 
 test("el prompt lleva lo que contó el dueño y prohíbe inventar", () => {

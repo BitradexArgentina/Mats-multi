@@ -35,7 +35,7 @@ Servicios: ${a.services.slice(0, 25).join(", ") || "(sin servicios cargados)"}
 Lo que el dueño dice que lo hace distinto: ${a.diff || "(no lo contó)"}
 Tono: ${tone}
 
-REGLAS: no inventes datos (años, premios, cantidad de clientes, títulos, marcas de productos, lugares). No prometas resultados. Sin comillas, sin hashtags, sin emojis salvo en TARJETA_TAG. Respetá los máximos de letras.
+REGLAS: frases COMPLETAS y CORTAS que terminen bien (nunca cortadas a la mitad). No uses palabras con género para el cliente (listo/lista, bienvenido/a, encantada): usá formas neutras como «te esperamos». No inventes datos (años, premios, cantidad de clientes, títulos, marcas de productos, lugares). No prometas resultados. Sin comillas, sin hashtags, sin emojis salvo en TARJETA_TAG. Respetá los máximos de letras.
 Respondé SOLO con estas líneas, cada una empezando con su clave:
 FRASE: (máx 30 letras) frase principal de la portada
 BIENVENIDA: (máx 120) 1 oración que invita a reservar
@@ -49,16 +49,30 @@ SOBRE: (máx 450) 2 o 3 oraciones para «Sobre nosotros» usando solo lo que con
 
 const KEYS: Record<string, BrandKey> = { FRASE: "headline", BIENVENIDA: "welcome", CHICO: "hero_eyebrow", CARTEL: "cta_title", TARJETA: "tc_phrase", TARJETA_TAG: "tc_tag", TRABAJOS: "wkpro", SOBRE: "about" };
 
-/** Corta en el máximo sin dejar media palabra. */
+const DANGLING = /\s+(de|del|en|para|por|con|sin|a|al|tu|tus|su|sus|mi|la|el|las|los|un|una|y|o|que|cada|más|muy|se|te)$/i;
+/** Corta en el máximo sin dejar media palabra ni terminar en «de», «para», «tu»… (último recurso si la IA se pasa). */
 export function cut(s: string, max: number): string {
   const t = s.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
   const c = t.slice(0, max + 1);
   const i = c.lastIndexOf(" ");
-  return (i > max * 0.6 ? c.slice(0, i) : t.slice(0, max)).replace(/[,;:\-–]+$/, "").trim();
+  let r = (i > max * 0.6 ? c.slice(0, i) : t.slice(0, max)).replace(/[,;:\-–]+$/, "").trim();
+  while (DANGLING.test(r)) r = r.replace(DANGLING, "").trim();
+  if (r.startsWith("¿") && !r.includes("?")) r = r.slice(1);
+  return r;
 }
 
-export function parseBrand(raw: string): BrandWriting {
+/** Campos que la IA escribió más largos que su máximo (para pedirle que los acorte). */
+export function tooLong(raw: Partial<BrandWriting>): BrandKey[] {
+  return BRAND_FIELDS.filter((f) => (raw[f.key] ?? "").length > f.max).map((f) => f.key);
+}
+export function shortenPrompt(raw: Partial<BrandWriting>, keys: BrandKey[]): string {
+  const rev = Object.fromEntries(Object.entries(KEYS).map(([a, b]) => [b, a]));
+  return `Reescribí cada frase para que tenga como MÁXIMO las letras indicadas, completa y bien terminada, con voseo y sin género para el cliente. Respondé solo con las líneas CLAVE: frase.
+${keys.map((k) => `${rev[k]} (máx ${BRAND_FIELDS.find((f) => f.key === k)!.max} letras): ${raw[k]}`).join("\n")}`;
+}
+
+export function parseBrand(raw: string, keepLong = false): BrandWriting {
   const out = Object.fromEntries(BRAND_FIELDS.map((f) => [f.key, ""])) as BrandWriting;
   for (const line of raw.replace(/\r/g, "").replace(/\*\*/g, "").split("\n")) {
     const m = line.match(/^\s*([A-ZÁÉÍÓÚ_]+)\s*:\s*(.+)$/);
@@ -66,7 +80,8 @@ export function parseBrand(raw: string): BrandWriting {
     const k = KEYS[m[1].toUpperCase()];
     if (!k || out[k]) continue;
     const max = BRAND_FIELDS.find((f) => f.key === k)!.max;
-    out[k] = cut(m[2].replace(/^["«“]+|["»”]+$/g, "").replace(/#\w+/g, ""), max);
+    const v = m[2].replace(/^["«“]+|["»”]+$/g, "").replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
+    out[k] = keepLong ? v : cut(v, max);
   }
   return out;
 }

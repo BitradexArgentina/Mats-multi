@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getAi, member, replyText } from "@/lib/ai-server";
-import { brandPrompt, parseBrand } from "@/lib/brand-ai";
+import { BRAND_FIELDS, brandPrompt, cut, parseBrand, shortenPrompt, tooLong } from "@/lib/brand-ai";
 import { READER } from "@/lib/course-ai";
 
 /** Textos de la marca (frase, bienvenida, tarjeta, «Sobre nosotros»). No guarda nada. Solo el equipo de la tienda. */
@@ -27,7 +27,17 @@ export async function POST(req: Request) {
       max_tokens: 500,
       temperature: 0.5,
     });
-    const w = parseBrand(replyText(r));
+    const raw = parseBrand(replyText(r), true);
+    // Si alguna frase se pasó del máximo, se le pide a la IA que la acorte (mejor que cortarla a la mitad).
+    const long = tooLong(raw);
+    if (long.length) {
+      try {
+        const r2 = await ai.run(READER, { messages: [{ role: "user", content: shortenPrompt(raw, long) }], max_tokens: 300, temperature: 0.3 });
+        const s2 = parseBrand(replyText(r2), true);
+        for (const k of long) if (s2[k]) raw[k] = s2[k];
+      } catch {}
+    }
+    const w = Object.fromEntries(BRAND_FIELDS.map((f) => [f.key, cut(raw[f.key], f.max)])) as typeof raw;
     if (!w.headline && !w.welcome) return Response.json({ error: "No se pudo escribir. Probá de nuevo." }, { status: 502 });
     return Response.json(w);
   } catch (e) {
