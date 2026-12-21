@@ -180,7 +180,27 @@ export function CourseFromProgram({ slug, business }: { slug: string; business: 
           📚 Temario · {d.mods.length} módulos · {nLessons} clases
         </b>
         <p className="muted text-[12.5px]">Las clases con link de video (YouTube, Vimeo, Drive…) se suman al campus. Las que no tienen link quedan en el temario y les sumás el video después.</p>
-        <details className="rounded-xl border border-[var(--hair)] px-3 py-2">
+        <details className="rounded-xl border border-[var(--gold-line)] bg-[color-mix(in_srgb,var(--pk)_6%,transparent)] px-3 py-2">
+          <summary className="cursor-pointer text-[13px] font-semibold">🎬 ¿Cómo subo mis videos sin que los vea cualquiera?</summary>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[12.5px] leading-snug">
+            <li>
+              Abrí la app de <b>YouTube</b> en tu celular (con tu cuenta de Google) y tocá el botón <b>+</b> de abajo.
+            </li>
+            <li>
+              Tocá <b>Subir un video</b> y elegí el video de la clase.
+            </li>
+            <li>Poné como título el nombre de la clase (así no te mareás después).</li>
+            <li>
+              En <b>Visibilidad</b> elegí <b>Oculto</b> (en algunos celulares dice «No listado»). Así solo lo ve quien tiene el link: tus estudiantes desde el campus. <b>No elijas «Privado»</b>, porque ellos no lo podrían ver.
+            </li>
+            <li>
+              Tocá <b>Subir</b>. Cuando termine, abrí el video, tocá <b>Compartir</b> → <b>Copiar vínculo</b>.
+            </li>
+            <li>Pegá los links acá abajo, uno por renglón, en el orden de las clases.</li>
+          </ol>
+          <p className="muted mt-2 text-[12px]">Consejo: subí todos los videos primero y después copiá los links en orden. Si un video todavía no lo tenés, dejá esa clase sin link y lo sumás más adelante.</p>
+        </details>
+        <details className="rounded-xl border border-[var(--hair)] px-3 py-2" open={nLinks === 0}>
           <summary className="cursor-pointer text-[13px]">🔗 Pegar todos los links de una vez ({nLinks} de {nLessons} con link)</summary>
           <textarea value={links} onChange={(e) => setLinks(e.target.value)} rows={4} placeholder={"Un link por renglón, en el orden de las clases"} className={`${cell} mt-2`} />
           <button type="button" onClick={applyLinks} disabled={!links.trim()} className="chip mt-2 !h-9 text-[13px]">

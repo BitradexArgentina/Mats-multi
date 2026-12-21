@@ -102,3 +102,20 @@ export const SaveSchema = z.object({
 /** Mientras Maty lo prueba: el botón solo aparece en estas tiendas (vacío = en todas). */
 export const PHOTO_BETA: readonly string[] = ["demo", "prueba-ia-tienda", "prueba-ia-academia"];
 export const photoOn = (slug: string) => PHOTO_BETA.length === 0 || PHOTO_BETA.includes(slug);
+
+/**
+ * Lo que conviene mirar de cada servicio leído (para no revisar 20 tarjetas una por una):
+ * sin precio, sin duración, nombre muy corto o precio muy distinto al resto de la lista.
+ */
+export function doubts(rows: { nombre: string; precio: number | null; duracion_min: number | null }[], svc: boolean): string[][] {
+  const ps = rows.map((r) => r.precio ?? 0).filter((p) => p > 0).sort((a, b) => a - b);
+  const med = ps.length ? ps[Math.floor(ps.length / 2)] : 0;
+  return rows.map((r) => {
+    const d: string[] = [];
+    if (r.nombre.trim().length < 3) d.push("Nombre muy corto");
+    if (!r.precio) d.push("Sin precio");
+    else if (ps.length >= 4 && (r.precio > med * 6 || r.precio < med / 6)) d.push("Precio muy distinto al resto");
+    if (svc && !r.duracion_min) d.push("Falta la duración");
+    return d;
+  });
+}

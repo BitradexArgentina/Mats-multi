@@ -61,7 +61,12 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/carga-rapida">, "p
   const aca = (cfg.data?.val ?? {}) as { site?: unknown; courses?: { src?: string }[] };
   const b = biz.brand ?? {};
   const own = (u?: string) => !!u && !u.startsWith("/brand/");
+  const wz = b.wz ?? {};
+  const pay = biz.payments ?? {};
   const parts = {
+    biz: !!b.wz?.rubro && !!biz.contact?.whatsapp,
+    team: (wz.s ?? 0) >= 6,
+    pay: !!(pay.alias || pay.cbu || pay.mp || pay.mpauto),
     svc: (nItems ?? 0) > 0,
     look: own(b.logo) && own(b.cover),
     texts: !!(b.headline || b.welcome || b.texts?.tc_phrase),
@@ -69,8 +74,8 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/carga-rapida">, "p
     aca: !!aca.site,
     courses: (aca.courses ?? []).some((c) => !c.src),
   };
-  const list = [turnero && parts.svc, parts.look, parts.texts, turnero && parts.rules, academia && parts.aca, academia && parts.courses];
-  const total = [turnero, true, true, turnero, academia, academia].filter(Boolean).length;
+  const list = [parts.biz, turnero && parts.svc, parts.look, parts.texts, turnero && parts.team, turnero && parts.rules, parts.pay, academia && parts.aca, academia && parts.courses];
+  const total = [true, turnero, true, true, turnero, turnero, true, academia, academia].filter(Boolean).length;
   const ok = list.filter(Boolean).length;
   let n = 0;
   return (
@@ -92,6 +97,12 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/carga-rapida">, "p
           ))}
         </div>
       </div>
+
+      <Part n={++n} done={parts.biz} t="Tu negocio" hint="A qué te dedicás, el nombre y tu WhatsApp. Es lo único obligatorio para abrir.">
+        <Link href={`/${slug}/admin/empezar?p=1`} className={`btn ${parts.biz ? "btn-outline" : "btn-primary"} !min-h-11 w-full`}>
+          {parts.biz ? "Cambiar mis datos" : "Empezar por acá →"}
+        </Link>
+      </Part>
 
       {turnero && (
         <Part n={++n} done={parts.svc} t="Tus servicios" hint={parts.svc ? `Ya tenés ${nItems} cargados. Podés sumar más con otra foto.` : "Sacale una foto a tu lista de precios: armamos cada servicio con su ficha, duración y categoría."}>
@@ -120,6 +131,19 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/carga-rapida">, "p
       </Part>
 
       {turnero && (
+        <Part n={++n} done={parts.team} t="Quiénes atienden y cuándo" hint="El nombre de cada profesional y tus días y horarios.">
+          <div className="grid grid-cols-2 gap-2">
+            <Link href={`/${slug}/admin/empezar?p=4`} className="btn btn-outline !min-h-11">
+              👥 Equipo
+            </Link>
+            <Link href={`/${slug}/admin/empezar?p=6`} className="btn btn-outline !min-h-11">
+              🕒 Horarios
+            </Link>
+          </div>
+        </Part>
+      )}
+
+      {turnero && (
         <Part n={++n} done={parts.rules} t="Reglas de tus turnos" hint="Seña, cambios, tolerancia y más, tocando opciones o escribiendo con tus palabras.">
           <RulesWizard
             slug={slug}
@@ -129,6 +153,12 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/carga-rapida">, "p
           />
         </Part>
       )}
+
+      <Part n={++n} done={parts.pay} t="Cómo te pagan" hint="Tu alias o CBU para la seña (y Mercado Pago si querés). Solo vos ves y cambiás estos datos.">
+        <Link href={`/${slug}/admin/empezar?p=7`} className="btn btn-outline !min-h-11 w-full">
+          {parts.pay ? "✓ Configurado · cambiar" : "💳 Cargar cómo me pagan"}
+        </Link>
+      </Part>
 
       {academia && (
         <Part n={++n} done={parts.aca} t="Tu academia" hint="Portada, reglas y banner de tu web académica, en minutos.">
@@ -146,8 +176,8 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/carga-rapida">, "p
       )}
 
       {wizardPending(biz) && (
-        <Link href={`/${slug}/admin/empezar`} className="btn btn-primary !min-h-12 w-full">
-          Seguir con la guía: datos, horarios y cobros →
+        <Link href={`/${slug}/admin/empezar?p=8`} className={`btn ${parts.biz ? "btn-primary" : "btn-outline pointer-events-none opacity-50"} !min-h-12 w-full`}>
+          {parts.biz ? "✓ Terminar y abrir mi tienda →" : "Completá «Tu negocio» para poder abrir"}
         </Link>
       )}
     </section>

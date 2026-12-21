@@ -65,6 +65,11 @@ async function Wizard({ params, searchParams }: Pick<PageProps<"/[slug]/admin/em
 
   return (
     <section className="mx-auto max-w-2xl space-y-4">
+      {betaOn(slug) && hasFeature(biz, "turnero") && (
+        <Link href={`/${slug}/admin/carga-rapida`} className="chip !h-9 w-full justify-center text-[13px]">
+          ← Volver a Carga rápida (ver todo lo que falta)
+        </Link>
+      )}
       <div className="card space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
           <p className="eyebrow">

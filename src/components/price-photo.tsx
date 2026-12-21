@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { suggestOld, upload } from "@/app/[slug]/admin/empezar/rows";
 import { SHEET, readSheet, writeSheet } from "@/lib/sections";
+import { doubts } from "@/lib/price-photo";
 
 /** De dónde salió la ficha o la duración: de la lista, de la plantilla del rubro, de la IA o de la persona. */
 type Src = "" | "lista" | "plantilla" | "ia" | "vos";
@@ -75,6 +76,8 @@ export function PricePhoto({
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"pick" | "reading" | "table" | "saving" | "done">("pick");
   const [rows, setRows] = useState<Row[]>([]);
+  // Con listas largas se muestra primero solo lo que hay que mirar; el resto ya está bien.
+  const [showAll, setShowAll] = useState(false);
   const [bulk, setBulk] = useState<Bulk[]>([]);
   const [fichas, setFichas] = useState<"" | "busy" | "ok" | "fail">("");
   const [sorting, setSorting] = useState(false);
@@ -242,6 +245,9 @@ export function PricePhoto({
   const warn = "!border-amber-400/70 !bg-amber-400/[.06]";
   const lbl = "mb-0.5 block truncate text-[11px] text-[var(--soft)]";
   const n = rows.filter((r) => r.nombre.trim()).length;
+  const dz = doubts(rows, svc);
+  const nDoubt = dz.filter((d, i) => d.length && rows[i].nombre.trim()).length;
+  const focus = !showAll && rows.length >= 8;
   const missingDur = svc ? rows.filter((r) => r.nombre.trim() && !r.duracion_min).length : 0;
   const toConfirm = svc ? rows.filter((r) => r.nombre.trim() && (r.dsrc === "plantilla" || !r.duracion_min)).length : 0;
   const close = () => {
@@ -359,8 +365,25 @@ export function PricePhoto({
                       ))}
                     </div>
                   )}
+                  {rows.length >= 8 && (
+                    <div className="flex items-center gap-2 rounded-xl border border-[var(--gold-line)] bg-[color-mix(in_srgb,var(--pk)_6%,transparent)] p-2.5 text-[12.5px] leading-snug">
+                      <span className="flex-1">
+                        {nDoubt === 0 ? (
+                          <>✓ Revisamos tus {rows.length} servicios y están todos completos. Si querés, miralos igual.</>
+                        ) : (
+                          <>
+                            Revisamos tus {rows.length} servicios: <b>{nDoubt} para mirar</b>, los otros {rows.length - nDoubt} están completos.
+                          </>
+                        )}
+                      </span>
+                      <button type="button" onClick={() => setShowAll((v) => !v)} className="chip !h-8 shrink-0 !px-3 text-[12px]">
+                        {focus ? `Ver todos (${rows.length})` : nDoubt ? `Solo los ${nDoubt} para mirar` : "Ocultar"}
+                      </button>
+                    </div>
+                  )}
                   <div className="space-y-2.5">
                     {rows.map((r, i) => {
+                      if (focus && !dz[i]?.length) return null;
                       const pct = r.precio && r.precio_anterior && r.precio_anterior > r.precio ? Math.round(((r.precio_anterior - r.precio) / r.precio_anterior) * 100) : 0;
                       const nFotos = photos ? photosOf(i).length : 0;
                       return (
@@ -373,6 +396,7 @@ export function PricePhoto({
                               🗑
                             </button>
                           </div>
+                          {dz[i]?.length > 0 && <p className="text-[12px] text-amber-200">⚠️ {dz[i].join(" · ")}</p>}
                           <label className="block">
                             <span className={lbl}>Nombre</span>
                             <input value={r.nombre} onChange={(e) => edit(i, { nombre: e.target.value })} placeholder="Nombre" maxLength={120} className={cell} />
@@ -455,7 +479,7 @@ export function PricePhoto({
                     </div>
                     {err && <p className="text-center text-[13px] leading-snug text-red-300">{err}</p>}
                     <button type="button" onClick={save} disabled={step === "saving" || sorting || !n} className="btn btn-primary !min-h-12 w-full">
-                      {step === "saving" ? "Guardando…" : `Cargar ${n} ${n === 1 ? word.slice(0, -1) : word}`}
+                      {step === "saving" ? "Guardando…" : `${focus && nDoubt === 0 ? "Todo bien: c" : "C"}argar ${n} ${n === 1 ? word.slice(0, -1) : word}`}
                     </button>
                     {left !== null && <p className="muted text-center text-[11.5px]">Te quedan {left} lecturas de fotos hoy.</p>}
                   </div>

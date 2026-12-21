@@ -29,3 +29,20 @@ test("categoría en mayúsculas se pasa a «Cortes»", () => {
   assert.equal(parseReply("Corte clásico | 8000 | - | CORTES")[0]?.categoria, "Cortes");
   assert.equal(parseReply("Corte | 8000 | - | Uñas")[0]?.categoria, "Uñas");
 });
+
+test("marca solo lo dudoso", async () => {
+  const { doubts } = await import("./price-photo.ts");
+  const d = doubts(
+    [
+      { nombre: "Corte", precio: 10000, duracion_min: 30 },
+      { nombre: "Barba", precio: 8000, duracion_min: 20 },
+      { nombre: "Color", precio: 15000, duracion_min: 60 },
+      { nombre: "Peinado", precio: 120000, duracion_min: 45 },
+      { nombre: "Lavado", precio: null, duracion_min: null },
+    ],
+    true,
+  );
+  assert.deepEqual(d[0], []);
+  assert.deepEqual(d[3], ["Precio muy distinto al resto"]);
+  assert.deepEqual(d[4], ["Sin precio", "Falta la duración"]);
+});
