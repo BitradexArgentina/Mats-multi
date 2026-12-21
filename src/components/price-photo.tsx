@@ -217,6 +217,7 @@ export function PricePhoto({
   const warn = "!border-amber-400/70 !bg-amber-400/[.06]";
   const lbl = "mb-0.5 block truncate text-[11px] text-[var(--soft)]";
   const n = rows.filter((r) => r.nombre.trim()).length;
+  const missingDur = svc ? rows.filter((r) => r.nombre.trim() && !r.duracion_min).length : 0;
   const toConfirm = svc ? rows.filter((r) => r.nombre.trim() && (r.dsrc === "plantilla" || !r.duracion_min)).length : 0;
   const close = () => {
     setOpen(false);
@@ -295,6 +296,18 @@ export function PricePhoto({
                           ))}
                         </div>
                       )}
+                    </div>
+                  )}
+                  {missingDur > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-400/[.05] p-2.5 text-[12.5px]">
+                      <span className="w-full text-amber-200">
+                        Faltan {missingDur} {missingDur === 1 ? "duración" : "duraciones"}. Si duran lo mismo, ponelas de una vez (después podés cambiar cada una):
+                      </span>
+                      {[30, 45, 60, 90, 120].map((m) => (
+                        <button key={m} type="button" onClick={() => setRows((rs) => rs.map((r) => (svc && r.nombre.trim() && !r.duracion_min ? { ...r, duracion_min: m, dsrc: "vos" } : r)))} className="chip !h-8 !px-3 text-[12.5px]">
+                          {m} min
+                        </button>
+                      ))}
                     </div>
                   )}
                   <div className="space-y-2.5">

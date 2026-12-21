@@ -22,7 +22,11 @@ export type Ficha = { short: string; descr: string; dur: number | null; src: "pl
 const PROMPT = (store: string, names: string[]) => `Sos redactor de una tienda online argentina («${store}»). Para cada servicio de la lista escribí:
 - una frase corta de venta (máximo 90 caracteres)
 - una descripción de 1 o 2 oraciones (máximo 220 caracteres) que diga en general en qué consiste.
-Reglas: tratá al cliente de «vos». NO pongas precios, duraciones, cantidades, porcentajes, marcas, garantías, resultados médicos ni promesas. NO inventes qué incluye. Si no sabés qué es un servicio, escribí algo general y prudente.
+Reglas:
+- Español de Argentina con «vos»: «lucí», «cuidá», «date», «disfrutá» (nunca «luce», «cuida», «añade», «lleva»).
+- NO pongas precios, duraciones, cantidades, porcentajes, marcas, garantías, resultados médicos ni promesas.
+- NO digas qué incluye ni cómo se hace paso a paso: eso lo completa el negocio.
+- Si no sabés qué es un servicio, escribí algo general y prudente.
 Respondé SOLO con un renglón por servicio, en el mismo orden, con este formato exacto:
 número | frase corta | descripción
 Servicios:

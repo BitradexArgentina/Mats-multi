@@ -8,9 +8,11 @@ import { MODEL } from "@/lib/price-photo";
  */
 const MAX = 20;
 
-const PROMPT = (names: string[]) => `Esta es una foto de un trabajo de un negocio. ¿A cuál de estos servicios corresponde?
+const PROMPT = (names: string[]) => `Esta es una foto de un trabajo de un negocio. Servicios del negocio:
 ${names.map((n, i) => `${i + 1}. ${n}`).join("\n")}
-Respondé SOLO con el número. Si no corresponde claramente a ninguno, respondé 0.`;
+Primero decí en 2 o 3 palabras qué trabajo muestra la foto (por ejemplo: uñas esculpidas, pestañas, corte de pelo, limpieza facial).
+Después elegí el servicio SOLO si la foto muestra ese mismo tipo de trabajo. Una foto de pelo no va en un servicio de uñas; una de la cara no va en uno de uñas o de pelo. Ante la duda, 0.
+Respondé SOLO un renglón con este formato: trabajo | número`;
 
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
@@ -31,10 +33,10 @@ export async function POST(req: Request) {
       const url = `data:${f.type};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}`;
       const res = await ai.run(MODEL, {
         messages: [{ role: "user", content: [{ type: "text", text: PROMPT(names) }, { type: "image_url", image_url: { url } }] }],
-        max_tokens: 8,
+        max_tokens: 24,
         temperature: 0,
       });
-      const n = Number(replyText(res).match(/\d+/)?.[0] ?? 0);
+      const n = Number(replyText(res).split("|").pop()?.match(/\d+/)?.[0] ?? 0);
       return n >= 1 && n <= names.length ? n - 1 : null;
     } catch (e) {
       console.error("fotos", e);
