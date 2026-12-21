@@ -1,6 +1,7 @@
 import Loading from "@/app/[slug]/admin/loading";
 import { LogoutButton } from "@/components/logout-button";
 import Link from "next/link";
+import { betaOn } from "@/lib/beta";
 import { PanelSearch } from "@/components/panel-search";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -287,6 +288,17 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
             <span className="block text-[12.5px] text-[var(--soft)]">
               Paso {Math.min(8, (biz.brand?.wz?.s ?? 0) + 1)} de 8: rubro, datos, logo, equipo, precios, horarios, cobro y listo.
             </span>
+          </span>
+          <span className="text-[var(--pk)]">→</span>
+        </Link>
+      )}
+      {/* «Armá tu academia en minutos» (en prueba: solo tiendas BETA con academia). */}
+      {owner && betaOn(slug) && hasFeature(biz, "academia") && (
+        <Link href={`/${slug}/admin/academia-rapida`} className="card flex items-center gap-3 border-[var(--gold-line)] p-4 lg:col-span-2">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl [background:var(--metal)] text-[20px]">⚡</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px]">Armá tu academia en minutos</b>
+            <small className="muted block text-[12.5px] leading-snug">Portada, reglas, banner y cursos desde su programa, con ayuda de la IA.</small>
           </span>
           <span className="text-[var(--pk)]">→</span>
         </Link>

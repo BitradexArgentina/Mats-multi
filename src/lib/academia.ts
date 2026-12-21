@@ -4,6 +4,7 @@ import { memo } from "@/lib/memo";
 import { createPublicClient } from "@/lib/supabase/public";
 import { brandColor } from "@/lib/business";
 import { hasFeature, isLive } from "@/lib/features";
+import { betaOn } from "@/lib/beta";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import { paletteOf, isHex } from "@/lib/themes";
 import type { Business, Item } from "@/types/db";
@@ -72,6 +73,8 @@ export function academiaHtml(biz: Business, items: Item[], origin: string, staff
     mpauto: hasFeature(biz, "mp_auto") && Boolean(pay.mpauto),
     allow,
     max: biz.max_courses ?? null,
+    /** Funciones en prueba (solo tiendas BETA): banner entero y «Armá tu academia en minutos». */
+    beta: betaOn(biz.slug),
     works: (br.works ?? []).slice(0, 12),
     svcs: items.slice(0, 6).map((i) => `${plain(i.name)}|${plain(i.short || i.descr || "").slice(0, 60)}`).join("\n"),
   };
