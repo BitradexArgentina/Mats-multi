@@ -23,7 +23,21 @@ export type AcaAnswers = {
   senia: number;
   /** Nota para aprobar el examen (si da certificado). */
   passPct: number;
+  /** Respuestas escritas por el dueño (reemplazan la respuesta armada de esa pregunta). */
+  custom?: Partial<Record<AcaCustom, string>>;
 };
+
+export type AcaCustom = "level" | "access" | "pay" | "cert" | "extra";
+
+/** Meses de acceso a partir de lo que escribió el dueño («30 días» → 1, «6 meses» → 6, «1 año» → 12). null si no se entiende. */
+export function monthsOf(t: string): number | null {
+  const m = t.toLowerCase().match(/(\d+)\s*(d[ií]as?|semanas?|mes(es)?|años?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  const u = m[2];
+  const v = u.startsWith("d") ? Math.ceil(n / 30) : u.startsWith("s") ? Math.ceil(n / 4) : u.startsWith("a") ? n * 12 : n;
+  return Math.min(60, Math.max(1, v));
+}
 
 export type AcaCtx = { name: string; transfer?: boolean; mp?: boolean; addr?: string };
 
@@ -42,7 +56,7 @@ Datos (usá SOLO estos, no inventes otros):
 - Enseña: ${a.teach}
 ${a.teacher ? `- Enseña: ${a.teacher}\n` : ""}${a.years ? `- Años de experiencia: ${a.years}\n` : ""}- Modalidad: ${a.modo === "ambas" ? "online y presencial" : a.modo}
 - Nivel: ${a.level === "cero" ? "desde cero" : a.level === "experiencia" ? "para quienes ya tienen experiencia" : "desde cero y para quienes quieren perfeccionarse"}
-${a.cert ? "- Da certificado\n" : ""}${a.vivo ? "- Tiene clases en vivo\n" : ""}${a.apoyo ? "- Acompañamiento por WhatsApp\n" : ""}${a.material ? "- Material descargable\n" : ""}
+${a.cert ? "- Da certificado\n" : ""}${a.custom?.extra ? `- También: ${a.custom.extra}\n` : ""}${a.vivo ? "- Tiene clases en vivo\n" : ""}${a.apoyo ? "- Acompañamiento por WhatsApp\n" : ""}${a.material ? "- Material descargable\n" : ""}
 Respondé SOLO con este formato:
 FRASE: <frase de venta de hasta 70 caracteres, con «vos»>
 SOBRE: <3 oraciones para «Sobre nosotros»: qué enseñan, cómo enseñan y qué logra quien estudia; en primera persona del plural>
@@ -75,6 +89,7 @@ export function buildSite(a: AcaAnswers, ctx: AcaCtx, w: AcaWriting): AcaSite {
     a.apoyo ? "Acompañamiento directo por WhatsApp" : "",
     a.cert ? "Certificado digital al finalizar" : "",
     online ? "Acceso desde celular, tablet o computadora" : "",
+    ...(a.custom?.extra ?? "").split(/\n|,/).map((x) => x.trim()).filter((x) => x.length > 2),
   ].filter(Boolean);
   const tiles = [
     online ? "🎬|Clases grabadas|Aprendé a tu ritmo" : "🤝|Presencial|Práctica guiada",
@@ -99,6 +114,19 @@ export function buildSite(a: AcaAnswers, ctx: AcaCtx, w: AcaWriting): AcaSite {
     a.vivo ? "¿Hay clases en vivo?|Sí, además de las clases grabadas hay encuentros en vivo para resolver dudas." : "",
     online ? "¿Puedo cambiar mi mail y contraseña?|Sí, desde Mi cuenta en el campus, cuando quieras." : "",
   ].filter(Boolean);
+  // Respuestas escritas por el dueño: reemplazan la respuesta armada.
+  const own = (k: AcaCustom, q: string) => {
+    const t = (a.custom?.[k] ?? "").trim().replace(/\s+/g, " ").replace(/\|/g, "/").slice(0, 300);
+    if (!t) return;
+    const i = faqs.findIndex((f) => f.startsWith(q));
+    const line = `${q}|${/[.!?]$/.test(t) ? t : `${t}.`}`;
+    if (i >= 0) faqs[i] = line;
+    else faqs.push(line);
+  };
+  own("level", "¿Necesito experiencia previa?");
+  own("pay", "¿Cómo pago?");
+  own("access", "¿Por cuánto tiempo tengo acceso?");
+  own("cert", "¿Entregan certificado?");
   const name = ctx.name.trim();
   return {
     kick: up(`Academia ${name}`).slice(0, 60),

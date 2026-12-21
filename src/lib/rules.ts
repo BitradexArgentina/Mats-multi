@@ -25,7 +25,11 @@ export type RulesAnswers = {
   noshow: NoShow;
   company: Company;
   rest: RestPay[];
+  /** Respuestas escritas por el dueño: reemplazan la frase armada de esa pregunta. */
+  custom?: Partial<Record<CustomKey, string>>;
 };
+
+export type CustomKey = "dep" | "change" | "fate" | "late" | "noshow" | "company" | "rest";
 
 export type RulesContext = {
   name: string;
@@ -91,7 +95,12 @@ function pieces(a: RulesAnswers) {
           : "";
   const company = a.company === "no" ? "Para cuidar la atención de todos, te pedimos venir sin acompañantes." : a.company === "menores" ? "Los menores de edad se atienden solo con un adulto responsable." : "Podés venir con un acompañante.";
   const rest = a.rest.length ? `${dep ? "El resto" : "El servicio"} se abona en el local con ${list(a.rest.map((r) => PAY_LABEL[r]))}.` : "";
-  return { sena, change, fate, late, noshow, company, rest };
+  const c = a.custom ?? {};
+  const own = (k: CustomKey, def: string) => {
+    const t = (c[k] ?? "").trim().replace(/\s+/g, " ").slice(0, 300);
+    return t ? (/[.!?]$/.test(t) ? t : `${t}.`) : def;
+  };
+  return { sena: own("dep", sena), change: own("change", change), fate: dep || c.fate ? own("fate", fate) : "", late: own("late", late), noshow: own("noshow", noshow), company: own("company", company), rest: own("rest", rest) };
 }
 
 /** Política de turnos (se muestra al reservar y pagar). Máximo 1000 caracteres. */

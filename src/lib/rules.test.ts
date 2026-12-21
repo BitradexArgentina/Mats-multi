@@ -37,3 +37,10 @@ test("preguntas: 6 como máximo y sin dirección inventada", () => {
 test("políticas del local con nombre", () => {
   assert.match(buildPolicies(DEFAULT_ANSWERS, { name: "Mel Nails" }), /^Estas son las condiciones de Mel Nails/);
 });
+
+test("las respuestas escritas reemplazan la frase de esa pregunta", () => {
+  const p = buildPolicy({ ...DEFAULT_ANSWERS, custom: { late: "Si llegás más de 10 minutos tarde, el turno se reprograma", rest: "" } });
+  assert.match(p, /• Si llegás más de 10 minutos tarde, el turno se reprograma\./);
+  assert.doesNotMatch(p, /tolerancia de 15/);
+  assert.match(p, /El resto se abona/);
+});

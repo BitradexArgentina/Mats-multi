@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { saveAcademia } from "@/app/[slug]/admin/academia-rapida/actions";
-import { ACA_DEFAULTS, buildSite, type AcaAnswers, type AcaCtx, type AcaSite, type AcaWriting } from "@/lib/academia-setup";
+import { ACA_DEFAULTS, buildSite, monthsOf, type AcaAnswers, type AcaCustom, type AcaCtx, type AcaSite, type AcaWriting } from "@/lib/academia-setup";
 import { createClient } from "@/lib/supabase/client";
 
 const fit = (t: string, w = 36) => Math.min(14, Math.max(2, t.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / w)), 0)));
@@ -38,9 +38,11 @@ function Step({ n, t, hint, children }: { n: number; t: string; hint?: string; c
 }
 
 /** «Armá tu academia en minutos»: portada, reglas y banner en una pantalla; la IA redacta, el dueño revisa y guarda. */
-export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; business: string; ctx: AcaCtx; start: Partial<AcaAnswers> }) {
+export function AcademiaQuick({ slug, business, ctx, start, pending: inWizard = false }: { slug: string; business: string; ctx: AcaCtx; start: Partial<AcaAnswers>; pending?: boolean }) {
   const [a, setA] = useState<AcaAnswers>({ ...ACA_DEFAULTS, ...start });
-  const [site, setSite] = useState<AcaSite | null>(null);
+  // Lo que redactó la IA + lo que el dueño corrigió a mano; el resto se rearma solo si cambia una respuesta.
+  const [w, setW] = useState<AcaWriting | null>(null);
+  const [edits, setEdits] = useState<Partial<AcaSite>>({});
   const [ban, setBan] = useState<{ url: string; busy: boolean } | null>(null);
   const [writing, setWriting] = useState(false);
   const [err, setErr] = useState("");
@@ -48,10 +50,22 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
   const [pending, run] = useTransition();
   const banInp = useRef<HTMLInputElement>(null);
   const set = (p: Partial<AcaAnswers>) => setA((x) => ({ ...x, ...p }));
-  const ss = (p: Partial<AcaSite>) => setSite((x) => (x ? { ...x, ...p } : x));
+  const site: AcaSite | null = w ? { ...buildSite(a, ctx, w), ...edits } : null;
+  const ss = (p: Partial<AcaSite>) => setEdits((x) => ({ ...x, ...p }));
   const chip = (on: boolean) => `chip !h-10 justify-center !px-3 text-[13px] ${on ? "!border-[var(--pk)] !bg-[color-mix(in_srgb,var(--pk)_14%,transparent)] text-[var(--ink)]" : "text-[var(--soft)]"}`;
   const cell = "w-full rounded-xl border border-[var(--hair)] bg-black/30 px-3 py-2 text-[14px] leading-snug";
   const lbl = "mb-1 block text-[12px] text-[var(--soft)]";
+  const cust = (k: AcaCustom) => a.custom?.[k];
+  const setCust = (k: AcaCustom, v: string | undefined) => setA((x) => ({ ...x, custom: { ...x.custom, [k]: v } }));
+  /** «✏️ Otra»: respuesta con las palabras del dueño (reemplaza la respuesta armada de esa pregunta). */
+  const other = (k: AcaCustom, ph: string, label = "✏️ Otra") => (
+    <>
+      <button type="button" onClick={() => setCust(k, cust(k) === undefined ? "" : undefined)} className={chip(cust(k) !== undefined)}>
+        {label}
+      </button>
+      {cust(k) !== undefined && <textarea autoFocus value={cust(k)} onChange={(e) => setCust(k, e.target.value)} maxLength={300} rows={2} placeholder={ph} className="mt-1 w-full rounded-xl border border-[var(--pk)] bg-black/30 px-3 py-2 text-[13.5px]" />}
+    </>
+  );
   const yn = (k: "cert" | "vivo" | "apoyo" | "material", label: string) => (
     <button type="button" onClick={() => set({ [k]: !a[k] } as Partial<AcaAnswers>)} className={chip(a[k])}>
       {a[k] ? "✓ " : ""}
@@ -67,12 +81,13 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
       const r = await fetch("/api/academia-rapida", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ business, name: ctx.name, a: { teach: a.teach, teacher: a.teacher, years: a.years, modo: a.modo, level: a.level, cert: a.cert, vivo: a.vivo, apoyo: a.apoyo, material: a.material } }),
+        body: JSON.stringify({ business, name: ctx.name, a: { teach: a.teach, teacher: a.teacher, years: a.years, modo: a.modo, level: a.level, cert: a.cert, vivo: a.vivo, apoyo: a.apoyo, material: a.material, extra: cust("extra") ?? "" } }),
         signal: AbortSignal.timeout(45_000),
       });
       const j = (await r.json().catch(() => ({}))) as AcaWriting & { error?: string };
       if (!r.ok) throw new Error(j.error ?? "No se pudo escribir.");
-      setSite(buildSite(a, ctx, j));
+      setW({ q: j.q, about: j.about, areas: j.areas, trust: j.trust });
+      setEdits(({ q: _q, about: _a, areas: _r, trust: _t, ...rest }) => rest);
     } catch (e) {
       setErr(e instanceof Error && e.name !== "TimeoutError" ? e.message : "Tardó demasiado. Probá de nuevo.");
     } finally {
@@ -104,7 +119,7 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
     if (!site) return;
     setErr("");
     run(async () => {
-      const r = await saveAcademia(slug, { site, meses: a.meses, senia: a.senia, passPct: a.cert ? a.passPct : 0, ...(ban && !ban.busy ? { ban: ban.url } : {}) });
+      const r = await saveAcademia(slug, { site, meses: (cust("access") && monthsOf(cust("access")!)) || a.meses, senia: a.senia, passPct: a.cert ? a.passPct : 0, ...(ban && !ban.busy ? { ban: ban.url } : {}) });
       if (!r.ok) return setErr(r.error ?? "Error");
       setDone(true);
     });
@@ -118,6 +133,11 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
         <a href={`/${slug}/admin/academia-programa`} className="btn btn-primary !min-h-12 w-full">
           🎓 Sumar un curso desde su programa
         </a>
+        {inWizard && (
+          <a href={`/${slug}/admin/empezar?p=7`} className="btn btn-outline !min-h-11 w-full">
+            Seguir: cómo te pagan →
+          </a>
+        )}
         <a href={`/${slug}/academia`} target="_blank" rel="noopener" className="chip !h-10 w-full justify-center text-[13px]">
           Ver mi academia
         </a>
@@ -171,10 +191,11 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
                 ["ambos", "Los dos"],
               ] as const
             ).map(([v, l]) => (
-              <button key={v} type="button" onClick={() => set({ level: v })} className={chip(a.level === v)}>
+              <button key={v} type="button" onClick={() => { set({ level: v }); setCust("level", undefined); }} className={chip(a.level === v && cust("level") === undefined)}>
                 {l}
               </button>
             ))}
+            {other("level", "Ej: Para quienes ya trabajan con pestañas y quieren sumar volumen.")}
           </div>
         </div>
         <div className="space-y-1.5">
@@ -184,6 +205,7 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
             {yn("material", "Material descargable")}
             {yn("apoyo", "Acompañamiento por WhatsApp")}
             {yn("vivo", "Clases en vivo")}
+            {other("extra", "Ej: Kit de productos incluido, práctica con modelo, mentoría de 3 clases", "✏️ Otra cosa")}
           </div>
         </div>
       </Step>
@@ -193,11 +215,12 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
           <div className="space-y-1.5">
             <span className={lbl}>¿Por cuánto tiempo pueden ver las clases?</span>
             <div className="flex flex-wrap gap-1.5">
-              {[6, 12, 24].map((m) => (
-                <button key={m} type="button" onClick={() => set({ meses: m })} className={chip(a.meses === m)}>
-                  {m} meses
+              {[1, 3, 6, 12].map((m) => (
+                <button key={m} type="button" onClick={() => { set({ meses: m }); setCust("access", undefined); }} className={chip(a.meses === m && cust("access") === undefined)}>
+                  {m === 1 ? "1 mes" : `${m} meses`}
                 </button>
               ))}
+              {other("access", "Ej: 30 días desde la inscripción, o hasta terminar las 3 clases de la mentoría")}
             </div>
           </div>
         )}
@@ -211,10 +234,11 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
                 [50, "Seña del 50%"],
               ] as const
             ).map(([v, l]) => (
-              <button key={v} type="button" onClick={() => set({ senia: v })} className={chip(a.senia === v)}>
+              <button key={v} type="button" onClick={() => { set({ senia: v }); setCust("pay", undefined); }} className={chip(a.senia === v && cust("pay") === undefined)}>
                 {l}
               </button>
             ))}
+            {other("pay", "Ej: Seña de $20.000 y el resto en 2 cuotas")}
           </div>
         </div>
         {a.cert && (
@@ -222,10 +246,11 @@ export function AcademiaQuick({ slug, business, ctx, start }: { slug: string; bu
             <span className={lbl}>Nota para aprobar el examen y recibir el certificado</span>
             <div className="flex flex-wrap gap-1.5">
               {[60, 70, 80].map((p) => (
-                <button key={p} type="button" onClick={() => set({ passPct: p })} className={chip(a.passPct === p)}>
+                <button key={p} type="button" onClick={() => { set({ passPct: p }); setCust("cert", undefined); }} className={chip(a.passPct === p && cust("cert") === undefined)}>
                   {p}%
                 </button>
               ))}
+              {other("cert", "Ej: El certificado se entrega al presentar el trabajo práctico final.")}
             </div>
           </div>
         )}

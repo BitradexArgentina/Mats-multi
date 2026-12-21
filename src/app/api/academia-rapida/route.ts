@@ -17,6 +17,7 @@ const Body = z.object({
     vivo: z.boolean(),
     apoyo: z.boolean(),
     material: z.boolean(),
+    extra: z.string().trim().max(300).default(""),
   }),
 });
 
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   const ai = await getAi();
   if (!ai) return Response.json({ error: "La IA no está disponible en este momento." }, { status: 503 });
   try {
-    const r = await ai.run(READER, { messages: [{ role: "user", content: writingPrompt({ ...ACA_DEFAULTS, ...b.data.a }, { name: b.data.name }) }], max_tokens: 600, temperature: 0.4 });
+    const r = await ai.run(READER, { messages: [{ role: "user", content: writingPrompt({ ...ACA_DEFAULTS, ...b.data.a, custom: { extra: b.data.a.extra } }, { name: b.data.name }) }], max_tokens: 600, temperature: 0.4 });
     const w = parseWriting(replyText(r));
     if (!w.about && !w.q) return Response.json({ error: "No se pudo escribir. Probá de nuevo." }, { status: 502 });
     return Response.json(w);

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveRules } from "@/app/[slug]/admin/agenda/rules-actions";
-import { buildFaq, buildPolicies, buildPolicy, DEFAULT_ANSWERS, type RestPay, type RulesAnswers, type RulesContext } from "@/lib/rules";
+import { buildFaq, buildPolicies, buildPolicy, DEFAULT_ANSWERS, type CustomKey, type RestPay, type RulesAnswers, type RulesContext } from "@/lib/rules";
 
 type Current = { policy: string; policies: string; faq: { q: string; a: string }[]; studio: boolean };
 
@@ -66,12 +66,33 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
   }
 
   const chip = (on: boolean) => `chip !h-10 justify-center !px-3 text-[13px] ${on ? "!border-[var(--pk)] !bg-[color-mix(in_srgb,var(--pk)_14%,transparent)] text-[var(--ink)]" : "text-[var(--soft)]"}`;
+  const CK: Partial<Record<keyof RulesAnswers, CustomKey>> = { dep: "dep", hours: "change", self: "change", depFate: "fate", late: "late", noshow: "noshow", company: "company" };
+  const cust = (k: CustomKey) => a.custom?.[k];
+  const setCust = (k: CustomKey, v: string | undefined) => setA((x) => ({ ...x, custom: { ...x.custom, [k]: v } }));
   const pick = <K extends keyof RulesAnswers>(k: K, opts: [RulesAnswers[K], string][]) =>
     opts.map(([v, l]) => (
-      <button key={String(v)} type="button" onClick={() => set({ [k]: v } as Partial<RulesAnswers>)} className={chip(a[k] === v)}>
+      <button
+        key={String(v)}
+        type="button"
+        onClick={() => {
+          set({ [k]: v } as Partial<RulesAnswers>);
+          const c = CK[k];
+          if (c && cust(c) !== undefined) setCust(c, undefined);
+        }}
+        className={chip(a[k] === v && (CK[k] ? cust(CK[k]!) === undefined : true))}
+      >
         {l}
       </button>
     ));
+  /** «✏️ Otra»: el dueño escribe su regla con sus palabras (reemplaza la frase armada de esa pregunta). */
+  const other = (k: CustomKey, ph: string) => (
+    <>
+      <button type="button" onClick={() => setCust(k, cust(k) === undefined ? "" : undefined)} className={chip(cust(k) !== undefined)}>
+        ✏️ Otra
+      </button>
+      {cust(k) !== undefined && <textarea autoFocus value={cust(k)} onChange={(e) => setCust(k, e.target.value)} maxLength={300} rows={2} placeholder={ph} className="mt-1 w-full rounded-xl border border-[var(--pk)] bg-black/30 px-3 py-2 text-[13.5px]" />}
+    </>
+  );
   const toggleRest = (r: RestPay) => set({ rest: a.rest.includes(r) ? a.rest.filter((x) => x !== r) : [...a.rest, r] });
   const cell = "w-full rounded-xl border border-[var(--hair)] bg-black/30 px-3 py-2 text-[13.5px] leading-snug";
   const block = (k: keyof typeof use, title: string, had: boolean, body: React.ReactNode) => (
@@ -133,6 +154,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
               [50, "50%"],
               [100, "Total"],
             ])}
+            {other("dep", "Escribí cómo es tu seña. Ej: Se abona una seña de $5.000 por transferencia.")}
           </Q>
           <Q n={2} t="¿Hasta cuántas horas antes se puede cambiar o cancelar?">
             {pick("hours", [
@@ -141,6 +163,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
               [48, "48 h"],
               [72, "72 h"],
             ])}
+            {other("change", "Ej: Los cambios se avisan con 2 días de anticipación por WhatsApp.")}
           </Q>
           <Q n={3} t="¿El cliente puede cambiar o cancelar solo, desde el link de su turno?" hint="Si elegís que no, tiene que escribirte por WhatsApp.">
             {pick("self", [
@@ -161,6 +184,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
                     Por {d} días
                   </button>
                 ))}
+              {other("fate", "Ej: La seña se usa como crédito para otro servicio.")}
             </Q>
           )}
           <Q n={a.dep > 0 ? 5 : 4} t="¿Cuánta tolerancia das si llega tarde?">
@@ -170,6 +194,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
               [15, "15 min"],
               [20, "20 min"],
             ])}
+            {other("late", "Ej: Si llegás tarde, se atiende el tiempo que queda del turno.")}
           </Q>
           <Q n={a.dep > 0 ? 6 : 5} t="Si no viene y no avisa…">
             {pick("noshow", [
@@ -177,6 +202,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
               ["sena", "La próxima vez paga seña"],
               ["nada", "No pongo regla"],
             ])}
+            {other("noshow", "Ej: Si no venís sin avisar, la próxima reserva se paga completa.")}
           </Q>
           <Q n={a.dep > 0 ? 7 : 6} t="¿Puede venir acompañado?">
             {pick("company", [
@@ -184,6 +210,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
               ["no", "Sin acompañantes"],
               ["menores", "Menores con un adulto"],
             ])}
+            {other("company", "Ej: Podés venir con una persona; no se admiten mascotas.")}
           </Q>
           <Q n={a.dep > 0 ? 8 : 7} t={a.dep > 0 ? "¿Cómo se paga el resto en el local?" : "¿Cómo se paga en el local?"} hint="Podés elegir varias.">
             {(["efectivo", "transferencia", "mp", "tarjeta"] as RestPay[]).map((r) => (
@@ -192,6 +219,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
                 {r === "mp" ? "Mercado Pago" : r.charAt(0).toUpperCase() + r.slice(1)}
               </button>
             ))}
+            {other("rest", "Ej: El resto se abona en efectivo con 10% de descuento.")}
           </Q>
           <button type="button" onClick={review} className="btn btn-primary !min-h-12 w-full">
             Ver cómo quedan los textos

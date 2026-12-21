@@ -6,6 +6,7 @@ import { AcademiaQuick } from "@/components/academia-quick";
 import { requireMember } from "@/lib/admin";
 import { betaOn } from "@/lib/beta";
 import { hasFeature } from "@/lib/features";
+import { wizardPending } from "@/lib/setup";
 
 /** «Armá tu academia en minutos» (en prueba: solo tiendas BETA). */
 export default function Page({ params }: PageProps<"/[slug]/admin/academia-rapida">) {
@@ -39,6 +40,7 @@ async function Body({ params }: Pick<PageProps<"/[slug]/admin/academia-rapida">,
         slug={slug}
         business={biz.id}
         ctx={{ name: biz.name, transfer: !!biz.payments?.transfer, mp: !!(biz.payments?.mp || biz.payments?.mpauto) }}
+        pending={wizardPending(biz)}
         start={{ ...(pay.meses ? { meses: pay.meses } : {}), ...(typeof pay.senia === "number" ? { senia: pay.senia } : {}), ...(pay.passPct ? { passPct: pay.passPct } : {}) }}
       />
     </section>

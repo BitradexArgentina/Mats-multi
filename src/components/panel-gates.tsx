@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { betaOn } from "@/lib/beta";
+import { hasFeature } from "@/lib/features";
 import { MatsWa } from "@/components/mats-wa";
 import { PlanCenter } from "@/components/plan-center";
 import type { createClient } from "@/lib/supabase/server";
@@ -40,9 +42,16 @@ export function WizardGate({ biz }: { biz: Business }) {
         ))}
       </div>
       <p className="muted text-[12.5px]">Paso {step} de 8</p>
-      <Link href={`/${biz.slug}/admin/empezar`} className="btn btn-primary !min-h-14 w-full text-[16px]">
-        {step > 1 ? "Seguir configurando" : "Empezar"}
-      </Link>
+      {/* Academia sola (en prueba: tiendas BETA): la guía rápida empieza por armar la academia. */}
+      {betaOn(biz.slug) && hasFeature(biz, "academia") && !hasFeature(biz, "turnero") && step === 1 ? (
+        <Link href={`/${biz.slug}/admin/academia-rapida`} className="btn btn-primary !min-h-14 w-full text-[16px]">
+          ⚡ Armar mi academia
+        </Link>
+      ) : (
+        <Link href={`/${biz.slug}/admin/empezar`} className="btn btn-primary !min-h-14 w-full text-[16px]">
+          {step > 1 ? "Seguir configurando" : "Empezar"}
+        </Link>
+      )}
       <MatsWa outline label="¿Te ayudamos? Escribinos" text={`¡Hola Multi Mats! Soy de ${biz.name} (/${biz.slug}). Necesito ayuda para configurar mi tienda.`} />
     </section>
   );

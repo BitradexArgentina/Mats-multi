@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { betaOn } from "@/lib/beta";
+import { RulesWizard } from "@/components/rules-wizard";
+import { hasFeature } from "@/lib/features";
 import { Suspense } from "react";
 import Loading from "@/app/[slug]/admin/loading";
 import { BrandMaker } from "@/components/brand-maker";
@@ -94,7 +97,25 @@ async function Wizard({ params, searchParams }: Pick<PageProps<"/[slug]/admin/em
       {p === 4 && <Equipo slug={slug} biz={biz} supabase={supabase} />}
       {p === 5 && <Precios slug={slug} biz={biz} supabase={supabase} added={sp.ok === "1"} saved={sp.ok === "2"} />}
       {p === 6 && <Horarios slug={slug} biz={biz} supabase={supabase} />}
+      {p === 7 && betaOn(slug) && hasFeature(biz, "turnero") && (
+        <RulesWizard
+          slug={slug}
+          ctx={{ name: biz.name, address: biz.contact?.address, days: biz.booking?.days, transfer: !!biz.payments?.transfer, mp: !!(biz.payments?.mp || biz.payments?.mpauto) }}
+          start={{ ...(typeof biz.booking?.dep === "number" ? { dep: biz.booking.dep } : {}), ...(biz.booking?.change_hours ? { hours: biz.booking.change_hours } : {}), ...(biz.booking?.self ? { self: !!biz.booking.self.on } : {}) }}
+          current={{ policy: biz.booking?.policy ?? "", policies: biz.brand?.studio?.policies ?? "", faq: biz.brand?.studio?.faq ?? [], studio: hasFeature(biz, "studio") }}
+        />
+      )}
       {p === 7 && <Cobro slug={slug} biz={biz} payOwner={payOwner} />}
+      {p === 8 && betaOn(slug) && hasFeature(biz, "academia") && (
+        <Link href={`/${slug}/admin/academia-rapida`} className="card flex items-center gap-3 border-[var(--gold-line)] p-4">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl [background:var(--metal)] text-[20px]">🎓</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px]">Armá también tu academia</b>
+            <small className="muted block text-[12.5px] leading-snug">Portada, reglas, banner y cursos desde su programa, en minutos.</small>
+          </span>
+          <span className="text-[var(--pk)]">→</span>
+        </Link>
+      )}
       {p === 8 && <Listo slug={slug} biz={biz} supabase={supabase} payOwner={payOwner} />}
       {p < STEPS.length && p !== 2 && (
         <p className="text-center text-[13px]">
