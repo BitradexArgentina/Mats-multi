@@ -35,13 +35,20 @@ DESCRIPCIÓN: Servicio de lifting que eleva y curva tus pestañas naturales desd
 ## Mantenimiento y retoques
 Se recomienda repetir el servicio cuando notes que la curva se fue perdiendo.`;
 
-export const fichaPrompt = (store: string, name: string, cat: string) => `Sos redactor profesional de fichas de servicios para la tienda online de «${store}», un negocio de Argentina.
-Escribí la ficha del servicio «${name}»${cat ? ` (categoría: ${cat})` : ""} con EXACTAMENTE este formato y el mismo nivel de detalle que el ejemplo:
+/** Términos que la IA suele confundir (ej. «capping» no es de pestañas). */
+const GLOSSARY = `Glosario: capping / kapping = capa de gel o polygel sobre la uña natural para fortalecerla; esculpidas = uñas largas armadas con acrílico o gel; soft gel = tips de gel; semipermanente = esmalte en gel que se seca con lámpara; service = mantenimiento o relleno de uñas ya colocadas; laminado = de cejas o pestañas según diga el nombre; lifting = de pestañas; perfilado = de cejas.`;
+
+/** El ejemplo es de otro servicio: solo marca el formato. El contexto (rubro y la lista completa) evita confundir el tipo de servicio. */
+export const fichaPrompt = (store: string, name: string, cat: string, rubro = "", others: string[] = []) => `Sos redactor profesional de fichas de servicios para la tienda online de «${store}», un negocio de Argentina${rubro ? ` del rubro «${rubro}»` : ""}.
+${others.length ? `Su lista de servicios es: ${others.slice(0, 40).join("; ")}. Usala para entender a qué se dedica (si la mayoría son de uñas, «${name}» también es de uñas).
+` : ""}${GLOSSARY}
+Escribí la ficha del servicio «${name}»${cat ? ` (categoría: ${cat})` : ""}. Copiá EXACTAMENTE el formato y el nivel de detalle de este ejemplo, que es de OTRO servicio (no copies su contenido):
 
 ${EXAMPLE}
 
 Reglas:
-- Español de Argentina con «vos» (lucí, cuidá, asistí, avisá). Tono cálido y profesional.
+- Español de Argentina con «vos» en la frase y la descripción (lucí, tus uñas). En los puntos usá infinitivo como el ejemplo (Asistir, Evitar, No mojar). Tono cálido y profesional, ortografía perfecta.
+- Todo tiene que ser específico de «${name}»: qué se hace en ese servicio, cómo prepararse y cómo cuidarlo.
 - FRASE: una sola línea de venta de hasta 80 caracteres, que no repita el nombre del servicio, con un emoji al final.
 - DESCRIPCIÓN: 2 oraciones que expliquen en qué consiste y para quién es ideal.
 - Cada sección con 3 a 6 puntos cortos que empiecen con «• », salvo «Mantenimiento y retoques», que es una oración.

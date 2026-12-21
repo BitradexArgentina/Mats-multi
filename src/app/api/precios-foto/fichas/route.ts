@@ -68,6 +68,8 @@ export async function POST(req: Request) {
     return { short: own(t.short, t.store).slice(0, 120), descr: own(t.descr, t.store).slice(0, 2000), dur, src: "plantilla" };
   });
 
+  const names = rows.map((r) => r.nombre);
+  const rubroLabel = RUBROS.find((x) => x.slug === rubro)?.label.replace(/\s*\(.*\)$/, "") ?? "";
   const ai = out.some((f) => !f.src) ? await getAi() : undefined;
   if (ai) {
     const todo = out.map((f, i) => (f.src ? -1 : i)).filter((i) => i >= 0);
@@ -76,7 +78,7 @@ export async function POST(req: Request) {
       await Promise.all(
         todo.slice(k, k + 10).map(async (i) => {
           try {
-            const res = await ai.run(m ?? WRITER, { messages: [{ role: "user", content: fichaPrompt(name, rows[i].nombre, rows[i].categoria) }], max_tokens: 700, temperature: 0.4 });
+            const res = await ai.run(m ?? WRITER, { messages: [{ role: "user", content: fichaPrompt(name, rows[i].nombre, rows[i].categoria, rubroLabel, names) }], max_tokens: 700, temperature: 0.4 });
             const f = parseFicha(replyText(res));
             if (f.descr) out[i] = { short: similarity(f.short, rows[i].nombre) >= 0.9 ? "" : f.short, descr: f.descr, dur: null, src: "ia" };
           } catch (e) {
