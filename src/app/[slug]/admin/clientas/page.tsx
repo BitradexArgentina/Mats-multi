@@ -196,6 +196,7 @@ async function Ficha({
     .from("bookings")
     .select("*")
     .eq("business_id", biz.id)
+    .is("hidden_at", null)
     .neq("status", "bloqueado")
     .ilike("customer->>te", `%${row.phone.slice(-6)}%`)
     .order("starts_at", { ascending: false })

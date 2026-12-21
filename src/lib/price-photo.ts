@@ -35,7 +35,11 @@ export const RowSchema = z.object({
   nombre: str(120),
   precio: num.refine((n) => n === null || n <= 100_000_000),
   duracion_min: num.refine((n) => n === null || n <= 600),
-  categoria: str(60),
+  // Los títulos de la lista suelen venir en mayúsculas («CORTES»): se guardan como «Cortes».
+  categoria: z.preprocess((v) => {
+    const t = typeof v === "string" ? v.trim().slice(0, 60) : "";
+    return t && t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{2}/.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t;
+  }, z.string()),
 });
 export type PhotoRow = z.infer<typeof RowSchema>;
 

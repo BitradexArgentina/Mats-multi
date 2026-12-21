@@ -37,6 +37,7 @@ export async function Semana({ slug, biz, supabase, w, now }: { slug: string; bi
       .from("bookings")
       .select("*")
       .eq("business_id", biz.id)
+      .is("hidden_at", null)
       .gte("starts_at", from)
       .lt("starts_at", to)
       .in("status", ["pendiente", "reservado", "completado", "bloqueado"])
@@ -144,6 +145,7 @@ export async function Caja({ slug, biz, supabase, d, now }: { slug: string; biz:
     .from("bookings")
     .select("*")
     .eq("business_id", biz.id)
+    .is("hidden_at", null)
     .gte("starts_at", from)
     .lt("starts_at", to)
     .in("status", ["reservado", "completado"])
@@ -232,12 +234,13 @@ export async function Stats({ slug, biz, supabase, p, now, owner = false }: { sl
       .from("bookings")
       .select("*")
       .eq("business_id", biz.id)
+      .is("hidden_at", null)
       .gte("starts_at", since)
       .lte("starts_at", new Date(now).toISOString())
       .neq("status", "bloqueado")
       .limit(5000),
     supabase.from("staff").select("*").eq("business_id", biz.id),
-    supabase.from("bookings").select("customer").eq("business_id", biz.id).lt("starts_at", since).neq("status", "bloqueado").limit(5000),
+    supabase.from("bookings").select("customer").eq("business_id", biz.id).is("hidden_at", null).lt("starts_at", since).neq("status", "bloqueado").limit(5000),
   ]);
   const all = (data ?? []) as Booking[];
   const staffOf = new Map(((staffRows ?? []) as Staff[]).map((x) => [x.id, x.name]));
@@ -413,6 +416,7 @@ export async function Retoques({ slug, biz, supabase, now }: { slug: string; biz
     .from("bookings")
     .select("*")
     .eq("business_id", biz.id)
+    .is("hidden_at", null)
     .in("item_id", items.map((i) => i.id))
     .in("status", ["completado", "reservado", "pendiente"])
     .gte("starts_at", new Date(now - (maxDays + 60) * 864e5).toISOString())

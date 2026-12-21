@@ -11,6 +11,8 @@ import { cfg, dayKey, nowMs } from "@/lib/slots";
 import type { Booking, BookingConfig, Business, DaySchedule, Order, Staff } from "@/types/db";
 import { BlockForm } from "../block-form";
 import { BookingList } from "../booking-card";
+import { HiddenList } from "./hidden-list";
+import { betaOn } from "@/lib/beta";
 import { bookingViews } from "../turnos-data";
 import { hasFeature } from "@/lib/features";
 import { Caja, Espera, Retoques, Semana, Stats } from "./extra";
@@ -69,7 +71,10 @@ async function Turnos({
     supabase.from("bookings").select("*, order:orders(*)").eq("business_id", biz.id).gte("starts_at", since).order("starts_at").limit(500),
     supabase.from("staff").select("*").eq("business_id", biz.id),
   ]);
-  const all = (data ?? []) as unknown as (Booking & { order?: Order | null })[];
+  const rows = (data ?? []) as unknown as (Booking & { order?: Order | null })[];
+  // Los eliminados desde el panel no cuentan en ninguna lista ni estadística: solo en Historial → Eliminados.
+  const all = rows.filter((b) => !b.hidden_at);
+  const hidden = rows.filter((b) => b.hidden_at).reverse();
   const today = dayKey(now, biz.tz);
   const tomorrow = dayKey(now + 864e5, biz.tz);
   const kOf = (b: Booking) => dayKey(Date.parse(b.starts_at), biz.tz);
@@ -97,6 +102,7 @@ async function Turnos({
               ? all.filter((b) => b.status === "cancelado").reverse()
               : upcoming;
   const views = s === "agenda" && v !== "bloquear" && v !== "sobreturno" ? await bookingViews(supabase, biz, list, (staffRows ?? []) as Staff[]) : [];
+  const hiddenViews = s === "agenda" && v === "historial" && hidden.length ? await bookingViews(supabase, biz, hidden, (staffRows ?? []) as Staff[]) : [];
   const staff = ((staffRows ?? []) as Staff[]).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }));
   const { data: itemRows } =
     v === "sobreturno"
@@ -258,6 +264,7 @@ async function Turnos({
               {v === "manana" && manana.length > 0 && (
                 <p className="muted text-sm">Tocá «🔔 Recordatorio» en cada turno para mandarle el aviso por WhatsApp.</p>
               )}
+              {v === "historial" && betaOn(slug) && <HiddenList slug={slug} rows={hiddenViews.map((h) => ({ id: h.id, when: h.when, service: h.service, client: h.client, status: h.statusLabel }))} />}
               <BookingList items={views} slug={slug} bizName={biz.name} tz={biz.tz} empty="No hay turnos para mostrar acá." />
             </>
           )}

@@ -31,6 +31,7 @@ export async function DiaColumnas({ slug, biz, supabase, d, now }: { slug: strin
       .from("bookings")
       .select("*")
       .eq("business_id", biz.id)
+      .is("hidden_at", null)
       .lt("starts_at", to)
       .gt("ends_at", from)
       .in("status", ["pendiente", "reservado", "completado", "bloqueado"])

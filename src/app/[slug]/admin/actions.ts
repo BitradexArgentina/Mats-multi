@@ -45,6 +45,15 @@ export async function bookingStatus(
   };
 }
 
+/** Eliminar (ocultar) o restaurar un turno. Si estaba vigente, la base lo cancela primero para liberar el horario. */
+export async function hideBooking(slug: string, bookingId: string, on: boolean): Promise<{ ok: boolean; error?: string }> {
+  if (!(await requireMember(slug)).can("turnos")) return { ok: false, error: "No tenés permiso para turnos." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("bk_hide", { p_id: bookingId, p_on: on });
+  revalidatePath(`/${slug}/admin`);
+  return error ? { ok: false, error: "No se pudo actualizar el turno. Probá de nuevo." } : { ok: true };
+}
+
 /** Confirmación del turno por WhatsApp: una sola vez por turno. first=false si ya se había enviado. */
 export async function waConfirm(slug: string, bookingId: string): Promise<{ first: boolean; error?: string }> {
   if (!(await requireMember(slug)).can("turnos")) return { first: false, error: "No tenés permiso para turnos." };

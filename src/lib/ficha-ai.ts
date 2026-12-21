@@ -58,10 +58,13 @@ Reglas:
 - Español de Argentina con «vos» en la frase y la descripción (lucí, tus uñas). En los puntos usá infinitivo como el ejemplo (Asistir, Evitar, No mojar). Tono cálido y profesional, ortografía perfecta.
 - Todo tiene que ser específico de «${name}» y de ese rubro: qué se hace en ese servicio, cómo prepararse y qué hacer después.\n- Si es una clase, curso, consulta o sesión, adaptá el sentido de cada sección sin cambiar los títulos: «Qué incluye» = qué se hace o se ve; «Antes del turno» = qué llevar o cómo prepararse; «Cuidados después» = recomendaciones para después; «Mantenimiento y retoques» = cada cuánto conviene volver.\n- El emoji de la frase tiene que ser del rubro (💈 barbería, 💆 estética, 🧘 yoga, 🦷 odontología, 📚 clases, 🐾 mascotas, 💅 uñas, etc.).
 - FRASE: una sola línea de venta de hasta 80 caracteres, que no repita el nombre del servicio, con un emoji al final.
+- La FRASE tiene que nombrar el beneficio concreto de ESTE servicio (no sirve una genérica como «Sonreí con confianza» que vale para cualquiera). Voseo siempre: sonreí, mantené, lucí (nunca sonríe, mantén, luce).
+- No inventes datos del negocio: nada de «profesionales certificados», años de experiencia, materiales, marcas ni aparatos que la lista no diga.
+- Si el servicio es para mascotas, hablá del animal («su pelaje», «sus uñas»), nunca de la persona.
 - DESCRIPCIÓN: 2 oraciones que expliquen en qué consiste y para quién es ideal.
 - Cada sección con 3 a 6 puntos cortos que empiecen con «• », salvo «Mantenimiento y retoques», que es una oración.
 - Lenguaje neutro: nada de «relajada», «linda», «renovada» para la persona.
-- NO pongas precios, duraciones, porcentajes, marcas, garantías ni promesas de resultados médicos.
+- NO pongas precios, duraciones, porcentajes, marcas, garantías ni promesas de resultados (nada de «sin dolor», «reduce la celulitis», «efectivo», «elimina», «cura», «para siempre»).
 - Si no sabés bien qué es el servicio, escribí puntos generales y prudentes de ese rubro.
 - Respondé SOLO con la ficha, sin nada antes ni después.`;
 

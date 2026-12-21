@@ -256,6 +256,8 @@ export type Booking = {
   moved_from?: string | null;
   moved_at?: string | null;
   reminded_at?: string | null;
+  /** Eliminado desde el panel: no aparece en las listas, queda en Historial → Eliminados. */
+  hidden_at?: string | null;
   moves?: number;
   noshow: boolean;
   over?: boolean;
@@ -499,6 +501,7 @@ export type Database = {
       review_add: { Args: { p_token: string; p_booking: string; p_rating: number; p_comment?: string }; Returns: Json };
       mail_usage: { Args: Record<string, never>; Returns: Json };
       bk_set: { Args: { p_id: string; p_status: string }; Returns: boolean };
+      bk_hide: { Args: { p_id: string; p_on: boolean }; Returns: boolean };
       order_approve: { Args: { p_order: string }; Returns: boolean };
       bk_block: {
         Args: { p_business: string; p_start: string; p_end: string; p_note: string; p_staff?: string };

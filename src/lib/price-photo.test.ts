@@ -24,3 +24,8 @@ test("lee el formato corto de renglones", () => {
     { nombre: "Lifting", precio: 22000, duracion_min: 60, categoria: "" },
   ]);
 });
+
+test("categoría en mayúsculas se pasa a «Cortes»", () => {
+  assert.equal(parseReply("Corte clásico | 8000 | - | CORTES")[0]?.categoria, "Cortes");
+  assert.equal(parseReply("Corte | 8000 | - | Uñas")[0]?.categoria, "Uñas");
+});

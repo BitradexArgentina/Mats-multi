@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import { waLink } from "@/lib/whatsapp";
 import { nowMs } from "@/lib/slots";
+import { betaOn } from "@/lib/beta";
 import { clientMsg } from "@/lib/client-msg";
-import { bookingStatus, markNoshow, waConfirm } from "./actions";
+import { bookingStatus, hideBooking, markNoshow, waConfirm } from "./actions";
 
 export type BookingView = {
   id: string;
@@ -100,6 +101,7 @@ export function BookingCard({
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const [sure, setSure] = useState<Kind | null>(null);
+  const [del, setDel] = useState(false);
   const [sent, setSent] = useState(Boolean(b.waConf));
   const first = b.client.split(" ")[0] || "";
 
@@ -398,6 +400,31 @@ export function BookingCard({
                 btn("cuidados", "green", "💅 Enviar cuidados")}
             </>
           )}
+        </div>
+      )}
+      {betaOn(slug) && (
+        /* Eliminar: cualquier turno; pide un segundo toque y queda en Historial → Eliminados (se puede restaurar). */
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              if (!del) return setDel(true);
+              setDel(false);
+              start(async () => {
+                const r = await hideBooking(slug, b.id, true);
+                if (!r.ok) setErr(r.error ?? "Error");
+              });
+            }}
+            onBlur={() => setDel(false)}
+            className={`flex h-[30px] items-center gap-1 rounded-full border px-3 text-[12px] font-semibold transition disabled:opacity-40 ${del ? "border-red-400 bg-red-500/15 text-red-200" : "border-red-400/30 text-red-300/80 hover:brightness-125"}`}
+          >
+            {del
+              ? live
+                ? "Tocá de nuevo: se cancela sin avisar y se elimina"
+                : "Tocá de nuevo para eliminar"
+              : "🗑 Eliminar"}
+          </button>
         </div>
       )}
     </article>
