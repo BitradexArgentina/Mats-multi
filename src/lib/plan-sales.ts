@@ -5,6 +5,7 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
     keys: [
       ["turnero", "Turnero online 24 h con seña"],
       ["fotos", "Logo, banner y fotos de cada servicio"],
+      ["precios_foto", "Cargá tu lista de precios con una foto"],
       ["diseno", "Diseño libre: colores, fondo y secciones"],
       ["trabajos", "Carrusel de trabajos (antes y después)"],
       ["studio", "Página del studio con reseñas"],
@@ -88,7 +89,7 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
 export const planHas = (on: readonly string[], f: string) =>
   f.startsWith("aca_")
     ? on.includes("academia")
-    : f === "grev"
+    : f === "grev" || f === "precios_foto"
       ? true
       : f === "historias" || f === "cuidados"
         ? on.includes("turnero")
