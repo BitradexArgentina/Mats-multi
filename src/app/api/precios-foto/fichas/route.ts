@@ -20,14 +20,18 @@ const Body = z.object({
 export type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | "" };
 
 const PROMPT = (store: string, names: string[]) => `Sos redactor de una tienda online argentina («${store}»). Para cada servicio de la lista escribí:
-- una frase corta de venta (máximo 90 caracteres) que NO repita el nombre del servicio
+- una frase corta de venta (máximo 90 caracteres), distinta para cada servicio y que NO repita el nombre
 - una descripción de 1 o 2 oraciones (máximo 220 caracteres) que diga en general en qué consiste.
 Reglas:
-- Español de Argentina con «vos»: «lucí», «cuidá», «date», «disfrutá» (nunca «luce», «cuida», «añade», «lleva»).
+- Español de Argentina con «vos»: «lucí», «cuidá», «date», «disfrutá», «elegí». Nunca «luce», «cuida», «añade», «lleva».
+- Lenguaje neutro: sin palabras con género para el cliente (nada de «renovada», «linda», «lista»). Usá «te vas a sentir bien», «para vos».
+- Cada frase tiene que ser diferente: no repitas la misma idea en dos servicios.
 - NO pongas precios, duraciones, cantidades, porcentajes, marcas, garantías, resultados médicos ni promesas.
 - NO digas qué incluye ni cómo se hace paso a paso: eso lo completa el negocio.
 - Si no sabés qué es un servicio, escribí algo general y prudente.
-Respondé SOLO con un renglón por servicio, en el mismo orden, con este formato exacto:
+Ejemplo de formato:
+1 | Mirada intensa sin máscara de pestañas | Curvamos tus pestañas naturales para que se vean más largas y definidas.
+Respondé SOLO con un renglón por servicio, en el mismo orden:
 número | frase corta | descripción
 Servicios:
 ${names.map((n, i) => `${i + 1}. ${n}`).join("\n")}`;
@@ -78,7 +82,7 @@ export async function POST(req: Request) {
   const ai = missing.length ? await getAi() : undefined;
   if (ai) {
     try {
-      const res = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT(name, missing.map((i) => rows[i].nombre)) }], max_tokens: 2000, temperature: 0.3 });
+      const res = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT(name, missing.map((i) => rows[i].nombre)) }], max_tokens: 2000, temperature: 0.5 });
       for (const line of replyText(res).split("\n")) {
         const [n, short, descr] = line.split("|").map((c) => c.trim());
         const k = Number(n?.replace(/\D/g, "")) - 1;
