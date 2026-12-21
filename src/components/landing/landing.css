@@ -6,14 +6,14 @@
 .lx [data-rv="wait"] { opacity: 0; transform: translateY(34px) scale(.97); }
 
 /* ---- textos palabra por palabra ---- */
-.lx-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .12em .08em .16em; margin: -.12em -.08em -.16em; }
+.lx-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: .12em .08em .3em; margin: -.12em -.08em -.3em; }
 .lx-w > span { display: inline-block; padding-right: .04em; }
 .lx-now .lx-w > span { animation: lx-up .85s var(--ease) calc(var(--i) * 85ms + 80ms) both; }
 .lx [data-rv] .lx-w > span { transition: transform .8s var(--ease) calc(var(--i) * 60ms); }
-.lx [data-rv="wait"] .lx-w > span { transform: translateY(115%) rotate(4deg); }
-@keyframes lx-up { from { transform: translateY(115%) rotate(4deg); } }
+.lx [data-rv="wait"] .lx-w > span { transform: translateY(140%) rotate(4deg); }
+@keyframes lx-up { from { transform: translateY(140%) rotate(4deg); } }
 /* Brillo que recorre las palabras doradas. */
-.lx-shine { background: linear-gradient(100deg, #d4aa55 35%, #fff6d8 50%, #d4aa55 65%) 100% 0 / 280% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lx-shine 5.5s ease-in-out infinite; }
+.lx-shine { padding-bottom: .28em; margin-bottom: -.28em; background: linear-gradient(100deg, #d4aa55 35%, #fff6d8 50%, #d4aa55 65%) 100% 0 / 280% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lx-shine 5.5s ease-in-out infinite; }
 .lx-now .lx-w > .lx-shine { animation: lx-up .85s var(--ease) calc(var(--i) * 85ms + 80ms) both, lx-shine 5.5s ease-in-out 1.4s infinite; }
 @keyframes lx-shine { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0 0; } }
 .lx-rot { display: inline-block; animation: lx-rot .5s var(--ease); }
