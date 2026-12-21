@@ -7,6 +7,9 @@ import { buildFaq, buildPolicies, buildPolicy, DEFAULT_ANSWERS, type RestPay, ty
 
 type Current = { policy: string; policies: string; faq: { q: string; a: string }[]; studio: boolean };
 
+/** Alto del cuadro según el texto, para leerlo entero sin desplazarse adentro. */
+const fit = (t: string) => Math.min(16, Math.max(2, t.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 36)), 0)));
+
 /** Una pregunta numerada con sus opciones. */
 function Q({ n, t, hint, children }: { n: number; t: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -201,10 +204,10 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
           <p className="muted text-[12.5px]">
             Se guarda: seña <b className="text-[var(--ink)]">{a.dep ? `${a.dep}%` : "no"}</b> · cambios hasta <b className="text-[var(--ink)]">{a.hours} h</b> antes · el cliente {a.self ? "puede" : "no puede"} cambiar solo. Tocá cualquier texto para corregirlo.
           </p>
-          {block("policy", "Política de turnos (se ve al reservar y pagar)", !!current.policy.trim(), <textarea value={policy} onChange={(e) => setPolicy(e.target.value)} maxLength={1000} rows={9} className={cell} />)}
+          {block("policy", "Política de turnos (se ve al reservar y pagar)", !!current.policy.trim(), <textarea value={policy} onChange={(e) => setPolicy(e.target.value)} maxLength={1000} rows={fit(policy)} className={cell} />)}
           {current.studio ? (
             <>
-              {block("policies", "Condiciones del local (sección de tu tienda)", !!current.policies.trim(), <textarea value={policies} onChange={(e) => setPolicies(e.target.value)} maxLength={1200} rows={11} className={cell} />)}
+              {block("policies", "Condiciones del local (sección de tu tienda)", !!current.policies.trim(), <textarea value={policies} onChange={(e) => setPolicies(e.target.value)} maxLength={1200} rows={fit(policies)} className={cell} />)}
               {block(
                 "faq",
                 "Preguntas frecuentes",
@@ -213,7 +216,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
                   {faq.map((f, i) => (
                     <div key={i} className="space-y-1 rounded-xl border border-[var(--hair)] p-2">
                       <input value={f.q} onChange={(e) => setFaq((xs) => xs.map((x, k) => (k === i ? { ...x, q: e.target.value } : x)))} maxLength={120} className={`${cell} font-semibold`} />
-                      <textarea value={f.a} onChange={(e) => setFaq((xs) => xs.map((x, k) => (k === i ? { ...x, a: e.target.value } : x)))} maxLength={400} rows={3} className={cell} />
+                      <textarea value={f.a} onChange={(e) => setFaq((xs) => xs.map((x, k) => (k === i ? { ...x, a: e.target.value } : x)))} maxLength={400} rows={fit(f.a)} className={cell} />
                     </div>
                   ))}
                 </div>,
