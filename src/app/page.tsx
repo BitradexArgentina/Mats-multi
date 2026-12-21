@@ -699,7 +699,7 @@ async function Price() {
   const all = SALE_GROUPS.flatMap((g) => g.keys.map(([k]) => k));
   const from = Math.min(...list.map(([, v]) => Number(v.price)));
   // La prueba gratis va primero: no es un plan permanente, dura los días que diga el Panel maestro.
-  const cards: [string, NonNullable<(typeof meta)[string]>][] = [["free", { label: "Gratis", hint: "Probá tu tienda con tu marca antes de pagar." }], ...list];
+  const cards: [string, NonNullable<(typeof meta)[string]>][] = [["free", { label: "Prueba gratis", hint: "Probá tu tienda con tu marca antes de pagar." }], ...list];
   return (
     <section id="planes" className="mx-auto max-w-6xl scroll-mt-6">
       <BillingProvider months={o.months}>

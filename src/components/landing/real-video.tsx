@@ -9,9 +9,10 @@ const STEPS: { at: number; t: string; d: string }[] = [
   { at: 12.41, t: "Completa sus datos", d: "Sin crear una cuenta ni descargar nada." },
   { at: 16.24, t: "Paga la seña", d: "Mercado Pago o transferencia, seña o pago total." },
   { at: 25.24, t: "Turno confirmado", d: "El negocio confirma el pago y cada cliente recibe su tarjeta de turno." },
-  { at: 31.24, t: "Le llega el mail", d: "Con el día, la hora, la dirección y el link para cambiarlo." },
+  { at: 31.24, t: "Le llega el WhatsApp", d: "Con el mensaje ya escrito: el negocio solo toca enviar." },
+  { at: 35.74, t: "Y también el mail", d: "Con el día, la hora, la dirección y el link para cambiarlo." },
 ];
-const END = 35.24;
+const END = 39.74;
 
 /** Una reserva real grabada en la tienda demo. Se descarga y arranca recién cuando se ve; cada paso se puede tocar. */
 export function RealVideo() {
@@ -92,7 +93,7 @@ export function RealVideo() {
             preload="none"
             onPlay={() => setOn(true)}
             onPause={() => setOn(false)}
-            aria-label="Grabación de una reserva real en la tienda demo Mats Studio: elegir servicio, día y horario, datos, seña, turno confirmado y mail."
+            aria-label="Grabación de una reserva real en la tienda demo Mats Studio: elegir servicio, día y horario, datos, seña, turno confirmado, WhatsApp y mail."
             className="block aspect-[600/1298] w-full rounded-[34px] bg-black object-cover"
           />
           <button type="button" onClick={toggle} aria-label={on ? "Pausar video" : "Reproducir video"} className="absolute inset-0 grid place-items-center rounded-[42px]">
