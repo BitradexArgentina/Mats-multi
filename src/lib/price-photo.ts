@@ -5,11 +5,12 @@ import { z } from "zod";
  * Regla: si un dato no está en la foto, queda vacío. Nunca se inventa.
  */
 /** Modelo principal (lee mejor letras chicas y columnas) y uno de respaldo si el principal falla. */
-export const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
-export const MODEL_FALLBACK = "@cf/meta/llama-3.2-11b-vision-instruct";
+// Medido 2026-12-21 con una lista real: Mistral Small 3.1 leyó 11/11 en 4,4 s; Llama 4 Scout 11/11 en 44 s; Gemma 3 y Llama 3.2 no leyeron nada.
+export const MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+export const MODEL_FALLBACK = "@cf/meta/llama-4-scout-17b-16e-instruct";
 export const MAX_PHOTOS = 3;
 /** Modelos permitidos (para comparar velocidad desde el panel de Mats). */
-export const MODELS = [MODEL, MODEL_FALLBACK, "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/google/gemma-3-12b-it"] as const;
+export const MODELS = [MODEL, MODEL_FALLBACK, "@cf/google/gemma-3-12b-it"] as const;
 export const PER_DAY = 10;
 
 export const PROMPT = `Leé esta lista de precios de un negocio de Argentina. Escribí SOLO un renglón por cada servicio o producto que tenga nombre y precio a la vista, con este formato exacto y nada más:

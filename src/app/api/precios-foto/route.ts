@@ -97,23 +97,16 @@ export async function PUT(req: Request) {
   }
 }
 
-/** Lee una foto: con el modelo elegido y, si falla, con el de respaldo. Devuelve los renglones o el motivo del error. */
+/** Lee una foto con el modelo elegido y, si falla, con el de respaldo. Devuelve los renglones o el motivo del error. */
 async function readOne(ai: Ai, model: string, image: string): Promise<PhotoRow[] | string> {
-  const msg = [{ role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image } }] }];
-  try {
-    const out = await ai.run(model, { messages: msg, max_tokens: 1200, temperature: 0 });
-    return parseReply(out);
-  } catch (e) {
-    console.error("precios-foto", model, e);
-  }
+  const messages = [{ role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image } }] }];
   let why = "";
-  for (const agree of [false, true]) {
+  for (const m of model === MODEL_FALLBACK ? [model] : [model, MODEL_FALLBACK]) {
     try {
-      if (agree) await ai.run(MODEL_FALLBACK, { prompt: "agree" });
-      const out = await ai.run(MODEL_FALLBACK, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 1200, temperature: 0 });
-      return parseReply(out);
+      return parseReply(await ai.run(m, { messages, max_tokens: 1200, temperature: 0 }));
     } catch (e) {
       why = String((e as Error)?.message ?? e);
+      console.error("precios-foto", m, why);
     }
   }
   return why;
