@@ -85,7 +85,7 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
   },
 ];
 
-/** Las partes de la academia vienen con la academia (igual que en hasFeature). La agenda para historias viene con todo plan que tiene turnero, incluso el gratis. */
+/** Las partes de la academia vienen con la academia (igual que en hasFeature). La agenda para historias viene con todo plan que tiene turnero, incluso el gratis. Reseñas en Google y cargar precios con una foto vienen en todos. */
 export const planHas = (on: readonly string[], f: string) =>
   f.startsWith("aca_")
     ? on.includes("academia")
