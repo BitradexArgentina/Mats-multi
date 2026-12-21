@@ -453,6 +453,7 @@ export function PricePhoto({
                       )}
                       {toConfirm > 0 && <span className="text-amber-200">· {toConfirm} {toConfirm === 1 ? "duración" : "duraciones"} en amarillo</span>}
                     </div>
+                    {err && <p className="text-center text-[13px] leading-snug text-red-300">{err}</p>}
                     <button type="button" onClick={save} disabled={step === "saving" || sorting || !n} className="btn btn-primary !min-h-12 w-full">
                       {step === "saving" ? "Guardando…" : `Cargar ${n} ${n === 1 ? word.slice(0, -1) : word}`}
                     </button>
@@ -517,7 +518,7 @@ export function PricePhoto({
                   </button>
                 </div>
               )}
-              {err && <p className="text-center text-sm text-red-300">{err}</p>}
+              {err && step !== "table" && step !== "saving" && <p className="text-center text-sm text-red-300">{err}</p>}
             </div>
           </div>,
           document.body,
