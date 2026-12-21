@@ -18,8 +18,13 @@ const Body = z.object({
   rows: z.array(z.object({ nombre: z.string().trim().min(1).max(120), duracion_min: z.number().int().nullable() })).min(1).max(60),
 });
 
-/** Redactor de las fichas (texto, sin imagen). */
-const WRITER = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+/**
+ * Redactor de las fichas (texto, sin imagen). Comparado 2026-12-21 con 12 servicios de uñas:
+ * Llama 3.3 70B dio frases distintas y con voseo en 10 s; Mistral Small repetía la misma frase; Llama 4 Scout tardó 53 s.
+ */
+const WRITER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+/** Adjetivos con género para el cliente: si aparecen, esa descripción no se usa (regla de lenguaje neutro). */
+const GENDER = /\b(relajad|renovad|hermos|lind|cansad)[oa]s?\b/i;
 
 export type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | "" };
 
@@ -94,7 +99,8 @@ export async function POST(req: Request) {
         const i = missing[k];
         // Una «frase» que solo repite el nombre no sirve: se deja vacía.
         if (i === undefined || !short || similarity(short, rows[i].nombre) >= 0.9) continue;
-        out[i] = { short: short.slice(0, 120), descr: (descr ?? "").slice(0, 400), dur: null, src: "ia" };
+        const d = (descr ?? "").trim();
+        out[i] = { short: GENDER.test(short) ? "" : short.slice(0, 120), descr: GENDER.test(d) ? "" : d.slice(0, 400), dur: null, src: "ia" };
       }
     } catch (e) {
       console.error("fichas", e);
