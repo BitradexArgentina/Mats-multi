@@ -392,7 +392,7 @@ async function Catalogo({
           servicios y productos visibles que permite tu plan. Lo que ocultás no cuenta.
         </p>
       )}
-      {!atLimit && photoOn(biz.slug) && <PricePhoto business={biz.id} />}
+      {!atLimit && photoOn(biz.slug) && <PricePhoto business={biz.id} photos={hasFeature(biz, "fotos")} />}
       {sp.error === "fotos" && <p className="card p-3 text-sm text-red-300">Cargaste más fotos de las que permite tu plan. Sacá alguna y guardá de nuevo.</p>}
       {sp.error === "limite" && (
         <p className="card p-3 text-sm text-red-300">

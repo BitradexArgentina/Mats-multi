@@ -2,13 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseReply } from "./price-photo.ts";
 
-test("lee el JSON del modelo y deja vacío lo que no está", () => {
+test("lee el JSON del modelo, deja vacío lo que no está y descarta lo que no tiene precio", () => {
   const out = parseReply({
-    response: 'Acá está: {"items":[{"nombre":"Lifting de pestañas","precio":"$18.000","duracion_min":60,"categoria":"Pestañas"},{"nombre":"Perfilado","precio":null,"duracion_min":null},{"nombre":"","precio":5000}]}',
+    response: 'Acá está: {"items":[{"nombre":"Lifting de pestañas","precio":"$18.000","duracion_min":60,"categoria":"Pestañas"},{"nombre":"Perfilado","precio":null,"duracion_min":null},{"nombre":"Todos los servicios incluyen","precio":null},{"nombre":"","precio":5000}]}',
   });
   assert.deepEqual(out, [
     { nombre: "Lifting de pestañas", precio: 18000, duracion_min: 60, categoria: "Pestañas" },
-    { nombre: "Perfilado", precio: null, duracion_min: null, categoria: "" },
   ]);
 });
 

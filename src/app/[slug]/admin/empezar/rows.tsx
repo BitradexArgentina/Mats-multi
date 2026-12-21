@@ -165,7 +165,7 @@ export function NewRows({ staff, room, start, bizId }: { staff: WzStaff[]; room:
 }
 
 /** Sube una foto (achicada a WebP) a la carpeta de la tienda y devuelve el link público. */
-async function upload(bizId: string, f: File) {
+export async function upload(bizId: string, f: File) {
   const blob = await shrink(f, 1400);
   const path = `${bizId}/items/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.webp`;
   const sb = createClient();

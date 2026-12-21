@@ -6,7 +6,7 @@
  *   Lifting de pestañas $18.000 60 min
  *   Extensiones clásicas - 25000 - 1 h 30
  */
-export type ParsedItem = { name: string; price: number; duration: number; category: string };
+export type ParsedItem = { name: string; price: number; duration: number; category: string; oldPrice?: number; photos?: string[] };
 
 const DUR = /(\d+(?:[.,]\d+)?)\s*(h|hs|hora|horas)\b(?:\s*(\d{1,2})\s*(?:m|min|mins|minutos)?\b)?|(\d{1,3})\s*(?:m|min|mins|minutos)\b/i;
 

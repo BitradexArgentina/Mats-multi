@@ -12,7 +12,8 @@ export const PROMPT = `Sos un lector de listas de precios de negocios de Argenti
 Leé SOLO lo que está escrito en la imagen y devolvé ÚNICAMENTE un JSON válido, sin texto antes ni después, con esta forma:
 {"items":[{"nombre":"","precio":null,"duracion_min":null,"categoria":""}]}
 Reglas:
-- Un elemento por cada servicio o producto con nombre visible.
+- Un elemento por cada servicio o producto que tenga nombre y precio a la vista.
+- NO son servicios (no los incluyas): títulos, encabezados, fechas, notas, aclaraciones, promociones o descuentos generales, ni lo que dice qué incluyen los servicios (por ejemplo «Todos los servicios incluyen…» y la lista que le sigue).
 - "precio": número entero en pesos, sin signos ni puntos de miles (ej. "$18.000" -> 18000). Si no se ve el precio, null.
 - "duracion_min": duración en minutos solo si está escrita (ej. "1 h 30" -> 90, "45 min" -> 45). Si no está escrita, null.
 - "categoria": el título de la sección donde aparece, si hay. Si no hay, "".
@@ -55,7 +56,8 @@ export function parseReply(raw: unknown): PhotoRow[] {
   const out: PhotoRow[] = [];
   for (const it of top.data.items) {
     const r = RowSchema.safeParse(it);
-    if (r.success && r.data.nombre) out.push(r.data);
+    // Sin precio no es un servicio (títulos, notas, «incluye…»): se descarta.
+    if (r.success && r.data.nombre && r.data.precio !== null) out.push(r.data);
   }
   return out;
 }
@@ -71,6 +73,8 @@ export const SaveSchema = z.object({
         precio: z.number().int().min(0).max(100_000_000).nullable(),
         duracion_min: z.number().int().min(5).max(600).nullable(),
         categoria: z.string().trim().max(60),
+        precio_anterior: z.number().int().min(0).max(100_000_000).nullable().default(null),
+        fotos: z.array(z.string().url().max(400)).max(2).default([]),
       }),
     )
     .min(1)

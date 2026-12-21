@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_PHOTOS, MODEL, PROMPT, SaveSchema, parseReply, type PhotoRow } from "@/lib/price-photo";
 import { insertParsed } from "@/lib/setup";
+import { supabaseUrl } from "@/lib/supabase/env";
 import type { Business } from "@/types/db";
 
 type Ai = { run: (model: string, input: unknown) => Promise<unknown> };
@@ -52,7 +53,6 @@ export async function POST(req: Request) {
       rows.push(...parseReply(out));
     } catch (e) {
       const msg = String((e as Error)?.message ?? e);
-      // La primera vez, Meta pide aceptar su licencia: se acepta una sola vez desde la cuenta.
       // Si falla, se acepta la licencia (pedido de Meta, una sola vez por cuenta) y se reintenta una vez.
       {
         try {
@@ -92,7 +92,15 @@ export async function PUT(req: Request) {
     const [done, total] = await insertParsed(
       supabase,
       biz as Business,
-      rows.map((r) => ({ name: r.nombre, price: r.precio ?? 0, duration: r.duracion_min ?? 60, category: r.categoria || "General" })),
+      rows.map((r) => ({
+        name: r.nombre,
+        price: r.precio ?? 0,
+        duration: r.duracion_min ?? 60,
+        category: r.categoria || "General",
+        oldPrice: r.precio_anterior ?? 0,
+        // Solo fotos subidas a la carpeta de esta tienda.
+        photos: r.fotos.filter((u) => u.startsWith(`${supabaseUrl}/storage/v1/object/public/media/${business}/`)),
+      })),
       { kind },
     );
     revalidatePath(`/${(biz as Business).slug}`, "layout");
