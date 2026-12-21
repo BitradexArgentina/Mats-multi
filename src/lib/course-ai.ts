@@ -35,6 +35,8 @@ Reglas:
 - Si el programa no separa módulos, agrupá las clases en módulos lógicos y ponelos en orden.
 - Si una clase no tiene título claro, usá el tema que trata.
 - PREGUNTAS: 3 a 5 preguntas que un interesado haría, respondidas SOLO con datos del programa (modalidad, duración, temario, para quién es). Si una respuesta no está en el programa, no pongas esa pregunta.
+- Voseo siempre: «vas a aprender», «sumá», «lográ» (nunca «aprenderás» ni «vos aprenderás»). Sin promesas de ingresos ni de resultados.
+- Respuestas de PREGUNTAS en oraciones completas y claras (ej.: «Es presencial, en 2 jornadas: sábado y domingo de 10 a 17 h.»).
 - Lenguaje neutro e inclusivo: «estudiantes», nunca «alumnas» ni «alumnos».`;
 
 export type CourseDraft = {
