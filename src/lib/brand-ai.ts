@@ -72,6 +72,14 @@ export function shortenPrompt(raw: Partial<BrandWriting>, keys: BrandKey[]): str
 ${keys.map((k) => `${rev[k]} (máx ${BRAND_FIELDS.find((f) => f.key === k)!.max} letras): ${raw[k]}`).join("\n")}`;
 }
 
+/** Saca género al hablarle al cliente (la IA a veces escribe «¿Listo para…?» o «Bienvenida»). */
+export function neutral(t: string): string {
+  return t
+    .replace(/¿\s*(list[oa]s?|preparad[oa]s?)\s+para\s+/gi, "¿Querés ")
+    .replace(/\b(list[oa]|preparad[oa])\s+para\s+/gi, "con ganas de ")
+    .replace(/\bbienvenid[oa]s?\b/gi, (m) => (m[0] === "B" ? "Te damos la bienvenida" : "te damos la bienvenida"));
+}
+
 export function parseBrand(raw: string, keepLong = false): BrandWriting {
   const out = Object.fromEntries(BRAND_FIELDS.map((f) => [f.key, ""])) as BrandWriting;
   for (const line of raw.replace(/\r/g, "").replace(/\*\*/g, "").split("\n")) {
@@ -81,7 +89,7 @@ export function parseBrand(raw: string, keepLong = false): BrandWriting {
     if (!k || out[k]) continue;
     const max = BRAND_FIELDS.find((f) => f.key === k)!.max;
     const v = m[2].replace(/^["«“]+|["»”]+$/g, "").replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
-    out[k] = keepLong ? v : cut(v, max);
+    out[k] = neutral(keepLong ? v : cut(v, max));
   }
   return out;
 }

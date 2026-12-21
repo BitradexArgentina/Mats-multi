@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { brandPrompt, cut, logoColors, parseBrand } from "./brand-ai.ts";
+import { brandPrompt, cut, logoColors, neutral, parseBrand } from "./brand-ai.ts";
 
 test("lee las líneas y respeta los máximos", () => {
   const w = parseBrand("FRASE: Tu momento de cuidado empieza acá mismo hoy\nBIENVENIDA: Reservá tu turno online en minutos.\nTARJETA_TAG: Uñas · Cuidado · Estilo\nSOBRE: Somos un estudio de uñas.\nCOSA: nada");
@@ -33,4 +33,10 @@ test("colores del logo: ignora fondo blanco y negro", () => {
   assert.equal(c.length, 1);
   assert.match(c[0], /^#[0-9a-f]{6}$/);
   assert.deepEqual(logoColors([255, 255, 255, 255, 0, 0, 0, 255]), []);
+});
+
+test("sin género para el cliente", () => {
+  assert.equal(neutral("¿Lista para relajarte? Reservá"), "¿Querés relajarte? Reservá");
+  assert.equal(neutral("Bienvenida a tu spa"), "Te damos la bienvenida a tu spa");
+  assert.equal(neutral("Estamos listos"), "Estamos listos");
 });
