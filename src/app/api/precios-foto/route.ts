@@ -46,17 +46,18 @@ export async function POST(req: Request) {
 
   const rows: PhotoRow[] = [];
   for (const f of files) {
-    const image = [...new Uint8Array(await f.arrayBuffer())];
+    const image = `data:${f.type || "image/jpeg"};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}`;
     try {
-      const out = await ai.run(MODEL, { prompt: PROMPT, image, max_tokens: 2048, temperature: 0 });
+      const out = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 2048, temperature: 0 });
       rows.push(...parseReply(out));
     } catch (e) {
       const msg = String((e as Error)?.message ?? e);
       // La primera vez, Meta pide aceptar su licencia: se acepta una sola vez desde la cuenta.
-      if (/agree|license/i.test(msg)) {
+      // Si falla, se acepta la licencia (pedido de Meta, una sola vez por cuenta) y se reintenta una vez.
+      {
         try {
           await ai.run(MODEL, { prompt: "agree" });
-          const out = await ai.run(MODEL, { prompt: PROMPT, image, max_tokens: 2048, temperature: 0 });
+          const out = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 2048, temperature: 0 });
           rows.push(...parseReply(out));
           continue;
         } catch (e2) {
