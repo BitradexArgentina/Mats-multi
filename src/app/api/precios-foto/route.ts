@@ -59,9 +59,13 @@ export async function POST(req: Request) {
           const out = await ai.run(MODEL, { prompt: PROMPT, image, max_tokens: 2048, temperature: 0 });
           rows.push(...parseReply(out));
           continue;
-        } catch {}
+        } catch (e2) {
+          console.error("precios-foto agree", e2);
+        }
       }
-      return Response.json({ error: "No se pudo leer la foto. Probá con otra más nítida." }, { status: 502 });
+      console.error("precios-foto", msg);
+      // detail: el motivo técnico corto, para poder ayudar si falla.
+      return Response.json({ error: "No se pudo leer la foto. Probá con otra más nítida.", detail: msg.slice(0, 200) }, { status: 502 });
     }
   }
   // Sin repetidos (misma lista en 2 fotos).
