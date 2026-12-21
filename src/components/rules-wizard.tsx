@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveRules } from "@/app/[slug]/admin/agenda/rules-actions";
-import { buildFaq, buildPolicies, buildPolicy, DEFAULT_ANSWERS, type CustomKey, type RestPay, type RulesAnswers, type RulesContext } from "@/lib/rules";
+import { buildFaq, depOf, buildPolicies, buildPolicy, DEFAULT_ANSWERS, type CustomKey, type RestPay, type RulesAnswers, type RulesContext } from "@/lib/rules";
 
 type Current = { policy: string; policies: string; faq: { q: string; a: string }[]; studio: boolean };
 
@@ -40,9 +40,13 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
   const set = (p: Partial<RulesAnswers>) => setA((x) => ({ ...x, ...p }));
 
   function review() {
-    setPolicy(buildPolicy(a));
-    setPolicies(buildPolicies(a, ctx));
-    setFaq(buildFaq(a, ctx));
+    // Si el dueño escribió su seña con un % (o «sin seña»), ese es el % que se cobra online.
+    const d = depOf(a.custom?.dep);
+    const b = d === null ? a : { ...a, dep: d };
+    if (b !== a) setA(b);
+    setPolicy(buildPolicy(b));
+    setPolicies(buildPolicies(b, ctx));
+    setFaq(buildFaq(b, ctx));
     // Lo que el dueño ya escribió no se pisa salvo que lo tilde.
     setUse({ policy: !current.policy.trim(), policies: !current.policies.trim(), faq: !current.faq.length });
     setStep("review");
@@ -230,7 +234,7 @@ export function RulesWizard({ slug, ctx, start, current }: { slug: string; ctx: 
       {step === "review" && (
         <>
           <p className="muted text-[12.5px]">
-            Se guarda: seña <b className="text-[var(--ink)]">{a.dep ? `${a.dep}%` : "no"}</b> · cambios hasta <b className="text-[var(--ink)]">{a.hours} h</b> antes · el cliente {a.self ? "puede" : "no puede"} cambiar solo. Tocá cualquier texto para corregirlo.
+            Se guarda: seña <b className="text-[var(--ink)]">{a.dep ? `${a.dep}%` : "no"}</b> · cambios hasta <b className="text-[var(--ink)]">{a.hours} h</b> antes · el cliente {a.self ? "puede" : "no puede"} cambiar solo. Tocá cualquier texto para corregirlo.{a.custom?.dep && depOf(a.custom.dep) === null && a.dep > 0 && <span className="mt-1 block text-amber-300">Ojo: al reservar online se cobra un porcentaje. Tu texto no dice un %, así que se cobra el {a.dep}% que estaba elegido. Si querés otro, volvé y tocá una opción o escribí el % en tu texto.</span>}
           </p>
           {block("policy", "Política de turnos (se ve al reservar y pagar)", !!current.policy.trim(), <textarea value={policy} onChange={(e) => setPolicy(e.target.value)} maxLength={1000} rows={fit(policy)} className={cell} />)}
           {current.studio ? (

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_ANSWERS, buildFaq, buildPolicies, buildPolicy, scheduleText } from "./rules.ts";
+import { DEFAULT_ANSWERS, buildFaq, buildPolicies, buildPolicy, depOf, scheduleText } from "./rules.ts";
 
 const on = (from: string, to: string) => ({ on: true, from, to });
 
@@ -43,4 +43,12 @@ test("las respuestas escritas reemplazan la frase de esa pregunta", () => {
   assert.match(p, /• Si llegás más de 10 minutos tarde, el turno se reprograma\./);
   assert.doesNotMatch(p, /tolerancia de 15/);
   assert.match(p, /El resto se abona/);
+});
+
+test("seña escrita: entiende % o sin seña, y no repite el % armado", () => {
+  assert.equal(depOf("Seña del 50% por transferencia"), 50);
+  assert.equal(depOf("No pedimos seña"), 0);
+  assert.equal(depOf("Seña de $5.000"), null);
+  const f = buildFaq({ ...DEFAULT_ANSWERS, custom: { dep: "Seña de $5.000 por transferencia." } }, { name: "X" });
+  assert.doesNotMatch(f[0].a, /30%/);
 });

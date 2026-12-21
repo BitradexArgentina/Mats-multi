@@ -41,6 +41,15 @@ export type RulesContext = {
   services?: boolean;
 };
 
+/** Seña escrita por el dueño → % para el cobro online (null = no se entiende un %, queda la opción elegida). */
+export function depOf(t: string | undefined): number | null {
+  if (!t) return null;
+  const s = t.toLowerCase();
+  if (/sin seña|no (pedimos|cobramos|hay|se pide|se cobra)[^.]*seña/.test(s)) return 0;
+  const m = s.match(/(\d{1,3})\s*%/);
+  return m && Number(m[1]) <= 100 ? Number(m[1]) : null;
+}
+
 export const DEFAULT_ANSWERS: RulesAnswers = { dep: 30, hours: 24, self: true, depFate: "favor", favorDays: 30, late: 15, noshow: "pierde", company: "menores", rest: ["efectivo", "transferencia"] };
 
 const PAY_LABEL: Record<RestPay, string> = { efectivo: "efectivo", transferencia: "transferencia", mp: "Mercado Pago", tarjeta: "tarjeta" };
@@ -140,7 +149,7 @@ export function buildFaq(a: RulesAnswers, ctx: RulesContext): { q: string; a: st
   const sched = scheduleText(ctx.days);
   const where = [ctx.address ? `Estamos en ${ctx.address}.` : "", sched ? `Atendemos ${sched.charAt(0).toLowerCase() + sched.slice(1)}.` : ""].filter(Boolean).join(" ");
   const faq: { q: string; a: string }[] = [
-    { q: "¿Cómo reservo un turno?", a: `Elegís el servicio, el día y el horario en esta página y confirmás tu reserva${a.dep > 0 ? ` abonando la seña del ${a.dep}%` : ""}. Al terminar te queda el link de tu turno.` },
+    { q: "¿Cómo reservo un turno?", a: `Elegís el servicio, el día y el horario en esta página y confirmás tu reserva${a.dep > 0 ? (a.custom?.dep ? " abonando la seña" : ` abonando la seña del ${a.dep}%`) : ""}. Al terminar te queda el link de tu turno.` },
     { q: "¿Hay que dejar seña?", a: a.dep > 0 ? `${p.sena} ${p.fate}`.trim() : p.sena },
     { q: "¿Puedo cambiar o cancelar mi turno?", a: p.change },
     { q: "¿Qué pasa si llego tarde?", a: p.late },
