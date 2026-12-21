@@ -1,6 +1,7 @@
 "use client";
 
 import { ColorPick } from "@/components/color-pick";
+import { logoColors } from "@/lib/brand-ai";
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +23,8 @@ type Props = {
   businessId: string;
   name: string;
   color: string;
+  /** En prueba: colores sacados del logo. */
+  beta?: boolean;
   logo?: string;
   cover?: string;
   photos: { url: string; label: string }[];
@@ -41,7 +44,7 @@ async function upload(businessId: string, blob: Blob) {
   return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
 }
 
-export function BrandMaker({ businessId, name: name0, color: color0, logo, cover, photos, rubro, action }: Props) {
+export function BrandMaker({ businessId, name: name0, color: color0, logo, cover, photos, rubro, action, beta }: Props) {
   const ownLogo = !!logo && !logo.startsWith("/brand/");
   const ownCover = !!cover && !cover.startsWith("/brand/");
   const [name, setName] = useState(name0);
@@ -63,6 +66,27 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
   const logoIn = useRef<HTMLInputElement>(null);
   const coverIn = useRef<HTMLInputElement>(null);
   const photoUrl = useMemo(() => (photoFile ? URL.createObjectURL(photoFile) : photo), [photoFile, photo]);
+  // Colores de tu logo (en prueba): se leen los píxeles del logo subido o del que ya tenía la tienda.
+  const [logoPal, setLogoPal] = useState<{ src: string; c: string[] }>({ src: "", c: [] });
+  const logoSrc = useMemo(() => (logoMode === "up" && logoFile ? URL.createObjectURL(logoFile) : logoMode === "keep" && ownLogo ? logo! : ""), [logoMode, logoFile, ownLogo, logo]);
+  useEffect(() => {
+    if (!beta || !logoSrc) return;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = c.height = 80;
+        const x = c.getContext("2d")!;
+        x.drawImage(img, 0, 0, 80, 80);
+        setLogoPal({ src: logoSrc, c: logoColors(x.getImageData(0, 0, 80, 80).data) });
+      } catch {
+        setLogoPal({ src: logoSrc, c: [] });
+      }
+    };
+    img.src = logoSrc;
+  }, [beta, logoSrc]);
+  const fromLogo = beta && logoSrc && logoPal.src === logoSrc ? logoPal.c : [];
 
   // Las fuentes de los estilos se cargan una vez (si no, el primer dibujo sale con la letra común).
   useEffect(() => {
@@ -126,6 +150,16 @@ export function BrandMaker({ businessId, name: name0, color: color0, logo, cover
           <input name="name" value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} required className={fieldCls} />
         </label>
         <ColorPick name="primary" value={color} onChange={setColor} title="Tu color" where="El color de los botones, los precios y los detalles de tu tienda (y de tu logo)." />
+        {beta && fromLogo.length > 0 && (
+          <div className="rounded-xl border border-[var(--gold-line)] p-2.5">
+            <span className="muted block text-[12.5px]">✨ Colores de tu logo (ya ajustados para que se lean sobre negro). Tocá uno:</span>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {fromLogo.map((c) => (
+                <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Usar ${c}`} className={`h-10 w-10 rounded-full border-2 ${color.toLowerCase() === c ? "border-white" : "border-transparent"}`} style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <section className="space-y-3">

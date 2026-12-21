@@ -4,6 +4,7 @@ import { RulesWizard } from "@/components/rules-wizard";
 import { hasFeature } from "@/lib/features";
 import { Suspense } from "react";
 import Loading from "@/app/[slug]/admin/loading";
+import { BrandWriter } from "@/components/brand-writer";
 import { BrandMaker } from "@/components/brand-maker";
 import { NoAccess, Save } from "@/components/form";
 import { requireMember } from "@/lib/admin";
@@ -229,7 +230,16 @@ function Marca({ slug, biz }: { slug: string; biz: Business }) {
         <h1 className="title-grad text-3xl">Tu logo y tu banner</h1>
         <p className="muted text-sm">¿No tenés logo? Elegí uno de los 6 estilos que armamos con tu nombre. El banner es la foto grande de arriba de tu tienda: elegí una foto y le ponemos tu nombre.</p>
       </div>
-      <BrandMaker businessId={biz.id} name={biz.name} color={color} logo={biz.brand?.logo} cover={biz.brand?.cover} photos={photos} rubro={rubro} action={stepMarca.bind(null, slug)} />
+      {betaOn(slug) && (
+        <BrandWriter
+          slug={slug}
+          business={biz.id}
+          name={biz.name}
+          rubro={RUBROS.find((r) => r.slug === rubro)?.label ?? ""}
+          current={{ headline: biz.brand?.headline, welcome: biz.brand?.welcome, wkpro: biz.brand?.wkpro, about: biz.brand?.studio?.about, ...biz.brand?.texts }}
+        />
+      )}
+      <BrandMaker businessId={biz.id} name={biz.name} color={color} logo={biz.brand?.logo} cover={biz.brand?.cover} photos={photos} rubro={rubro} action={stepMarca.bind(null, slug)} beta={betaOn(slug)} />
     </div>
   );
 }

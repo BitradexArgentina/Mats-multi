@@ -1,4 +1,7 @@
 import { BgAdvice } from "@/components/bg-advice";
+import { BrandWriter } from "@/components/brand-writer";
+import { betaOn } from "@/lib/beta";
+import { RUBROS } from "@/lib/rubros";
 import { oops } from "@/lib/oops";
 import { refreshStore } from "@/lib/business";
 import Link from "next/link";
@@ -132,6 +135,16 @@ async function Marca({
           Cada casillero tiene un <b>celular chiquito</b>: la parte <b className="brand">dorada</b> es donde se ve eso en tu tienda. Cambiá, tocá <b>Guardar</b> y después <b>Ver mi tienda</b> para verla como la ven tus clientes.
         </span>
       </div>
+      {betaOn(slug) && (
+        <BrandWriter
+          slug={slug}
+          business={biz.id}
+          name={biz.name}
+          rubro={RUBROS.find((r) => r.slug === biz.brand?.wz?.rubro)?.label ?? ""}
+          current={{ headline: biz.brand?.headline, welcome: biz.brand?.welcome, wkpro: biz.brand?.wkpro, about: biz.brand?.studio?.about, ...biz.brand?.texts }}
+          reload
+        />
+      )}
       <FormTabs labels={["🖼️ Fotos", "🎨 Diseño", "✍️ Textos", "📞 Contacto"]}>
         <div className="space-y-3">
           <Spot zone="title" title="Nombre de tu negocio" where="Es el título grande de tu tienda (si no ponés otro en Textos) y el nombre en los mensajes.">
