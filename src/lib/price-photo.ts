@@ -4,7 +4,9 @@ import { z } from "zod";
  * «Cargar con una foto»: lo que la IA lee de la foto de una lista de precios.
  * Regla: si un dato no está en la foto, queda vacío. Nunca se inventa.
  */
-export const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+/** Modelo principal (lee mejor letras chicas y columnas) y uno de respaldo si el principal falla. */
+export const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+export const MODEL_FALLBACK = "@cf/meta/llama-3.2-11b-vision-instruct";
 export const MAX_PHOTOS = 3;
 export const PER_DAY = 10;
 
@@ -16,7 +18,8 @@ Reglas:
 - NO son servicios (no los incluyas): títulos, encabezados, fechas, notas, aclaraciones, promociones o descuentos generales, ni lo que dice qué incluyen los servicios (por ejemplo «Todos los servicios incluyen…» y la lista que le sigue).
 - "precio": número entero en pesos, sin signos ni puntos de miles (ej. "$18.000" -> 18000). Si no se ve el precio, null.
 - "duracion_min": duración en minutos solo si está escrita (ej. "1 h 30" -> 90, "45 min" -> 45). Si no está escrita, null.
-- "categoria": el título de la sección donde aparece, si hay. Si no hay, "".
+- Cada precio va con el nombre que está en su MISMO renglón. Si un renglón no tiene precio, no lo incluyas.
+- "categoria": el título de la sección donde aparece (ej. «Uñas», «Pestañas»), si hay. Los encabezados de columna como «Precio» o «Valor» NO son categorías. Si no hay sección, "".
 - No inventes, no completes ni estimes datos que no estén en la imagen.
 - Si la imagen no es una lista de precios, devolvé {"items":[]}.`;
 

@@ -9,10 +9,12 @@ import { suggestOld, upload } from "@/app/[slug]/admin/empezar/rows";
 type Row = { nombre: string; precio: number | null; duracion_min: number | null; categoria: string; precio_anterior: number | null; fotos: string[] };
 const money = (n: number) => `$${n.toLocaleString("es-AR")}`;
 
-/** Achica a 1600 px de lado y la pasa a JPEG (lo que mejor lee la IA). */
+/** Deja la foto entre 1200 y 1600 px de lado y la pasa a JPEG (lo que mejor lee la IA). */
 async function toJpeg(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  // Entre 1200 y 1600 px: las fotos chicas se agrandan un poco para que la IA lea mejor.
+  const side = Math.max(bmp.width, bmp.height);
+  const k = Math.min(1600 / side, Math.max(1, 1200 / side));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k);
   c.height = Math.round(bmp.height * k);

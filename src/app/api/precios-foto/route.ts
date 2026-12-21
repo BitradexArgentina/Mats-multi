@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_PHOTOS, MODEL, PROMPT, SaveSchema, parseReply, type PhotoRow } from "@/lib/price-photo";
+import { MAX_PHOTOS, MODEL, MODEL_FALLBACK, PROMPT, SaveSchema, parseReply, type PhotoRow } from "@/lib/price-photo";
 import { insertParsed } from "@/lib/setup";
 import { supabaseUrl } from "@/lib/supabase/env";
 import type { Business } from "@/types/db";
@@ -49,21 +49,31 @@ export async function POST(req: Request) {
   for (const f of files) {
     const image = `data:${f.type || "image/jpeg"};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}`;
     try {
-      const out = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 2048, temperature: 0 });
+      // Llama 4 Scout recibe la imagen dentro del mensaje.
+      const out = await ai.run(MODEL as Parameters<Ai["run"]>[0], {
+        messages: [{ role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image } }] }],
+        max_tokens: 2048,
+        temperature: 0,
+      } as never);
       rows.push(...parseReply(out));
+      continue;
     } catch (e) {
-      const msg = String((e as Error)?.message ?? e);
-      // Si falla, se acepta la licencia (pedido de Meta, una sola vez por cuenta) y se reintenta una vez.
-      {
-        try {
-          await ai.run(MODEL, { prompt: "agree" });
-          const out = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 2048, temperature: 0 });
-          rows.push(...parseReply(out));
-          continue;
-        } catch (e2) {
-          console.error("precios-foto agree", e2);
-        }
+      console.error("precios-foto scout", e);
+    }
+    // Respaldo: Llama 3.2 Vision (la primera vez pide aceptar la licencia de Meta).
+    let msg = "";
+    for (const agree of [false, true]) {
+      try {
+        if (agree) await ai.run(MODEL_FALLBACK, { prompt: "agree" });
+        const out = await ai.run(MODEL_FALLBACK, { messages: [{ role: "user", content: PROMPT }], image, max_tokens: 2048, temperature: 0 });
+        rows.push(...parseReply(out));
+        msg = "";
+        break;
+      } catch (e) {
+        msg = String((e as Error)?.message ?? e);
       }
+    }
+    if (msg) {
       console.error("precios-foto", msg);
       // detail: el motivo técnico corto, para poder ayudar si falla.
       return Response.json({ error: "No se pudo leer la foto. Probá con otra más nítida.", detail: msg.slice(0, 200) }, { status: 502 });
