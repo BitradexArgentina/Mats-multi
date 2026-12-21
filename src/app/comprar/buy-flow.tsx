@@ -59,7 +59,7 @@ export function BuyFlow({ plans, mp, wa, months, bank, tpct = 3 }: { plans: BuyP
   const [done, setDone] = useState<{ url: string } | null>(null);
   const hasBank = Boolean(bank.alias || bank.cbu);
 
-  // Plan y profesionales extra que vienen de la página de ventas (?plan=pro&extra=1).
+  // Plan y profesionales extra que vienen de la página de ventas (?plan=pro&extra=1&anual=1).
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const p = q.get("plan");
@@ -67,9 +67,10 @@ export function BuyFlow({ plans, mp, wa, months, bank, tpct = 3 }: { plans: BuyP
     const t = setTimeout(() => {
       if (p && plans.some((v) => v.k === p)) setK(p);
       if (x) setExtra(x);
+      if (q.get("anual") === "1" && months < 12) setYear(true);
     }, 0);
     return () => clearTimeout(t);
-  }, [plans]);
+  }, [plans, months]);
   // Al volver atrás con el navegador, vuelve al paso anterior en vez de salir.
   useEffect(() => {
     const on = () => setStep(Number(location.hash.replace("#paso", "")) || 1);
