@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { getAi, member, replyText } from "@/lib/ai-server";
-import { MODEL } from "@/lib/price-photo";
 import { RUBROS } from "@/lib/rubros";
 import { bestTemplate, similarity, type TemplateItem } from "@/lib/service-match";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -14,8 +13,13 @@ import { createPublicClient } from "@/lib/supabase/public";
 const Body = z.object({
   business: z.string().uuid(),
   rubro: z.string().max(40).default(""),
+  /** Solo para comparar redactores. */
+  m: z.enum(["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"]).optional(),
   rows: z.array(z.object({ nombre: z.string().trim().min(1).max(120), duracion_min: z.number().int().nullable() })).min(1).max(60),
 });
+
+/** Redactor de las fichas (texto, sin imagen). */
+const WRITER = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 
 export type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | "" };
 
@@ -39,7 +43,8 @@ ${names.map((n, i) => `${i + 1}. ${n}`).join("\n")}`;
 export async function POST(req: Request) {
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Datos inválidos." }, { status: 400 });
-  const { business, rubro, rows } = body.data;
+  const { business, rubro, rows, m } = body.data;
+  const t0 = Date.now();
   const { supabase, ok } = await member(business);
   if (!ok) return Response.json({ error: "No tenés acceso a esta tienda." }, { status: 403 });
 
@@ -82,7 +87,7 @@ export async function POST(req: Request) {
   const ai = missing.length ? await getAi() : undefined;
   if (ai) {
     try {
-      const res = await ai.run(MODEL, { messages: [{ role: "user", content: PROMPT(name, missing.map((i) => rows[i].nombre)) }], max_tokens: 2000, temperature: 0.5 });
+      const res = await ai.run(m ?? WRITER, { messages: [{ role: "user", content: PROMPT(name, missing.map((i) => rows[i].nombre)) }], max_tokens: 2000, temperature: 0.5 });
       for (const line of replyText(res).split("\n")) {
         const [n, short, descr] = line.split("|").map((c) => c.trim());
         const k = Number(n?.replace(/\D/g, "")) - 1;
@@ -95,5 +100,5 @@ export async function POST(req: Request) {
       console.error("fichas", e);
     }
   }
-  return Response.json({ fichas: out });
+  return Response.json({ fichas: out, ms: Date.now() - t0 });
 }
