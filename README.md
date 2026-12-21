@@ -76,3 +76,4 @@ Marcados con `SUPUESTO:` en el SQL. Ver también el documento de análisis.
 ## Versiones de prueba
 
 Cada push a una rama que no es la de producción arma una versión de prueba en Cloudflare (comando de vista previa: `WRANGLER_CI_MATCH_TAG= npx opennextjs-cloudflare upload`). Usa la misma base que la real y no escribe la copia KV de la página de ventas.
+Requiere «Builds para ramas de vista previa» y «URL de vista previa» (pestaña Dominios) activados en Cloudflare.
