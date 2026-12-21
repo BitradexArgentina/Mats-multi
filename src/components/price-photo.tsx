@@ -551,6 +551,9 @@ function RowFotos({ bizId, fotos, max, onSet }: { bizId: string; fotos: string[]
   );
 }
 
+/** Alto del cuadro según el texto, para leer la ficha entera sin desplazarse dentro. */
+const fit = (t: string) => Math.min(12, Math.max(3, t.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 34)), 0)));
+
 /** Ficha del servicio con los mismos puntos que Servicios → editar → «Ficha completa» (lib/sections.ts). */
 function FichaEdit({ r, onChange, cell, lbl, fotos }: { r: Row; onChange: (p: Partial<Row>) => void; cell: string; lbl: string; fotos: React.ReactNode }) {
   const { text, sheet } = readSheet(r.descripcion);
@@ -571,12 +574,12 @@ function FichaEdit({ r, onChange, cell, lbl, fotos }: { r: Row; onChange: (p: Pa
       </label>
       <label className="block">
         <span className={lbl}>Descripción</span>
-        <textarea value={text} onChange={(e) => put(e.target.value, sheet)} maxLength={1000} rows={3} placeholder="En qué consiste y para quién es ideal" className={cell} />
+        <textarea value={text} onChange={(e) => put(e.target.value, sheet)} maxLength={1000} rows={fit(text)} placeholder="En qué consiste y para quién es ideal" className={cell} />
       </label>
       {SHEET.filter((f) => f.k !== "contra").map((f) => (
         <label key={f.k} className="block">
           <span className={lbl}>{f.t}</span>
-          <textarea value={sheet[f.k] ?? ""} onChange={(e) => put(text, { ...sheet, [f.k]: e.target.value })} maxLength={600} rows={3} placeholder={f.ph} className={cell} />
+          <textarea value={sheet[f.k] ?? ""} onChange={(e) => put(text, { ...sheet, [f.k]: e.target.value })} maxLength={600} rows={fit(sheet[f.k] ?? "")} placeholder={f.ph} className={cell} />
         </label>
       ))}
       {fotos}
