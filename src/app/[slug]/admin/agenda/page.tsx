@@ -13,6 +13,7 @@ import { BlockForm } from "../block-form";
 import { BookingList } from "../booking-card";
 import { HiddenList } from "./hidden-list";
 import { betaOn } from "@/lib/beta";
+import { RulesWizard } from "@/components/rules-wizard";
 import { bookingViews } from "../turnos-data";
 import { hasFeature } from "@/lib/features";
 import { Caja, Espera, Retoques, Semana, Stats } from "./extra";
@@ -193,6 +194,14 @@ async function Turnos({
       {s === "config" ? (
         owner ? (
           <>
+            {betaOn(slug) && (
+              <RulesWizard
+                slug={slug}
+                ctx={{ name: biz.name, address: biz.contact?.address, days: biz.booking.days, transfer: !!biz.payments?.transfer, mp: !!(biz.payments?.mp || biz.payments?.mpauto) }}
+                start={{ ...(typeof biz.booking.dep === "number" ? { dep: biz.booking.dep } : {}), ...(biz.booking.change_hours ? { hours: biz.booking.change_hours } : {}), ...(biz.booking.self ? { self: !!biz.booking.self.on } : {}) }}
+                current={{ policy: biz.booking.policy ?? "", policies: biz.brand.studio?.policies ?? "", faq: biz.brand.studio?.faq ?? [], studio: hasFeature(biz, "studio") }}
+              />
+            )}
             <AgendaConfig slug={slug} biz={biz} />
             <CareConfig slug={slug} biz={biz} supabase={supabase} />
             <StaffHoursEditor slug={slug} biz={biz} staff={(staffRows ?? []) as Staff[]} saved={typeof sp.ok === "string" ? sp.ok : undefined} />
