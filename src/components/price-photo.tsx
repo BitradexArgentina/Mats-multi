@@ -372,7 +372,7 @@ export function PricePhoto({
                           <>✓ Revisamos tus {rows.length} servicios y están todos completos. Si querés, miralos igual.</>
                         ) : (
                           <>
-                            Revisamos tus {rows.length} servicios: <b>{nDoubt} para mirar</b>, los otros {rows.length - nDoubt} están completos.
+                            ✨ Para que no revises uno por uno: de tus {rows.length} servicios, <b>solo {nDoubt} tienen algo para corregir</b> (abajo te decimos qué). Los otros {rows.length - nDoubt} ya están listos.
                           </>
                         )}
                       </span>
