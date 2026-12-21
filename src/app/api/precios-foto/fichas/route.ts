@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getAi, member, replyText } from "@/lib/ai-server";
 import { MODEL } from "@/lib/price-photo";
 import { RUBROS } from "@/lib/rubros";
-import { bestTemplate, type TemplateItem } from "@/lib/service-match";
+import { bestTemplate, similarity, type TemplateItem } from "@/lib/service-match";
 import { createPublicClient } from "@/lib/supabase/public";
 
 /**
@@ -20,7 +20,7 @@ const Body = z.object({
 export type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | "" };
 
 const PROMPT = (store: string, names: string[]) => `Sos redactor de una tienda online argentina («${store}»). Para cada servicio de la lista escribí:
-- una frase corta de venta (máximo 90 caracteres)
+- una frase corta de venta (máximo 90 caracteres) que NO repita el nombre del servicio
 - una descripción de 1 o 2 oraciones (máximo 220 caracteres) que diga en general en qué consiste.
 Reglas:
 - Español de Argentina con «vos»: «lucí», «cuidá», «date», «disfrutá» (nunca «luce», «cuida», «añade», «lleva»).
@@ -83,7 +83,8 @@ export async function POST(req: Request) {
         const [n, short, descr] = line.split("|").map((c) => c.trim());
         const k = Number(n?.replace(/\D/g, "")) - 1;
         const i = missing[k];
-        if (i === undefined || !short) continue;
+        // Una «frase» que solo repite el nombre no sirve: se deja vacía.
+        if (i === undefined || !short || similarity(short, rows[i].nombre) >= 0.9) continue;
         out[i] = { short: short.slice(0, 120), descr: (descr ?? "").slice(0, 400), dur: null, src: "ia" };
       }
     } catch (e) {
