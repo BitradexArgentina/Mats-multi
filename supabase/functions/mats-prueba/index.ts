@@ -2,6 +2,7 @@
 // 1) Bienvenida con los accesos: la base la pide al crear la tienda ({signup}). Si Brevo falla, vuelve a la cola
 //    y el cron 'mats-aca-mail-retry' la reintenta.
 // 2) Secuencia de venta (cron 'mats-prueba', 1 vez por día): d1, d3, d7 (mitad), d12 (faltan 3), fin, r1/r3/r7.
+// 3) Tiendas Gratis sin uso: dos avisos y, si nadie vuelve, se pausan (idle_due / idle_pause). Nunca se borran solas.
 //    Uno por tienda y por paso. Cada mail lleva los planes con nombre y precio del panel maestro.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -59,7 +60,7 @@ ${rows.map(([k, v]) => {
 </div>`;
 }
 
-type Ctx = { name: string; slug: string; left: number; turnos: number; servicios: number; logo: boolean; early: number; grace: number; tier: string; meta: Meta; days: number; wiz: number | null };
+type Ctx = { name: string; slug: string; left: number; turnos: number; servicios: number; logo: boolean; early: number; grace: number; tier: string; meta: Meta; days: number; wiz: number | null; free: string };
 
 function mail(k: string, c: Ctx) {
   const shop = `${SITE}/${c.slug}`;
@@ -106,11 +107,11 @@ function mail(k: string, c: Ctx) {
         (earlyTxt ? p(earlyTxt) : "") + plansBox(c.meta, c.tier, c.early) + btn("Activar mi plan", panel)) };
     case "fin":
       return { subject: `Hoy termina tu prueba gratis`, html: shell(h1(`Hoy es el último día de tu prueba`) +
-        p(`Mañana tu tienda deja de recibir reservas. Si la activás hoy, todo sigue igual: tus servicios, tus clientes, tus turnos y tu link.`) +
+        p(c.free || `Mañana tu tienda deja de recibir reservas. Si la activás hoy, todo sigue igual: tus servicios, tus clientes, tus turnos y tu link.`) +
         (earlyTxt ? p(earlyTxt) : "") + plansBox(c.meta, c.tier, c.early) + btn("Activar mi plan", panel)) };
     case "r1":
       return { subject: `${c.name} sigue abierta ${c.grace} días más`, html: shell(h1(`Te dejamos la tienda abierta unos días`) +
-        p(`Tu prueba terminó, pero para que no pierdas reservas te damos <b>${c.grace} días de gracia</b>. Activá tu plan y sigue todo sin cortes.`) +
+        p(`Tu prueba terminó, pero para que no pierdas reservas te damos <b>${c.grace} días de gracia</b>. Activá tu plan y sigue todo sin cortes.`) + (c.free ? p(c.free) : "") +
         plansBox(c.meta, c.tier, 0) + btn("Activar mi plan", panel)) };
     case "r3":
       return { subject: `${c.name} está en pausa (no se borró nada)`, html: shell(h1(`Tu tienda está en pausa`) +
@@ -180,6 +181,11 @@ ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
   const now = Date.now();
   let sent = 0;
+  // Plan Gratis: a dónde va la tienda si no activa un plan (las de solo academia se pausan). Sin el plan, texto de siempre.
+  const { data: g } = await sb.rpc("gratis_cfg");
+  const freeTxt = g?.on
+    ? `Si no activás un plan, tu tienda pasa sola al plan <b>${esc(g.label)}</b>, sin costo: ${g.max_turnos > 0 ? `hasta ${g.max_turnos} turnos por mes` : "turnos sin límite"} y ${g.max_items > 0 ? `${g.max_items} servicios` : "servicios sin límite"}. Los lugares son limitados. Con un plan pago seguís con todo lo que usaste en la prueba.`
+    : "";
   for (const r of rows ?? []) {
     if (!r.email) continue;
     const k = step(r.created_at, r.active_until, now);
@@ -191,7 +197,7 @@ ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu
     const c: Ctx = {
       name: r.name, slug: r.slug, turnos: r.turnos ?? 0, servicios: r.servicios ?? 0, logo: !!r.logo, grace: pc?.grace_days ?? 0,
       left: r.active_until ? (new Date(r.active_until).getTime() - now) / DAY : 99,
-      early: ["d12", "fin"].includes(k) ? (pc?.early_pct ?? 0) : 0, tier: r.tier ?? "pro", meta, days: pc?.trial_days ?? 15, wiz,
+      early: ["d12", "fin"].includes(k) ? (pc?.early_pct ?? 0) : 0, tier: r.tier ?? "pro", meta, days: pc?.trial_days ?? 15, wiz, free: r.tier === "academia" ? "" : freeTxt,
     };
     // Mails de venta: solo si queda cupo en el día (los accesos, claves y recordatorios tienen prioridad).
     // Si no hay cupo, no se marca y sale mañana.
@@ -203,5 +209,32 @@ ${field("Usuario", esc(r.email))}${field("Clave", esc(r.pass), true)}${field("Tu
     if (dup) continue;
     if (await send(key, sender, r.email, m.subject, m.html)) sent++;
   }
-  return Response.json({ ok: true, sent, total: rows?.length ?? 0 });
+
+  // 3) Tiendas Gratis sin uso. El aviso se marca solo si el mail salió: sin aviso nunca se pausa.
+  let idle = 0;
+  const { data: due } = await sb.rpc("idle_due");
+  for (const r of due ?? []) {
+    const { data: can, error: ce } = await sb.rpc("mail_take", { p_kind: "sin_uso", p_prio: false });
+    if (!ce && can === false) break;
+    const last = r.step === "idle2";
+    const html = shell(h1(last ? `${esc(r.name)} se va a pausar` : `¿Seguimos con ${esc(r.name)}?`) +
+      p(last
+        ? `Hace ${r.days} días que tu tienda no tiene movimiento. Si nadie la usa, <b>en unos ${r.left_days} días se pausa</b> para dejarle el lugar a otro negocio. No se borra nada: podés reabrirla desde tu panel.`
+        : `Hace ${r.days} días que no entrás a tu tienda ni recibís turnos. Tu plan es sin costo y sigue activo, pero las tiendas sin uso se pausan para dejar lugar a otras.`) +
+      p(`<b>Para mantenerla abierta alcanza con entrar a tu panel.</b> Si te trabaste con algo, respondé este mail y te ayudo.`) +
+      btn("Entrar a mi panel", `${SITE}/login?next=/${r.slug}/admin`));
+    if (!(await send(key, sender, r.email, last ? `${r.name}: tu tienda se va a pausar por falta de uso` : `${r.name}: ¿seguís usando tu tienda?`, html))) continue;
+    await sb.from("trial_mails").upsert({ business_id: r.id, step: r.step, sent_at: new Date().toISOString() });
+    idle++;
+  }
+  const { data: off } = await sb.rpc("idle_pause");
+  for (const r of off ?? []) {
+    if (!r.email) continue;
+    const { data: can, error: ce } = await sb.rpc("mail_take", { p_kind: "sin_uso", p_prio: false });
+    if (!ce && can === false) break;
+    await send(key, sender, r.email, `${r.name} quedó en pausa (no se borró nada)`, shell(h1(`Tu tienda quedó en pausa`) +
+      p(`Pausamos <b>${esc(r.name)}</b> porque no tuvo uso. Tus servicios, fotos y clientes siguen guardados.`) +
+      p(`Si querés volver, entrá a tu panel y tocá «Reabrir mi tienda».`) + btn("Reabrir mi tienda", `${SITE}/login?next=/${r.slug}/admin`)));
+  }
+  return Response.json({ ok: true, sent, total: rows?.length ?? 0, idle, paused: off?.length ?? 0 });
 });

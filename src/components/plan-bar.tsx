@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AbonoPay } from "@/components/abono-pay";
+import { GratisBar } from "@/components/gratis-bar";
 import { Soc } from "@/components/icons";
-import type { matsOffer } from "@/lib/business";
+import { gratisOffer, type matsOffer } from "@/lib/business";
 import { daysLeft, isLive } from "@/lib/features";
 import { formatPrice } from "@/lib/format";
 import type { createClient } from "@/lib/supabase/server";
@@ -16,6 +17,7 @@ type Sb = Awaited<ReturnType<typeof createClient>>;
  * El detalle completo (1 año, transferencia, plan siguiente) está en Mi cuenta → Plan.
  */
 export async function PlanBar({ slug, biz, offer, supabase }: { slug: string; biz: Business; offer: Awaited<ReturnType<typeof matsOffer>>; supabase: Sb }) {
+  if (biz.plan === "gratis") return <GratisBar slug={slug} biz={biz} supabase={supabase} />;
   const left = daysLeft(biz);
   if (left == null) return null;
   // Compra desde la página de ventas sin pago acreditado: no es una prueba gratis (el aviso completo está en el panel).
@@ -24,7 +26,7 @@ export async function PlanBar({ slug, biz, offer, supabase }: { slug: string; bi
   const live = isLive(biz);
   // Fuera de la prueba solo avisamos los últimos 5 días.
   if (!trial && live && left > 5) return null;
-  const { data: q } = await supabase.rpc("abono_quote", { p_business: biz.id });
+  const [{ data: q }, gratis] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), trial && biz.tier !== "academia" ? gratisOffer() : null]);
   const n = (x: number) => `${x} ${x === 1 ? "día" : "días"}`;
   let tone = "border-[var(--gold-line)]";
   let dot = "bg-[var(--pk)]";
@@ -36,7 +38,8 @@ export async function PlanBar({ slug, biz, offer, supabase }: { slug: string; bi
   } else if (left <= 0) {
     tone = "border-amber-300/45";
     dot = "bg-amber-300";
-    title = `${trial ? "Terminó tu prueba" : "Venció tu plan"} · abierta ${n(Math.max(1, offer.grace + left))} más`;
+    const more = n(Math.max(1, offer.grace + left));
+    title = gratis?.open ? `Terminó tu prueba · en ${more} pasás al plan ${gratis.label}` : `${trial ? "Terminó tu prueba" : "Venció tu plan"} · abierta ${more} más`;
   } else if (trial) {
     title = (
       <>

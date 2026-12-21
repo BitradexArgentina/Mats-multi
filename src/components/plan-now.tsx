@@ -10,7 +10,7 @@ type Sb = Awaited<ReturnType<typeof createClient>>;
 
 /** Inicio, plan pago: el plan vigente (sin «prueba gratis») y una invitación al plan siguiente con su precio. */
 export async function PlanNow({ slug, biz, supabase }: { slug: string; biz: Business; supabase: Sb }) {
-  if (biz.plan === "free") return null;
+  if (biz.plan !== "pro") return null;
   const [{ data }, defs] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), planDefaults()]);
   const q = (data ?? null) as AbonoQuote | null;
   if (!q?.live) return null;

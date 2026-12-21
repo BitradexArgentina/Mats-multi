@@ -89,7 +89,10 @@ export function SignupForm() {
         const f = new FormData(e.currentTarget);
         setErr("");
         setState("sending");
-        const ref = new URLSearchParams(window.location.search).get("ref");
+        let ref = new URLSearchParams(window.location.search).get("ref");
+        try {
+          ref ||= sessionStorage.getItem("mats-ref");
+        } catch {}
         const email = String(f.get("email") ?? "").trim().toLowerCase();
         const { data, error } = await createClient().rpc("signup_trial", {
           p_business: name,

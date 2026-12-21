@@ -18,6 +18,14 @@ Deno.serve(async (req: Request) => {
   if (!key || !sender) return Response.json({ ok: true, skip: "sin_brevo" });
 
   const body = await req.json().catch(() => ({}));
+  // Cuenta el mail en el cupo del día y, si la tienda es del plan Gratis, en su tope del mes. false = no se manda.
+  // Si la base todavía no tiene el contador, sale igual.
+  const canMail = async (slug: string, kind: string, prio = true) => {
+    const { data, error } = await sb.rpc("mail_take_biz", { p_slug: slug, p_kind: kind, p_prio: prio });
+    if (!error) return data !== false;
+    const old = await sb.rpc("mail_take", { p_kind: kind, p_prio: prio });
+    return old.error ? true : old.data !== false;
+  };
   // Reservas por transferencia sin comprobante: aviso (15 min) y horario liberado (30 min).
   if (body?.nowa) {
     const { data: list } = await sb.rpc("nowa_mail_take", { p_limit: 50 });
@@ -38,8 +46,7 @@ Deno.serve(async (req: Request) => {
 </div>
 <div style="padding:18px 24px 24px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#d4aa55;color:#17130b;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">${free ? "Reservar de nuevo" : "Enviar mi comprobante"}</a></div>
 </div></div>`;
-      // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
-      await sb.rpc("mail_take", { p_kind: "comprobante", p_prio: true });
+      if (!(await canMail(r.slug, "comprobante"))) continue;
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
@@ -55,9 +62,8 @@ Deno.serve(async (req: Request) => {
     return Response.json({ ok: true, nowa: n });
   }
 
-  const brevo = async (kind: string, to: { email: string; name?: string }, from: string, subject: string, html: string) => {
-    // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
-    await sb.rpc("mail_take", { p_kind: kind, p_prio: true });
+  const brevo = async (slug: string, kind: string, to: { email: string; name?: string }, from: string, subject: string, html: string) => {
+    if (!(await canMail(slug, kind))) return false;
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
@@ -94,7 +100,7 @@ ${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:au
 <p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Desde ese link podés cambiar el día o cancelar. Un día antes te mandamos un recordatorio. 💛</p>
 </div></div>`;
       const when = its[0] ? fmt(its[0].starts_at) : "";
-      if (await brevo("confirmacion", { email: r.email, name: r.name }, String(r.biz_name), `Turno confirmado en ${r.biz_name}${when ? ` · ${when} h` : ""}`, html)) n++;
+      if (await brevo(r.slug, "confirmacion", { email: r.email, name: r.name }, String(r.biz_name), `Turno confirmado en ${r.biz_name}${when ? ` · ${when} h` : ""}`, html)) n++;
     }
     // Turno reprogramado (por el cliente o por el negocio): mail con el día y el horario nuevos.
     let mv = 0;
@@ -116,7 +122,7 @@ ${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:au
 <div style="padding:16px 24px 6px;text-align:center"><a href="${esc(link)}" style="display:block;background:#d4aa55;color:#17130b;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">Ver mi turno</a></div>
 <p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Un día antes te mandamos un recordatorio. 💛</p>
 </div></div>`;
-      if (await brevo("reprogramado", { email: r.email, name: r.name }, String(r.biz_name), `Tu turno en ${r.biz_name} cambió · ${when} h`, html)) mv++;
+      if (await brevo(r.slug, "reprogramado", { email: r.email, name: r.name }, String(r.biz_name), `Tu turno en ${r.biz_name} cambió · ${when} h`, html)) mv++;
     }
     return Response.json({ ok: true, conf: n, moved: mv });
   }
@@ -138,7 +144,7 @@ ${logo ? `<img src="${esc(logo)}" alt="" height="56" style="height:56px;width:au
 </div>
 <div style="padding:14px 26px 24px;font-size:12px;color:#8a8273;line-height:1.6;border-top:1px solid #f0ebe1">¿Dudas? Respondé este mail.<br>Multi Mats</div>
 </div></div>`;
-    await brevo("vencimiento", { email: e.email }, "Multi Mats", `Tu plan de ${e.name} vence el ${until}`, html);
+    await brevo(e.slug, "vencimiento", { email: e.email }, "Multi Mats", `Tu plan de ${e.name} vence el ${until}`, html);
   }
 
   const { data: rows, error } = await sb.rpc("reminders_take", { p_limit: 200 });
@@ -178,8 +184,7 @@ ${row("💆", `<b>${esc(r.service)}</b>`)}${row("📅", `${esc(when)} h`)}${r.ad
 <a href="${esc(link)}" style="display:block;margin-top:10px;border:1px solid #3a2f1c;color:#f3ede2;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px">${okLink ? "Cambiar día o cancelar" : "Ver mi turno"}</a></div>
 <p style="font-size:13px;line-height:1.5;color:#a89f90;margin:0;padding:10px 24px 22px;text-align:center">Si no podés venir, avisanos desde ese link así le damos el lugar a otra persona. ¡Muchas gracias! 💛</p>
 </div></div>`;
-    // Cuenta el mail en el cupo diario de Brevo (si la base todavía no tiene el contador, sale igual).
-    await sb.rpc("mail_take", { p_kind: "recordatorio", p_prio: true });
+    if (!(await canMail(r.slug, "recordatorio"))) continue;
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
@@ -201,8 +206,7 @@ ${row("💆", `<b>${esc(r.service)}</b>`)}${row("📅", `${esc(when)} h`)}${r.ad
   for (const r of revs ?? []) {
     const { data: bz } = await sb.from("businesses").select("name, slug, brand").eq("id", r.business_id).maybeSingle();
     if (!bz) continue;
-    const { data: can } = await sb.rpc("mail_take", { p_kind: "resena", p_prio: false });
-    if (can === false) break;
+    if (!(await canMail(bz.slug, "resena", false))) continue;
     const logo = abs(bz.brand?.logo);
     const first = String(r.name ?? "").trim().split(" ")[0];
     const link = `${SITE}/pedido/${r.token}/turno/${r.booking_id}?r=1`;

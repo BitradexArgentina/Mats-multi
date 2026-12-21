@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "@/components/link";
 import { BillingProvider, BillingToggle, PlanBuy } from "@/components/plan-buy";
+import { KeepRef } from "@/components/landing/keep-ref";
 import { RealVideo } from "@/components/landing/real-video";
 import { Reveal } from "@/components/landing/reveal";
 import { StickyCta } from "@/components/landing/sticky-cta";
@@ -11,10 +12,11 @@ import { formatPrice } from "@/lib/format";
 import { MatsBrand } from "@/components/mats-brand";
 import { LandingAcademia } from "@/components/landing-academia";
 import { IconArrow, IconAward, IconCal, IconCard, IconCheck, IconClock, IconHeart, IconLock, IconSpark, IconStar, IconStore, IconUser, IconWhatsApp } from "@/components/icons";
-import { matsOffer, planDefaults, planMeta, recentSales, salesPromo } from "@/lib/business";
+import { gratisOffer, matsOffer, planDefaults, planMeta, recentSales, salesPromo } from "@/lib/business";
 import { RecentSales } from "@/components/recent-sales";
 import { PromoPopup } from "@/components/promo-popup";
 import { planList } from "@/lib/features";
+import type { GratisCfg } from "@/types/db";
 import { SALE_GROUPS, planHas, planLimits } from "@/lib/plan-sales";
 import { waLink } from "@/lib/whatsapp";
 
@@ -135,7 +137,7 @@ const FAQ = [
   ["¿Necesito saber de tecnología?", "No. Si usás WhatsApp, podés usar Multi Mats. Te acompañamos en la puesta en marcha y el panel te guía en cada paso."],
   ["¿Cobran comisión por cada turno?", "No. Pagás un abono fijo por mes y el 100% de lo que cobrás es tuyo, directo en tu Mercado Pago o tu cuenta."],
   ["¿Qué trae la prueba gratis?", "Tu tienda con turnero online, fotos y diseño con tu marca, agenda semanal, fichas de clientes, avisos en tu celular y la agenda para historias de Instagram (5 diseños y el color que elijas)."],
-  ["¿Qué pasa cuando termina la prueba?", "Elegís si seguís. Si no activás, tu tienda se pausa sin borrar nada, y la retomás cuando quieras."],
+  ["¿Qué pasa cuando termina la prueba?", "Elegís un plan para seguir con todo, o pasás al plan Gratis, sin vencimiento y con un tope de turnos, servicios y funciones. No se borra nada: lo que supere el tope queda guardado y vuelve al sumar un plan. El plan Gratis tiene lugares limitados; si no quedan, la tienda se pausa hasta que la retomes."],
   ["¿Sirve para mi rubro?", "Sí. Funciona para cualquier negocio que trabaje con turnos o reservas: estética, barberías, consultorios, estudios, clases, canchas y mucho más. Y si necesitás algo distinto, lo armamos a tu medida."],
   ["¿Puedo elegir si cobro seña?", "Sí. Elegís si pedís seña o no, qué porcentaje, o si cobrás el total por adelantado. Lo podés definir servicio por servicio."],
   ["¿Puedo vender cursos sin tener tienda de turnos?", "Sí. El plan Academia trae solo la academia con su campus: tu link abre directo en tus cursos. Y si después querés turnos, lo sumás sin perder nada."],
@@ -146,6 +148,7 @@ const FAQ = [
 export default function Home() {
   return (
     <main className="store lx flex-1 overflow-x-clip">
+      <KeepRef />
       {/* HERO */}
       <section id="portada" className="relative">
         <div aria-hidden className="lx-glow pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(60%_55%_at_50%_0%,rgba(212,170,85,.16),transparent_70%)]" />
@@ -691,15 +694,16 @@ const HIGHLIGHTS: [string, string][] = [
 const has = planHas;
 
 async function Price() {
-  const [o, meta, plans] = await Promise.all([matsOffer(), planMeta(), planDefaults()]);
+  const [o, meta, plans, gratis] = await Promise.all([matsOffer(), planMeta(), planDefaults(), gratisOffer()]);
   const list = Object.entries(meta)
     .filter(([, v]) => v?.label && Number(v.price) > 0)
     .sort((a, b) => (a[1].order ?? 9) - (b[1].order ?? 9));
   if (!list.length) return null;
   const all = SALE_GROUPS.flatMap((g) => g.keys.map(([k]) => k));
   const from = Math.min(...list.map(([, v]) => Number(v.price)));
-  // La prueba gratis va primero: no es un plan permanente, dura los días que diga el Panel maestro.
-  const cards: [string, NonNullable<(typeof meta)[string]>][] = [["free", { label: "Prueba gratis", hint: "Probá tu tienda con tu marca antes de pagar." }], ...list];
+  // Primero lo gratis: el plan Gratis (sin vencimiento) si está prendido y hay lugar; si no, la prueba.
+  const g = gratis?.open ? gratis : null;
+  const cards: [string, NonNullable<(typeof meta)[string]>][] = [g ? ["gratis", g] : ["free", { label: "Prueba gratis", hint: "Probá tu tienda con tu marca antes de pagar." }], ...list];
   return (
     <section id="planes" className="mx-auto max-w-6xl scroll-mt-6">
       <BillingProvider months={o.months}>
@@ -718,14 +722,14 @@ async function Price() {
       {/* PC: con 4 planes van en una fila; con más, filas de 3 centradas (sin tarjeta suelta). Celular igual. */}
       <div className={`grid gap-4 sm:grid-cols-2 ${cards.length === 4 ? "lg:grid-cols-4" : "lg:flex lg:flex-wrap lg:justify-center"}`}>
         {cards.map(([k, v], i) => {
-          const free = k === "free";
+          const free = k === "free" || k === "gratis";
           const top = k === "pro";
           const on = planList(k, plans);
           // Siempre sale de lo que está tildado en el Panel maestro → Planes; los textos propios se suman arriba.
           // Frases propias del Panel maestro (hasta 6) primero; los lugares libres se completan con lo tildado.
           const own = (v.bullets ?? []).filter(Boolean).slice(0, 6);
           const pts = [...new Set([...own, ...HIGHLIGHTS.filter(([f]) => on.includes(f)).map(([, t]) => t)])].slice(0, 6);
-          const lim = free ? "" : planLimits(v, on.includes("academia"), false);
+          const lim = k === "free" ? "" : planLimits(v, on.includes("academia"), k === "gratis");
           const count = all.filter((f) => has(on, f)).length;
           return (
             <Reveal
@@ -742,7 +746,7 @@ async function Price() {
                   </div>
                   <p className="text-[14px] leading-snug text-[var(--soft)] lg:min-h-[44px]">{v.hint}</p>
                 </div>
-                {free ? <FreeBuy trial={o.trial} /> : <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={v.extra_off ? 0 : Number(v.pro_price) || 0} top={top} trial={o.trial} />}
+                {free ? <FreeBuy trial={o.trial} gratis={g} /> : <PlanBuy k={k} price={Number(v.price)} pros={Math.max(1, Number(v.pros) || 1)} proPrice={v.extra_off ? 0 : Number(v.pro_price) || 0} top={top} trial={o.trial} />}
                 <p className="text-[12px] uppercase tracking-[.16em] text-[var(--pk)]">{count} herramientas incluidas</p>
                 {lim && <p className="-mt-2 text-[13px] leading-snug text-[var(--soft)]">{lim}</p>}
                 <ul className="space-y-2 text-[14px]">
@@ -798,14 +802,14 @@ async function Price() {
   );
 }
 
-/** Precio y botón de la prueba gratis, en el lugar que ocupa PlanBuy en los planes pagos. */
-function FreeBuy({ trial }: { trial: number }) {
+/** Precio y botón de lo gratis (plan Gratis o prueba), en el lugar que ocupa PlanBuy en los planes pagos. */
+function FreeBuy({ trial, gratis }: { trial: number; gratis: GratisCfg | null }) {
   return (
     <>
       <div>
         <b className="price block text-[40px] leading-none">$0</b>
-        <span className="mt-1.5 block text-[13px] text-[var(--soft)]">por {trial} días, sin tarjeta</span>
-        <span className="mt-1 block min-h-[36px] text-[12.5px] leading-snug text-[var(--soft)]">Al terminar elegís un plan. Si no seguís, se pausa sin borrar nada.</span>
+        <span className="mt-1.5 block text-[13px] text-[var(--soft)]">{gratis ? "para siempre, sin tarjeta" : `por ${trial} días, sin tarjeta`}</span>
+        <span className="mt-1 block min-h-[36px] text-[12.5px] leading-snug text-[var(--soft)]">{gratis ? `Empezás con ${trial} días de prueba con más funciones. Después elegís un plan o seguís en este.` : "Al terminar elegís un plan. Si no seguís, se pausa sin borrar nada."}</span>
       </div>
       <Link href="/empezar" className="btn btn-outline !min-h-[52px] !rounded-2xl text-[15px]">
         Empezar gratis

@@ -6,9 +6,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const MSG: Record<string, string> = {
   NO_AUTORIZADO: "Tu usuario no tiene permiso para esto. Pedile al dueño que te lo habilite en Cuenta y equipo.",
   SOLO_DUENO_COBROS: "Los medios de pago solo los ve y los cambia el dueño de la tienda.",
-  LIMITE_SERVICIOS: "Llegaste al máximo de servicios de tu plan. Apagá alguno o pedí más a Mats.",
+  LIMITE_SERVICIOS: "Llegaste al máximo de servicios de tu plan. Apagá alguno o sumá un plan más grande en Mi cuenta → Tu plan.",
+  LIMITE_TURNOS: "Llegaste a los turnos de este mes de tu plan. Los que ya tenés siguen en pie. Para sumar más, elegí un plan más grande en Mi cuenta → Tu plan.",
+  SIN_LUGAR: "Hoy no queda lugar en el plan Gratis. Escribile a Mats, o elegí un plan en Mi cuenta → Tu plan y tu tienda se abre al instante.",
   LIMITE_FOTOS: "Cargaste más fotos de las que permite tu plan. Sacá alguna y guardá de nuevo.",
-  LIMITE_PROFESIONALES: "Llegaste al máximo de profesionales de tu plan. Pedí más a Mats.",
+  LIMITE_PROFESIONALES: "Llegaste al máximo de profesionales de tu plan. Para sumar más, mirá los planes en Mi cuenta → Tu plan.",
   LIMITE_EQUIPO: "Ya tenés el máximo de personas en tu equipo. Quitá a alguien para sumar a otra.",
   LIMITE_CURSOS: "Llegaste al máximo de cursos de tu plan. Pedí más a Mats.",
   EMAIL_INVALIDO: "Ese email no parece válido. Revisá que esté bien escrito.",

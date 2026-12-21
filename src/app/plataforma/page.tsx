@@ -23,11 +23,13 @@ import { DeletedNote } from "./deleted-note";
 import { MailUsage } from "./mail-usage";
 import { PushButton } from "@/components/push-button";
 import { SetupConfig } from "./setup-config";
+import { GratisFields, IdleCard, SinUso, gratisForm } from "./gratis";
 import { RUBROS } from "@/lib/rubros";
 
 export const metadata = { title: "Panel maestro" };
 
 const ERR: Record<string, string> = {
+  DIAS_EN_ORDEN: "Los días sin uso tienen que ir de menor a mayor: primer aviso, segundo aviso, pausa y lista para eliminar. El resto de los planes sí se guardó.",
   NO_AUTORIZADO: "Tu cuenta no es administradora de Mats.",
   EMAIL_INVALIDO: "El email del dueño no es válido.",
   CLAVE_CORTA: "La contraseña inicial tiene que tener al menos 8 caracteres.",
@@ -64,10 +66,10 @@ const fmtDate = (iso: string) =>
     timeZone: "America/Argentina/Buenos_Aires",
   });
 
-/** Select único de plan: «free» = prueba; cualquier otro = pagando ese plan. */
+/** Select único de plan: «free» = prueba, «gratis» = sin vencimiento; cualquier otro = pagando ese plan. */
 function planChoice(form: FormData) {
   const v = String(form.get("plan") ?? "free");
-  return v === "free" ? { plan: "free" as const, tier: null } : { plan: "pro" as const, tier: (PAID as readonly string[]).includes(v) ? v : "pro" };
+  return v === "free" || v === "gratis" ? { plan: v as "free" | "gratis", tier: null } : { plan: "pro" as const, tier: (PAID as readonly string[]).includes(v) ? v : "pro" };
 }
 
 
@@ -191,6 +193,10 @@ async function update(id: string, form: FormData) {
       patch.active_until = untilFromDays(d);
       patch.status = "active";
     }
+  } else if (plan !== "gratis") {
+    // Sale de Gratis (que no vence) sin elegir vigencia: arranca hoy, para que no quede sin vencimiento.
+    const { data: was } = await supabase.from("businesses").select("plan").eq("id", id).maybeSingle();
+    if (was?.plan === "gratis") patch.active_until = untilFromDays(plan === "free" ? 15 : 30);
   }
   const { error } = await supabase
     .from("businesses")
@@ -282,16 +288,18 @@ async function savePlans(form: FormData) {
     }]),
   );
   if (!error) await supabase.rpc("platform_set_plan_meta", { p: meta });
+  const { error: gError } = error ? { error: null } : await supabase.rpc("platform_set_gratis", { p: gratisForm(form) });
   if (error) redirect(`/plataforma?s=planes&error=${encodeURIComponent(error.message.slice(0, 120))}`);
   // Opcional: las tiendas de ese plan vuelven a seguir el plan (se borran sus ajustes a mano).
   for (const p of PLANS) {
     if (form.get(`apply_${p.key}`) !== "on") continue;
-    if (p.key === "free") await supabase.from("businesses").update({ features: {} }).eq("plan", "free");
+    if (p.key === "free" || p.key === "gratis") await supabase.from("businesses").update({ features: {} }).eq("plan", p.key);
     else await supabase.from("businesses").update({ features: {} }).eq("plan", "pro").eq("tier", p.key);
   }
   refreshStore();
   revalidatePath("/", "layout");
   await purgeSalesPages();
+  if (gError) redirect(`/plataforma?s=planes&error=${gError.message.includes("DIAS_EN_ORDEN") ? "DIAS_EN_ORDEN" : encodeURIComponent(gError.message.slice(0, 120))}`);
   redirect("/plataforma?s=planes&ok_planes=1");
 }
 
@@ -382,7 +390,7 @@ async function Master({
       </div>
     );
   // Todo en paralelo (antes eran 6 consultas una detrás de otra).
-  const [{ data }, { data: plansRaw }, { data: metaRaw }, { data: owners }, { data: cfg }, { count: armados }] = await Promise.all([
+  const [{ data }, { data: plansRaw }, { data: metaRaw }, { data: owners }, { data: cfg }, { count: armados }, { data: gratis }] = await Promise.all([
     supabase.from("businesses").select("*").order("created_at", { ascending: false }),
     supabase.rpc("plan_defaults"),
     supabase.rpc("plan_meta"),
@@ -390,9 +398,10 @@ async function Master({
     supabase.from("platform_cfg").select("support_wa,sales_promo").eq("id", 1).maybeSingle(),
     // Pedidos de armado sin entregar (bandeja «Armados»).
     supabase.from("setup_requests").select("id", { count: "exact", head: true }).neq("status", "entregado"),
+    supabase.rpc("gratis_offer"),
   ]);
   const plans = (plansRaw ?? {}) as PlanMap;
-  const meta = (metaRaw ?? {}) as PlanMeta;
+  const meta = { ...((metaRaw ?? {}) as PlanMeta), gratis: { label: gratis?.label } } as PlanMeta;
   const list = ((data ?? []) as Business[]).map((b) => ({ ...b, plans }));
   const ownerOf = (id: string) =>
     (owners ?? [])
@@ -455,7 +464,7 @@ async function Master({
               { icon: "🛟", title: "Tu soporte", text: "Cargá tu WhatsApp en Configuración: aparece en el pie de todas las tiendas y en «Soporte Mats».", href: "/plataforma?s=config" },
               { icon: "➕", title: "Creá una tienda", text: "En «Nueva» cargás nombre, link, email y contraseña del dueño, plan y días de prueba.", href: "/plataforma?s=nueva" },
               { icon: "🎛️", title: "Prendé módulos", text: "En cada tienda elegí «según el plan», «prender todo» o tildá uno por uno." },
-              { icon: "⏳", title: "Vencimientos", text: "Al vencer, la tienda se pausa sola (no se borra). Sumá días para reactivarla." },
+              { icon: "⏳", title: "Vencimientos", text: "Al vencer la prueba, la tienda pasa al plan Gratis (si está prendido y hay lugar). Un plan pago vencido se pausa solo. Nunca se borra nada: sumá días para reactivarla." },
               { icon: "🔑", title: "Entrá a cualquier panel", text: "Desde la tienda tocá «Panel»: tenés todos los permisos." },
             ]}
           />
@@ -478,13 +487,15 @@ async function Master({
       {sec === "solicitudes" && <Transferencias supabase={supabase} />}
       {sec === "solicitudes" && <Solicitudes supabase={supabase} />}
 
+      {sec === "tiendas" && list.some((b) => b.plan === "gratis") && <IdleCard supabase={supabase} />}
+      {sec === "seguimiento" && <SinUso supabase={supabase} cfg={gratis ?? null} />}
       {sec === "seguimiento" && <Seguimiento supabase={supabase} />}
 
       {sec === "planes" && (
         <section className="space-y-3">
           <h1 className="title-grad text-3xl">Planes</h1>
           <p className="muted text-sm">
-            Cada tienda en prueba usa lo del plan <b>Prueba</b>. Cuando paga, pasa al plan que eligió. Acá cambiás el nombre, el precio por mes, el texto y qué trae cada plan. Si a una tienda le cambiaste algo a mano en «Tiendas», eso se respeta, salvo que marques «Aplicar a todas».
+            Cada tienda en prueba usa lo del plan <b>Prueba</b>. Cuando termina, pasa a <b>Gratis</b>; cuando paga, al plan que eligió. Acá cambiás el nombre, el precio por mes, el texto y qué trae cada plan. Si a una tienda le cambiaste algo a mano en «Tiendas», eso se respeta, salvo que marques «Aplicar a todas».
           </p>
           {sp.ok_planes === "1" && <p className="card p-3 text-sm">✅ Planes guardados.</p>}
           <form action={savePlans} className="space-y-3">
@@ -495,9 +506,9 @@ async function Master({
                 <details key={p.key} className="card group p-0 [&_summary::-webkit-details-marker]:hidden">
                   <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
                     <span className="min-w-0 flex-1">
-                      <b className="block text-lg font-semibold">{p.key === "free" ? "🎁 Prueba gratis" : `👑 ${planLabel(p.key, meta)}`}</b>
+                      <b className="block text-lg font-semibold">{p.key === "free" ? "🎁 Prueba gratis" : p.key === "gratis" ? `🌱 ${planLabel(p.key, meta)} (sin vencimiento)` : `👑 ${planLabel(p.key, meta)}`}</b>
                       <small className="muted">
-                        {p.key === "free" ? "Lo que usan las tiendas en prueba" : meta[p.key]?.price ? `${formatPrice(Number(meta[p.key]?.price), "ARS")} por mes` : "Sin precio"} · {on.length} funciones ·{" "}
+                        {p.key === "free" ? "Lo que usan las tiendas en prueba" : p.key === "gratis" ? (gratis ? (gratis.on ? (gratis.open ? "Prendido" : "Sin lugar") : "Apagado para tiendas nuevas") : "Falta activar") : meta[p.key]?.price ? `${formatPrice(Number(meta[p.key]?.price), "ARS")} por mes` : "Sin precio"} · {on.length} funciones ·{" "}
                         {list.filter((b) => planKey(b) === p.key).length} tiendas
                       </small>
                     </span>
@@ -506,6 +517,8 @@ async function Master({
                   <div className="space-y-3 border-t border-[var(--hair)] p-4">
                   {p.key === "free" ? (
                     <p className="muted text-sm">Los días de prueba se cambian en Configuración → «Para cerrar ventas».</p>
+                  ) : p.key === "gratis" ? (
+                    <GratisFields cfg={gratis ?? null} used={list.filter((b) => b.plan === "gratis" && b.status === "active").length} field={field} />
                   ) : (
                     <div className="grid gap-2 sm:grid-cols-[1fr_140px]">
                       <label className="space-y-1 text-sm">
@@ -873,7 +886,7 @@ async function Master({
                   </div>
                   <label className="block space-y-1 text-sm">
                     <span className="muted">
-                      Vigencia (se pausa sola al vencer, no se borra nada)
+                      {b.plan === "gratis" ? "Vigencia (Gratis no vence; si lo pasás a un plan pago, arranca con 30 días)" : b.plan === "free" ? "Vigencia (al vencer la prueba pasa a Gratis, no se borra nada)" : "Vigencia (se pausa sola al vencer, no se borra nada)"}
                     </span>
                     <select
                       name="vigencia"
@@ -893,6 +906,9 @@ async function Master({
                       <option value="none">Sin vencimiento</option>
                     </select>
                   </label>
+                  {b.plan === "gratis" && (
+                    <p className="muted text-[12.5px]">En Gratis, los turnos, servicios, profesionales, fotos y mails salen de Planes → Gratis. Acá solo cuenta el «Límite fijo de servicios», si querés darle más a esta tienda.</p>
+                  )}
                   <div className="grid grid-cols-2 gap-3">
                     <Field
                       label="Servicios adicionales"
@@ -1032,6 +1048,14 @@ function PayChips({ p }: { p: Business["payments"] }) {
 
 /** Plan de la tienda con botones para subirla o bajarla al plan de al lado (orden de «Planes»). */
 function TierShift({ b, meta }: { b: Business; meta: PlanMeta }) {
+  if (b.plan === "gratis")
+    return (
+      <div className="rounded-xl border border-[var(--hair)] bg-[var(--s1)] p-3 text-sm">
+        <small className="muted block text-[11px] uppercase tracking-[.12em]">Plan</small>
+        <b>{planLabel("gratis", meta)}</b> <span className="muted">· sin vencimiento</span>
+        <p className="muted mt-1 text-[11.5px]">Si paga desde su panel, sube solo al plan que elija. Para cambiarlo a mano, elegí el plan abajo y guardá.</p>
+      </div>
+    );
   const order = Object.entries(meta)
     .filter(([, v]) => v?.label && Number(v.price) > 0)
     .sort((x, y) => (x[1].order ?? 9) - (y[1].order ?? 9))

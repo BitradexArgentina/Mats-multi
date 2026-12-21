@@ -108,12 +108,26 @@ export type BookingConfig = {
 export type PlanInfoDb = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean; max_items?: number; courses?: number; course_price?: number };
 export type MatsBank = { alias?: string; cbu?: string; titular?: string; banco?: string; cuit?: string };
 
+/** Plan Gratis (sin vencimiento): topes y reglas que edita Mats en Panel maestro → Planes → Gratis. */
+export type GratisCfg = {
+  on: boolean; label: string; hint: string; pros: number; max_turnos: number; max_items: number; photos: number; mails: number;
+  max_shops: number; day_cap: number;
+  /** Días sin uso: primer aviso, segundo aviso, pausa y lista para eliminar. */
+  d1: number; d2: number; d3: number; d4: number;
+};
+/** Lo que usó este mes una tienda Gratis. */
+export type GratisUse = GratisCfg & { turnos: number; items: number; used_mails: number; hidden: number; idle: boolean };
+export type GratisRow = {
+  id: string; slug: string; name: string; status: string; email: string | null; phone: string | null; last_use: string; days: number; since: string;
+  idle_at: string | null; turnos: number; items: number; mails: number; s1: string | null; s2: string | null;
+};
+
 export type Business = {
   id: string;
   slug: string;
   name: string;
   status: "active" | "suspended";
-  plan: "free" | "pro";
+  plan: "free" | "pro" | "gratis";
   tz: string;
   currency: string;
   brand: Brand;
@@ -396,6 +410,11 @@ export type Database = {
         Args: Record<string, never>;
         Returns: { id: string; slug: string; name: string; plan: string; status: string; created_at: string; active_until: string | null; servicios: number; turnos: number; plata: number; email: string | null; phone: string | null; last_in: string | null; logo: boolean }[];
       };
+      gratis_offer: { Args: Record<string, never>; Returns: GratisCfg & { open: boolean } };
+      gratis_use: { Args: { p_business: string }; Returns: GratisUse | null };
+      gratis_wake: { Args: { p_business: string }; Returns: undefined };
+      gratis_rows: { Args: Record<string, never>; Returns: GratisRow[] };
+      platform_set_gratis: { Args: { p: Partial<GratisCfg> }; Returns: undefined };
       plan_defaults: { Args: Record<string, never>; Returns: Record<string, string[]> };
       platform_set_plans: { Args: { p: Record<string, string[]> }; Returns: undefined };
       plan_meta: { Args: Record<string, never>; Returns: Record<string, PlanInfoDb> };

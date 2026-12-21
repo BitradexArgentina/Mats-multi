@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: RouteContext<"/[slug]/academ
     staff = Boolean(data);
     // Cartel del plan en el panel de la academia (igual que en el panel de la tienda), solo para el dueño.
     const left = daysLeft(biz);
-    if (staff && left != null && (biz.plan === "free" || left <= 5 || !isLive(biz))) {
+    if (staff && left != null && biz.plan !== "gratis" && (biz.plan === "free" || left <= 5 || !isLive(biz))) {
       const [{ data: q }, offer] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), matsOffer()]);
       const tier = String(q?.tier ?? "pro");
       const label = q?.plans?.[tier]?.label ?? "Multi Mats";

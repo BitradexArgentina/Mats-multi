@@ -41,7 +41,8 @@ const CONDICIONES: Part[] = [
     "Multi Mats da a cada negocio una tienda online con turnos, carrito, cobros, panel de administración y, según el plan, academia. Las funciones de cada plan son las que se muestran en la página de planes al momento de contratar.",
   ]],
   ["Prueba y planes", [
-    "La prueba gratis dura los días indicados al registrarse. Al vencer un plan sin renovar, la tienda se pausa: no se borra nada y vuelve a activarse al pagar.",
+    "La prueba gratis dura los días indicados al registrarse. Al terminar, la tienda pasa al plan Gratis si está disponible, con los límites de turnos, servicios y funciones que se muestran en la página de planes; lo que supere esos límites se oculta, no se borra. Si el plan Gratis no está disponible, la tienda se pausa. Al vencer un plan pago sin renovar, la tienda se pausa: no se borra nada y vuelve a activarse al pagar.",
+    "Una tienda del plan Gratis que pasa mucho tiempo sin uso recibe avisos por mail, después se pausa y, si sigue sin uso, puede eliminarse. Su dueño puede reabrirla desde el panel mientras no se haya eliminado, si queda lugar en el plan Gratis.",
   ]],
   ["Cobros del negocio", [
     "Multi Mats no cobra comisión sobre las ventas. Cada negocio conecta su propia cuenta de Mercado Pago o sus datos de transferencia y recibe el 100% de lo que cobra.",

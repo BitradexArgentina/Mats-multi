@@ -4,7 +4,7 @@ import { AbonoPay } from "@/components/abono-pay";
 import { AbonoTransfer } from "@/components/abono-transfer";
 import { IconCheck } from "@/components/icons";
 import { MatsWa } from "@/components/mats-wa";
-import { matsBank, matsOffer, planDefaults } from "@/lib/business";
+import { gratisOffer, matsBank, matsOffer, planDefaults } from "@/lib/business";
 import { formatPrice } from "@/lib/format";
 import { nowMs } from "@/lib/slots";
 import { SALE_GROUPS, planHas } from "@/lib/plan-sales";
@@ -54,14 +54,15 @@ const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("es
  * transferencia con descuento). Todos los importes los calcula la base.
  */
 export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; biz: Business; supabase: Sb; note?: string }) {
-  const [{ data: qRaw }, bank, offer, defs] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), matsBank(), matsOffer(), planDefaults()]);
+  const gratis = biz.plan === "gratis";
+  const [{ data: qRaw }, bank, offer, defs, g] = await Promise.all([supabase.rpc("abono_quote", { p_business: biz.id }), matsBank(), matsOffer(), planDefaults(), gratis ? gratisOffer() : null]);
   const q = (qRaw ?? null) as AbonoQuote | null;
   if (!q) return null;
   const meta = (q.plans ?? {}) as Record<string, PlanInfoDb>;
   const tier = q.tier ?? "pro";
   const cur = meta[tier] ?? {};
   const tpct = Number(q.tpct ?? offer.tpct ?? 0);
-  const paidLive = q.plan !== "free" && Boolean(q.live);
+  const paidLive = q.plan === "pro" && Boolean(q.live);
   const unpaid = Boolean(q.bought) && q.plan === "free";
   const trial = q.plan === "free" && !q.bought;
   const left = q.until ? Math.ceil((new Date(q.until).getTime() - nowMs()) / 864e5) : null;
@@ -101,7 +102,9 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
   const pill = "rounded-full border px-2 py-0.5 text-[10.5px] font-semibold";
 
   // ---------- Estado del plan ----------
-  const status = unpaid
+  const status = gratis
+    ? { tone: "border-emerald-400/40", dot: "bg-emerald-400", text: q.pending ? "Pago en revisión: apenas lo aprobamos, subís de plan." : biz.status === "active" ? "Activo, sin vencimiento." : "En pausa. No se borró nada." }
+    : unpaid
     ? q.pending
       ? { tone: "border-amber-300/45", dot: "bg-amber-300", text: "Pago en revisión: apenas lo aprobamos, tu plan queda activo." }
       : { tone: "border-amber-300/45", dot: "bg-amber-300", text: "Falta acreditar el pago para activar tu plan." }
@@ -137,10 +140,10 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
         <div className="flex items-start justify-between gap-3">
           <span className="min-w-0">
             <small className="muted block text-[11px] uppercase tracking-[.14em]">{trial ? "Plan elegido" : unpaid ? "Plan contratado" : "Tu plan"}</small>
-            <b className="block text-[19px] leading-tight">{cur.label ?? "Multi Mats"}</b>
+            <b className="block text-[19px] leading-tight">{gratis ? (g?.label ?? "Gratis") : (cur.label ?? "Multi Mats")}</b>
           </span>
           <span className="shrink-0 text-right leading-tight">
-            <b className="price block text-[22px]">{formatPrice(Number(q.now ?? month), "ARS")}</b>
+            <b className="price block text-[22px]">{gratis ? "$0" : formatPrice(Number(q.now ?? month), "ARS")}</b>
             <small className="muted text-[11.5px]">por mes</small>
           </span>
         </div>
@@ -148,12 +151,18 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
           <i className={`h-2 w-2 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
           {status.text}
         </p>
+        {gratis ? (
+          <p className="muted text-[12.5px]">
+            {[g && `${g.pros} profesional${g.pros === 1 ? "" : "es"}`, g && g.max_turnos > 0 && `hasta ${g.max_turnos} turnos por mes`, g && g.max_items > 0 && `hasta ${g.max_items} servicios y productos`].filter(Boolean).join(" · ")}
+          </p>
+        ) : (
         <p className="muted text-[12.5px]">
           {Number(q.pros ?? 1) + extra} profesional{Number(q.pros ?? 1) + extra === 1 ? "" : "es"}
           {coursesOn && q.max_courses != null ? ` · hasta ${q.max_courses} cursos` : ""}
           {extra ? ` · ${extra} profesional${extra === 1 ? "" : "es"} extra` : ""}
           {courses ? ` · ${courses} curso${courses === 1 ? "" : "s"} extra` : ""}
         </p>
+        )}
         {next && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--hair)] p-2.5 text-[12.5px]">
             <span>
@@ -192,12 +201,17 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
       )}
 
       {/* Pagar el plan */}
-      {!paidLive && !chg && (unpaid && q.pending ? null : payBox)}
+      {gratis && !q.pending && (
+        <p className="text-[13.5px]">
+          Para sumar turnos y funciones, elegí un plan de la lista. Ahora está elegido <b>{cur.label}</b>:
+        </p>
+      )}
+      {!paidLive && !chg && ((unpaid || gratis) && q.pending ? null : payBox)}
 
       {/* Adicionales */}
       {(prosOn || coursesOn) && (
         <div className="space-y-2">
-          <h3 className="eyebrow">Adicionales</h3>
+          <h3 className="eyebrow">{gratis ? `Adicionales del plan ${cur.label ?? ""}` : "Adicionales"}</h3>
           {prosOn && (
             <Addon
               title={`${Number(q.pros ?? 1) + extra} profesionales`}
@@ -236,7 +250,7 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
                 <span className="min-w-0">
                   <b className="block text-[15.5px]">
                     {v.label}
-                    {on && <span className={`${pill} ml-1.5 align-middle border-[var(--pk)] text-[var(--pk)]`}>Tu plan</span>}
+                    {on && <span className={`${pill} ml-1.5 align-middle border-[var(--pk)] text-[var(--pk)]`}>{gratis ? "Elegido" : "Tu plan"}</span>}
                   </b>
                   <small className="muted block text-[12.5px] leading-snug">{v.hint}</small>
                 </span>
@@ -303,7 +317,7 @@ export async function PlanCenter({ slug, biz, supabase, note }: { slug: string; 
                       </small>
                     )}
                   </form>
-                ) : unpaid && q.pending ? null : (
+                ) : (unpaid || gratis) && q.pending ? null : (
                   <form action={pickTier.bind(null, slug, biz.id, k)}>
                     <button className="btn btn-outline !min-h-11 w-full text-[14px]">Elegir {v.label} y pagar</button>
                   </form>

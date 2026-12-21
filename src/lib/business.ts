@@ -7,7 +7,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { isHex, paletteOf, themeVars } from "@/lib/themes";
-import type { Business, Item, MatsBank, PlanInfoDb } from "@/types/db";
+import type { Business, GratisCfg, Item, MatsBank, PlanInfoDb } from "@/types/db";
 
 /**
  * Datos públicos guardados en memoria del servidor (la tienda abre sin ir a la base cada vez).
@@ -30,6 +30,20 @@ export function planDefaults(): Promise<PlanMap> {
         return (data ?? {}) as PlanMap;
       },
       ["plans"],
+      { tags: ["stores"], revalidate: 60 },
+    )(),
+  );
+}
+
+/** Plan Gratis: topes y si hoy hay lugar para tiendas nuevas. null = la base todavía no lo tiene. */
+export function gratisOffer(): Promise<(GratisCfg & { open: boolean }) | null> {
+  return memo("gratis", 20_000, () =>
+    unstable_cache(
+      async () => {
+        const { data } = await createPublicClient().rpc("gratis_offer");
+        return data ?? null;
+      },
+      ["gratis"],
       { tags: ["stores"], revalidate: 60 },
     )(),
   );
@@ -73,8 +87,8 @@ export const getBusiness = cache(async function getBusiness(slug: string): Promi
     data = r.data;
   }
   if (!data) notFound();
-  const [plans, offer] = await Promise.all([planDefaults(), matsOffer()]);
-  return { ...data, plans, grace: offer.grace, brand: withDemoBrand(data.slug, data.brand) };
+  const [plans, offer, gratis] = await Promise.all([planDefaults(), matsOffer(), data.plan === "gratis" ? gratisOffer() : null]);
+  return { ...data, ...(gratis ? { max_photos: gratis.photos } : {}), plans, grace: offer.grace, brand: withDemoBrand(data.slug, data.brand) };
 });
 
 export const DEMO_SLUG = "demo";

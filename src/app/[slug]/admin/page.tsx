@@ -331,7 +331,7 @@ async function Admin({ params }: Pick<PageProps<"/[slug]/admin">, "params">) {
         <AgendaStory slug={slug} bizId={biz.id} name={biz.name} logo={biz.brand?.logo} color={/^#[0-9a-f]{6}$/i.test(biz.brand?.primary ?? "") ? biz.brand.primary! : "#d4aa55"} tz={biz.tz} config={biz.booking} social={biz.contact} />
       )}
       {/* Referidos: cada negocio que traiga y active su plan le suma 1 mes gratis. */}
-      <Referidos slug={slug} name={biz.name} count={refs ?? 0} plan={{ key: biz.tier || "pro", label: biz.tier === "total" ? "Studio Total" : biz.tier === "academia" ? "Academia" : planLabel(biz.tier || "pro") }} />
+      {biz.plan !== "gratis" && <Referidos slug={slug} name={biz.name} count={refs ?? 0} plan={{ key: biz.tier || "pro", label: biz.tier === "total" ? "Studio Total" : biz.tier === "academia" ? "Academia" : planLabel(biz.tier || "pro") }} />}
 
       {hasFeature(biz, "musica") && <Musica list={musicList(biz.panel)} slug={slug} />}
     </section>

@@ -60,7 +60,7 @@ export function stepText(k: StepKey, c: StepCtx) {
     case "d12":
       return `¡Hola! Te quedan ${Math.max(1, Math.ceil(c.left))} días de prueba en ${c.name}.${wins}${early}${founder}\n\nLo activás desde tu panel con Mercado Pago en un toque:\n${panel}`;
     case "fin":
-      return `¡Hola! Hoy termina tu prueba gratis de ${c.name}.${early}${founder}\n\nPara que tus clientes sigan reservando, activá tu plan desde el panel:\n${panel}`;
+      return `¡Hola! Hoy termina tu prueba gratis de ${c.name}.${early}${founder}\n\nPara seguir con todo lo que venías usando, activá tu plan desde el panel:\n${panel}`;
     case "r1":
       return `¡Hola! Tu prueba terminó, pero te dejo la tienda abierta ${c.grace} días más para que no pierdas reservas.${founder}\n\nActivala acá y sigue todo igual:\n${panel}`;
     case "r3":

@@ -48,7 +48,7 @@ async function StoreShell({ children, params }: { children: React.ReactNode; par
         <StoreHeader slug={biz.slug} name={biz.name} logo={biz.brand.logo} tag={biz.brand.texts?.tc_tag} cats={cats} contact={biz.contact} aca={academiaOn(biz)} gift={hasFeature(biz, "giftcards")} />
         <StoreMain slug={biz.slug}>{children}</StoreMain>
         <FooterGate slug={biz.slug}>
-          <MatsFooter slug={biz.slug} name={biz.name} />
+          <MatsFooter slug={biz.slug} name={biz.name} gratis={biz.plan === "gratis"} />
         </FooterGate>
       </div>
     </CartProvider>

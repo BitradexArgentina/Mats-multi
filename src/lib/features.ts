@@ -54,9 +54,10 @@ export const FEATURES = [
 
 export type FeatureKey = (typeof FEATURES)[number]["key"];
 
-/** Prueba + los 4 planes pagos. Nombre y precio los cambia Mats en Panel maestro → Planes (platform_cfg.plan_meta). */
+/** Prueba, Gratis (sin vencimiento) y los planes pagos. Nombre y precio los cambia Mats en Panel maestro → Planes (platform_cfg.plan_meta). */
 export const PLANS = [
   { key: "free", label: "Prueba" },
+  { key: "gratis", label: "Gratis" },
   { key: "solo", label: "Solo" },
   { key: "inicial", label: "Esencial" },
   { key: "pro", label: "Profesional" },
@@ -69,6 +70,8 @@ const NO_ACA = FEATURES.filter((f) => f.group !== "academia").map((f) => f.key);
 /** Lo que trae cada plan si Mats todavía no lo armó en el panel maestro (Planes). */
 export const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
   free: ["turnero", "fotos", "reagendar", "push", "diseno", "semana", "clientes", "academia"],
+  // Sin vencimiento: sus topes se editan en Panel maestro → Planes → Gratis (platform_cfg.gratis).
+  gratis: ["turnero", "fotos", "avisos"],
   // Plan de entrada: un solo profesional, turnos online con su marca y recordatorios por email.
   solo: ["turnero", "fotos", "mp_auto", "reagendar", "push", "diseno", "semana", "clientes", "avisos", "cobros"],
   inicial: ["turnero", "fotos", "reagendar", "push", "diseno", "semana", "clientes", "cumple", "cobros", "soporte", "backups", "frases"],
@@ -79,9 +82,9 @@ export const PLAN_DEFAULTS: Record<string, readonly FeatureKey[]> = {
 
 export type PlanInfo = { label?: string; price?: number | null; hint?: string; order?: number; pros?: number; pro_price?: number; bullets?: string[]; max_turnos?: number; extra_off?: boolean; setup_inc?: boolean; max_items?: number; courses?: number; course_price?: number };
 export type PlanMeta = Record<string, PlanInfo>;
-/** Lista de módulos que usa la tienda: la de la prueba o la de su plan pago. */
+/** Lista de módulos que usa la tienda: la de la prueba, la de Gratis o la de su plan pago. */
 export function planKey(biz: { plan: string; tier?: string | null }) {
-  return biz.plan === "free" ? "free" : biz.tier || "pro";
+  return biz.plan === "free" || biz.plan === "gratis" ? biz.plan : biz.tier || "pro";
 }
 export function planLabel(key: string, meta?: PlanMeta | null) {
   return meta?.[key]?.label || PLANS.find((p) => p.key === key)?.label || key;

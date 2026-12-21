@@ -9,6 +9,9 @@ const NAMES: Record<string, string> = {
   accesos: "Accesos de tiendas nuevas",
   aca_acceso: "Pagos y accesos de estudiantes",
   aca_estado: "Bajas y altas de estudiantes",
+  confirmacion: "Confirmaciones de turnos",
+  resena: "Pedidos de reseña",
+  sin_uso: "Avisos a tiendas Gratis sin uso",
   prueba: "Mails de venta de la prueba gratis",
 };
 
@@ -42,7 +45,7 @@ export async function MailUsage({ supabase }: { supabase: Sb }) {
           ))}
         </ul>
       )}
-      <p className="muted text-[12px]">Accesos, claves, recordatorios y pagos salen siempre. Los mails de venta de la prueba frenan al llegar a 200 en el día y siguen al otro día.</p>
+      <p className="muted text-[12px]">Accesos, claves, recordatorios y pagos salen siempre. Los mails de venta de la prueba frenan al llegar a 200 en el día y siguen al otro día. Los de las tiendas Gratis frenan antes, en el tope que pongas en Planes → Gratis.</p>
     </div>
   );
 }
