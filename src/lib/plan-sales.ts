@@ -5,7 +5,6 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
     keys: [
       ["turnero", "Turnero online 24 h con seña"],
       ["fotos", "Logo, banner y fotos de cada servicio"],
-      ["precios_foto", "Cargá tu lista de precios con una foto"],
       ["diseno", "Diseño libre: colores, fondo y secciones"],
       ["trabajos", "Carrusel de trabajos (antes y después)"],
       ["studio", "Página del studio con reseñas"],

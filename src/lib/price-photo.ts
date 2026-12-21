@@ -76,3 +76,7 @@ export const SaveSchema = z.object({
     .min(1)
     .max(150),
 });
+
+/** Mientras Maty lo prueba: el botón solo aparece en estas tiendas (vacío = en todas). */
+export const PHOTO_BETA: readonly string[] = ["demo"];
+export const photoOn = (slug: string) => PHOTO_BETA.length === 0 || PHOTO_BETA.includes(slug);
