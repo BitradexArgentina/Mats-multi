@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { splitSections } from "@/lib/sections";
 import { deposit } from "@/lib/slots";
+import { waPhone } from "@/lib/whatsapp";
 
 export default function ItemPage({ params }: PageProps<"/[slug]/s/[id]">) {
   return (
@@ -181,7 +182,7 @@ async function ItemDetail({ params }: Pick<PageProps<"/[slug]/s/[id]">, "params"
             className="btn btn-dark !font-sans"
             target="_blank"
             rel="noopener"
-            href={`https://wa.me/${biz.contact.whatsapp}?text=${encodeURIComponent(`Hola! Tengo una consulta sobre ${item.name}.`)}`}
+            href={`https://wa.me/${waPhone(biz.contact.whatsapp)}?text=${encodeURIComponent(`Hola! Tengo una consulta sobre ${item.name}.`)}`}
           >
             <IconWhatsApp size={18} /> Hacer una consulta
           </a>

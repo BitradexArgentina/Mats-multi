@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { MatsBank } from "@/types/db";
+import { waPhone } from "@/lib/whatsapp";
 
 /**
  * Pagar el plan por transferencia: datos de Mats + comprobante obligatorio. Mats lo aprueba desde su panel.
@@ -31,7 +32,7 @@ export function AbonoTransfer({ businessId, bank, month, year: yearIn, months, w
             className="btn btn-outline !min-h-11"
             target="_blank"
             rel="noreferrer"
-            href={`https://wa.me/${wa.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola Mats! Pagué el plan de ${name} (/${slug}) por transferencia: ${formatPrice(total, "ARS")} (${change ? "cambio de plan" : y ? "1 año" : "1 mes"}).\nComprobante: ${url}`)}`}
+            href={`https://wa.me/${waPhone(wa)}?text=${encodeURIComponent(`Hola Mats! Pagué el plan de ${name} (/${slug}) por transferencia: ${formatPrice(total, "ARS")} (${change ? "cambio de plan" : y ? "1 año" : "1 mes"}).\nComprobante: ${url}`)}`}
           >
             Avisar por WhatsApp
           </a>

@@ -8,6 +8,7 @@ import { useCart } from "./cart";
 import type { Contact } from "@/types/db";
 import { IconCal, IconCart, IconSearch, IconWhatsApp, Soc } from "./icons";
 import { SideMenu, type MenuSection } from "./side-menu";
+import { waPhone } from "@/lib/whatsapp";
 
 export function StoreHeader({ slug, name, logo, tag, cats = [], contact = {}, aca = false, gift = false }: { slug: string; name: string; logo?: string; tag?: string; cats?: string[]; contact?: Contact; aca?: boolean; gift?: boolean }) {
   const path = usePathname();
@@ -97,7 +98,7 @@ function Menu({ slug, name, logo, tag, cats, contact, aca, gift }: { slug: strin
       title: "Contacto",
       group: { icon: I.phone },
       items: [
-        ...(contact.whatsapp ? [{ icon: <IconWhatsApp size={21} />, label: "WhatsApp", href: `https://wa.me/${contact.whatsapp}`, external: true }] : []),
+        ...(contact.whatsapp ? [{ icon: <IconWhatsApp size={21} />, label: "WhatsApp", href: `https://wa.me/${waPhone(contact.whatsapp)}`, external: true }] : []),
         ...(contact.instagram ? [{ icon: <Soc k="ig" size={21} />, label: "Instagram", href: /^https?:/.test(contact.instagram) ? contact.instagram : `https://instagram.com/${at(contact.instagram)}`, external: true }] : []),
         ...(contact.facebook ? [{ icon: <Soc k="fb" size={21} />, label: "Facebook", href: /^https?:/.test(contact.facebook) ? contact.facebook : `https://facebook.com/${at(contact.facebook)}`, external: true }] : []),
         ...(contact.tiktok ? [{ icon: <Soc k="tk" size={21} />, label: "TikTok", href: /^https?:/.test(contact.tiktok) ? contact.tiktok : `https://tiktok.com/@${at(contact.tiktok)}`, external: true }] : []),

@@ -8,7 +8,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function retry(req) {
   let last;
   for (let i = 0; i < 4; i++) {
-    if (i) await wait(i * 500);
+    if (i) await wait(i * 200); // reintento rápido: 0,2 / 0,4 / 0,6 s (antes 0,5 / 1 / 1,5 s)
     try {
       last = await fetch(req.clone());
       if (last.status < 500) return last;
