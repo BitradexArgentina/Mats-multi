@@ -483,7 +483,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'no', o.no, 'items', o.items, 'total', o.total, 'due', o.due, 'pay', o.pay,
     'pay_status', o.pay_status, 'status', o.status, 'created_at', o.created_at,
-    'business', jsonb_build_object('slug', b.slug, 'name', b.name, 'payments', b.payments, 'contact', b.contact),
+    'business', jsonb_build_object('slug', b.slug, 'name', b.name, 'payments', b.payments, 'contact', b.contact,
+                                   'brand', b.brand, 'currency', b.currency, 'tz', b.tz,
+                                   'hold', coalesce(nullif(b.booking->>'hold', '')::numeric, 24)),
     'bookings', coalesce((select jsonb_agg(jsonb_build_object('service', k.service, 's', k.starts_at, 'e', k.ends_at, 'status', k.status) order by k.starts_at)
                           from public.bookings k where k.order_id = o.id), '[]'::jsonb))
   from public.orders o join public.businesses b on b.id = o.business_id
