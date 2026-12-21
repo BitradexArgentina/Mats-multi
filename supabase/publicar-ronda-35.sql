@@ -22,5 +22,4 @@ begin
   if v is null then return -1; end if;
   return 10 - v;
 end $function$;
-revoke all on function public.photo_read_take(uuid) from public, anon;
 grant execute on function public.photo_read_take(uuid) to authenticated;
