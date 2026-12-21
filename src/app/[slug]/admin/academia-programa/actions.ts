@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember } from "@/lib/admin";
 import { hasFeature } from "@/lib/features";
+import { accessOf } from "@/lib/academia-setup";
 
 const Draft = z.object({
   t: z.string().trim().min(1).max(120),
@@ -12,6 +13,7 @@ const Draft = z.object({
   price: z.number().int().min(0).max(100_000_000),
   dur: z.string().trim().max(60),
   dates: z.string().trim().max(300),
+  acc: z.string().trim().max(80).default(""),
   desc: z.string().trim().max(1200),
   learn: z.array(z.string().trim().max(160)).max(10),
   who: z.array(z.string().trim().max(160)).max(6),
@@ -69,6 +71,7 @@ export async function createCourse(slug: string, input: unknown): Promise<{ ok: 
     cuotas: 1,
     sen: "",
     accs: false,
+    ...(accessOf(c.acc) ? { dur: accessOf(c.acc) } : {}),
   };
   const now = Date.now();
   const added: Lesson[] = [];

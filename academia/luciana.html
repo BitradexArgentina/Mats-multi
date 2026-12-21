@@ -963,7 +963,7 @@ async function cloudPush(){if(!CL.sb||!CL.ready)return;try{
 async function cloudLoad(){var t0=Date.now();try{
  var a=await CL.sb.auth.getSession();CL.ses=a.data&&a.data.session||null;
  var rs=await Promise.all([CL.sb.from("academia_cfg").select("key,val"),CL.ses?CL.sb.rpc("is_owner"):Promise.resolve({data:false})]);
- (rs[0].data||[]).forEach(function(r){if(r.key==="state"&&r.val&&r.val.site){var keep={};LOCALKEYS.concat(["certs","refUses"]).forEach(function(k){keep[k]=D[k]});D=Object.assign({},r.val,keep);CL.hs=JSON.stringify(pubState())}
+ (rs[0].data||[]).forEach(function(r){if(r.key==="state"&&r.val&&r.val.site){var keep={};LOCALKEYS.concat(["certs","refUses"]).forEach(function(k){keep[k]=D[k]});var nv;if(window.MATS&&MATS.beta){nv=Object.assign({},D,r.val,keep);["site","pay"].forEach(function(k){if(D[k]&&r.val[k])nv[k]=Object.assign({},D[k],r.val[k])})}else nv=Object.assign({},r.val,keep);D=nv;CL.hs=JSON.stringify(pubState())}
   if(r.key==="link")CL.link=Object.assign({studio:true,campus:true},r.val)});
  CL.owner=!!rs[1].data;
  if(CL.ses){await cloudSession()}

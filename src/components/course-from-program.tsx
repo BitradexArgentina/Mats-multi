@@ -4,9 +4,10 @@ import { useRef, useState, useTransition } from "react";
 import { createCourse } from "@/app/[slug]/admin/academia-programa/actions";
 import type { CourseDraft } from "@/lib/course-ai";
 import { toJpeg } from "@/components/price-photo";
+import { accessLabel, accessOf } from "@/lib/academia-setup";
 
 type Mod = { t: string; sum: string; lessons: { t: string; v: string }[] };
-type Draft = Omit<CourseDraft, "mods"> & { mods: Mod[] };
+type Draft = Omit<CourseDraft, "mods"> & { mods: Mod[]; acc: string };
 
 const fit = (t: string, w = 36) => Math.min(14, Math.max(2, t.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / w)), 0)));
 
@@ -35,7 +36,7 @@ export function CourseFromProgram({ slug, business }: { slug: string; business: 
       const r = await fetch("/api/academia-programa", { method: "POST", body: fd, signal: AbortSignal.timeout(90_000) });
       const j = (await r.json().catch(() => ({}))) as { course?: CourseDraft; left?: number; error?: string };
       if (!r.ok || !j.course) throw new Error(j.error ?? "No se pudo leer el programa.");
-      setD({ ...j.course, mods: j.course.mods.map((m) => ({ ...m, lessons: m.lessons.map((t) => ({ t, v: "" })) })) });
+      setD({ ...j.course, acc: j.course.dur, mods: j.course.mods.map((m) => ({ ...m, lessons: m.lessons.map((t) => ({ t, v: "" })) })) });
       setInfo(typeof j.left === "number" ? `Te quedan ${j.left} lecturas hoy.` : "");
       setStep("review");
     } catch (e) {
@@ -155,6 +156,11 @@ export function CourseFromProgram({ slug, business }: { slug: string; business: 
             <input value={d.dates} onChange={(e) => set({ dates: e.target.value })} maxLength={300} placeholder="opcional" className={cell} />
           </label>
         </div>
+        <label className="block">
+          <span className={lbl}>¿Por cuánto tiempo puede ver las clases?</span>
+          <input value={d.acc} onChange={(e) => set({ acc: e.target.value })} maxLength={80} placeholder="Ej: 30 días, 3 clases, 6 meses o sin vencimiento" className={cell} />
+          <span className="muted mt-1 block text-[12px]">Escribilo con tus palabras. Se guarda como: <b>{accessLabel(accessOf(d.acc), "la de tu academia")}</b></span>
+        </label>
         <label className="block">
           <span className={lbl}>Descripción</span>
           <textarea value={d.desc} onChange={(e) => set({ desc: e.target.value })} maxLength={1200} rows={fit(d.desc)} className={cell} />

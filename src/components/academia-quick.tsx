@@ -214,6 +214,7 @@ export function AcademiaQuick({ slug, business, ctx, start, pending: inWizard = 
         {a.modo !== "presencial" && (
           <div className="space-y-1.5">
             <span className={lbl}>¿Por cuánto tiempo pueden ver las clases?</span>
+            <span className="muted block text-[12px]">Es la regla general. Si un curso dura distinto (30 días, 3 clases…), lo escribís al cargar ese curso.</span>
             <div className="flex flex-wrap gap-1.5">
               {[1, 3, 6, 12].map((m) => (
                 <button key={m} type="button" onClick={() => { set({ meses: m }); setCust("access", undefined); }} className={chip(a.meses === m && cust("access") === undefined)}>

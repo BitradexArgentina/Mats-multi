@@ -39,6 +39,28 @@ export function monthsOf(t: string): number | null {
   return Math.min(60, Math.max(1, v));
 }
 
+/** Acceso de UN curso escrito con palabras del dueño → regla del campus ({u:"d"|"m"|"y"|"c"|"none", n}). null = usar la regla general. */
+export type CourseAccess = { u: "d" | "m" | "y" | "c" | "none"; n?: number };
+export function accessOf(t: string): CourseAccess | null {
+  const s = t.toLowerCase();
+  if (/sin vencimiento|de por vida|para siempre|ilimitad/.test(s)) return { u: "none" };
+  const m = s.match(/(\d+)\s*(d[ií]as?|semanas?|mes(es)?|años?|clases?|encuentros?|sesiones?)/);
+  if (!m) return null;
+  const n = Math.min(999, Math.max(1, Number(m[1])));
+  const u = m[2];
+  if (u.startsWith("d")) return { u: "d", n };
+  if (u.startsWith("sem")) return { u: "d", n: Math.min(999, n * 7) };
+  if (u.startsWith("m")) return { u: "m", n };
+  if (u.startsWith("a")) return { u: "y", n };
+  return { u: "c", n };
+}
+export function accessLabel(a: CourseAccess | null, general: string): string {
+  if (!a) return `Regla general (${general})`;
+  if (a.u === "none") return "Sin vencimiento";
+  const w = { d: ["día", "días"], m: ["mes", "meses"], y: ["año", "años"], c: ["clase", "clases"] }[a.u];
+  return `${a.n} ${a.n === 1 ? w[0] : w[1]}${a.u === "c" ? " (no vence por fecha)" : ""}`;
+}
+
 export type AcaCtx = { name: string; transfer?: boolean; mp?: boolean; addr?: string };
 
 export type AcaWriting = { q: string; about: string; areas: string; trust: string };

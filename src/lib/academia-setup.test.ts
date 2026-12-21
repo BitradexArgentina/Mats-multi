@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACA_DEFAULTS, buildSite, monthsOf, parseWriting } from "./academia-setup.ts";
+import { ACA_DEFAULTS, accessOf, buildSite, monthsOf, parseWriting } from "./academia-setup.ts";
 
 test("lee la redacción de la IA", () => {
   const w = parseWriting("**FRASE:** Aprendé colorimetría con práctica real\nSOBRE: Enseñamos. Practicamos. Lográs.\nCONFIANZA: Formación con acompañamiento\nAREA: 🎨 | Colorimetría | Teoría y práctica del color\nAREA: ✂️ | Cortes\nAREA: 💆 | Tratamientos | Nutrición y reconstrucción");
@@ -31,4 +31,15 @@ test("respuestas escritas: acceso por 30 días y mentoría", () => {
   assert.equal(monthsOf("30 días"), 1);
   assert.equal(monthsOf("1 año"), 12);
   assert.equal(monthsOf("3 clases"), null);
+});
+
+test("acceso de un curso con las palabras del dueño", () => {
+  assert.deepEqual(accessOf("30 días"), { u: "d", n: 30 });
+  assert.deepEqual(accessOf("Mentoría de 3 clases"), { u: "c", n: 3 });
+  assert.deepEqual(accessOf("4 semanas"), { u: "d", n: 28 });
+  assert.deepEqual(accessOf("2 meses"), { u: "m", n: 2 });
+  assert.deepEqual(accessOf("1 año"), { u: "y", n: 1 });
+  assert.deepEqual(accessOf("de por vida"), { u: "none" });
+  assert.equal(accessOf(""), null);
+  assert.deepEqual(accessOf("3 sesiones"), { u: "c", n: 3 });
 });
