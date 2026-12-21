@@ -20,8 +20,10 @@ type Row = {
   descripcion: string;
   fsrc: Src;
   dsrc: Src;
+  /** Categoría propuesta por la IA (se marca hasta que la persona la toque). */
+  csrc?: Src;
 };
-type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | "" };
+type Ficha = { short: string; descr: string; dur: number | null; src: "plantilla" | "ia" | ""; cat?: string };
 type Bulk = { id: string; url: string; to: number | null; busy?: boolean };
 const money = (n: number) => `$${n.toLocaleString("es-AR")}`;
 
@@ -133,6 +135,7 @@ export function PricePhoto({
           const out = { ...x };
           if (f.src && !x.corta && !x.descripcion) Object.assign(out, { corta: f.short, descripcion: f.descr, fsrc: f.src });
           if (svc && x.duracion_min === null && f.dur) Object.assign(out, { duracion_min: f.dur, dsrc: "plantilla" });
+          if (!x.categoria.trim() && f.cat) Object.assign(out, { categoria: f.cat, csrc: "ia" });
           return out;
         }),
       );
@@ -284,9 +287,9 @@ export function PricePhoto({
       )}
       {open &&
         createPortal(
-          <div className="fixed inset-0 z-[200] overflow-y-auto bg-black/85 p-3 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]" onClick={(e) => e.target === e.currentTarget && step !== "reading" && step !== "saving" && close()}>
-            <div className="card mx-auto max-w-2xl space-y-3 p-4">
-              <div className="flex items-center gap-2">
+          <div className="fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-black/85 sm:px-3 sm:pt-6" onClick={(e) => e.target === e.currentTarget && step !== "reading" && step !== "saving" && close()}>
+            <div className="card mx-auto min-h-full max-w-2xl space-y-3 !rounded-none !border-x-0 !border-t-0 p-4 sm:min-h-0 sm:!rounded-t-2xl sm:!border-x sm:!border-t">
+              <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2 border-b border-[var(--hair)] bg-[#0d0b08]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] backdrop-blur sm:rounded-t-2xl">
                 <button type="button" onClick={close} disabled={step === "reading" || step === "saving"} className="chip !h-9 !px-3 text-[13px]">
                   ← Volver
                 </button>
@@ -406,6 +409,13 @@ export function PricePhoto({
                               ✓ Confirmar {r.duracion_min} min
                             </button>
                           )}
+                          <label className="block">
+                            <span className={lbl}>
+                              Categoría <span className="text-[var(--soft)]">· agrupa tus {word} en la tienda (ej. {svc ? "Uñas, Cortes, Masajes" : "Cuidado, Accesorios"})</span>
+                              {r.csrc === "ia" && <span className="text-[var(--pk)]"> · sugerida</span>}
+                            </span>
+                            <input value={r.categoria} onChange={(e) => edit(i, { categoria: e.target.value, csrc: "vos" })} list="pp-cats" placeholder={fichas === "busy" ? "Buscando la categoría…" : "Ej: Uñas"} maxLength={60} className={cell} />
+                          </label>
                           <details className="rounded-xl border border-[var(--hair)] bg-[var(--s1)]/40 px-3 py-2 text-[12.5px]">
                             <summary className="cursor-pointer text-[13px] text-[var(--ink)]">
                               📝 Ficha{photos ? " y fotos" : ""}{" "}
@@ -423,11 +433,26 @@ export function PricePhoto({
                       );
                     })}
                   </div>
+                  <datalist id="pp-cats">
+                    {[...new Set(rows.map((r) => r.categoria.trim()).filter(Boolean))].map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                   <button type="button" onClick={() => setRows((rs) => [...rs, empty()])} className="chip !h-9 text-[13px]">
                     + Agregar renglón
                   </button>
-                  <div className="sticky bottom-0 -mx-4 -mb-4 space-y-1 border-t border-[var(--hair)] bg-black/85 p-3 backdrop-blur">
-                    {toConfirm > 0 && <p className="text-center text-[12px] text-amber-200">{toConfirm} {toConfirm === 1 ? "duración para revisar" : "duraciones para revisar"} (en amarillo).</p>}
+                  <div className="sticky bottom-0 z-10 -mx-4 -mb-4 space-y-1.5 border-t border-[var(--gold-line)] bg-[#0d0b08]/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] pt-3 shadow-[0_-10px_30px_rgba(0,0,0,.55)] backdrop-blur">
+                    <div className="flex items-center justify-center gap-1.5 text-[12px] text-[var(--soft)]">
+                      <span>
+                        <b className="text-[var(--ink)]">{n}</b> {n === 1 ? word.slice(0, -1) : word}
+                      </span>
+                      {photos && (
+                        <span>
+                          · <b className="text-[var(--ink)]">{rows.filter((_, i) => photosOf(i).length > 0).length}</b> con fotos
+                        </span>
+                      )}
+                      {toConfirm > 0 && <span className="text-amber-200">· {toConfirm} {toConfirm === 1 ? "duración" : "duraciones"} en amarillo</span>}
+                    </div>
                     <button type="button" onClick={save} disabled={step === "saving" || sorting || !n} className="btn btn-primary !min-h-12 w-full">
                       {step === "saving" ? "Guardando…" : `Cargar ${n} ${n === 1 ? word.slice(0, -1) : word}`}
                     </button>
@@ -583,10 +608,6 @@ function FichaEdit({ r, onChange, cell, lbl, fotos }: { r: Row; onChange: (p: Pa
         </label>
       ))}
       {fotos}
-      <label className="block">
-        <span className={lbl}>Categoría</span>
-        <input value={r.categoria} onChange={(e) => onChange({ categoria: e.target.value })} placeholder="General" maxLength={60} className={cell} />
-      </label>
     </div>
   );
 }

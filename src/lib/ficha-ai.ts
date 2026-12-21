@@ -35,12 +35,20 @@ DESCRIPCIÓN: Servicio de lifting que eleva y curva tus pestañas naturales desd
 ## Mantenimiento y retoques
 Se recomienda repetir el servicio cuando notes que la curva se fue perdiendo.`;
 
-/** Términos que la IA suele confundir (ej. «capping» no es de pestañas). */
-const GLOSSARY = `Glosario: capping / kapping = capa de gel o polygel sobre la uña natural para fortalecerla; esculpidas = uñas largas armadas con acrílico o gel; soft gel = tips de gel; semipermanente = esmalte en gel que se seca con lámpara; service = mantenimiento o relleno de uñas ya colocadas; laminado = de cejas o pestañas según diga el nombre; lifting = de pestañas; perfilado = de cejas.`;
+/** Términos que la IA suele confundir, de varios rubros (ej. «capping» es de uñas, no de pestañas). */
+const GLOSSARY = `Glosario por rubro (usalo solo si aplica):
+- Uñas: capping / kapping = capa de gel o polygel sobre la uña natural; esculpidas = uñas largas armadas con acrílico o gel; soft gel = tips de gel; semipermanente = esmalte en gel con lámpara; service = mantenimiento o relleno; manicura rusa = limpieza profunda de cutículas con torno.
+- Cejas y pestañas: lifting = curvado de pestañas naturales; laminado = de cejas o pestañas según el nombre; perfilado = forma de cejas; extensiones pelo a pelo o volumen; microblading y micropigmentación = maquillaje semipermanente.
+- Barbería y peluquería: fade / degradé, taper, perfilado de barba, afeitado con navaja y toalla caliente, mechas, balayage, babylights, nutrición, botox capilar y alisado son tratamientos de cabello, no de piel.
+- Estética y spa: limpieza facial profunda, peeling, dermaplaning, radiofrecuencia, HIFU, drenaje linfático, maderoterapia, depilación definitiva láser o descartable con cera.
+- Salud: consulta, control, limpieza dental, blanqueamiento, kinesiología, nutrición, psicología (nunca prometer curas ni resultados).
+- Bienestar y deporte: yoga, pilates reformer o mat, funcional, clase de prueba, pase libre, pack de clases.
+- Clases y cursos: clase individual o grupal, nivel inicial, intermedio o avanzado, online o presencial, mensual.
+- Mascotas: baño, corte, deslanado, corte de uñas. Tatuajes: sesión, diseño, retoque, piercing.`;
 
 /** El ejemplo es de otro servicio: solo marca el formato. El contexto (rubro y la lista completa) evita confundir el tipo de servicio. */
 export const fichaPrompt = (store: string, name: string, cat: string, rubro = "", others: string[] = []) => `Sos redactor profesional de fichas de servicios para la tienda online de «${store}», un negocio de Argentina${rubro ? ` del rubro «${rubro}»` : ""}.
-${others.length ? `Su lista de servicios es: ${others.slice(0, 40).join("; ")}. Usala para entender a qué se dedica (si la mayoría son de uñas, «${name}» también es de uñas).
+${others.length ? `Su lista de servicios es: ${others.slice(0, 40).join("; ")}. Usala para entender a qué se dedica y qué significa «${name}» en ese contexto (ej.: en una lista de uñas, «capping» es de uñas).
 ` : ""}${GLOSSARY}
 Escribí la ficha del servicio «${name}»${cat ? ` (categoría: ${cat})` : ""}. Copiá EXACTAMENTE el formato y el nivel de detalle de este ejemplo, que es de OTRO servicio (no copies su contenido):
 
@@ -48,7 +56,7 @@ ${EXAMPLE}
 
 Reglas:
 - Español de Argentina con «vos» en la frase y la descripción (lucí, tus uñas). En los puntos usá infinitivo como el ejemplo (Asistir, Evitar, No mojar). Tono cálido y profesional, ortografía perfecta.
-- Todo tiene que ser específico de «${name}»: qué se hace en ese servicio, cómo prepararse y cómo cuidarlo.
+- Todo tiene que ser específico de «${name}» y de ese rubro: qué se hace en ese servicio, cómo prepararse y qué hacer después.\n- Si es una clase, curso, consulta o sesión, adaptá el sentido de cada sección sin cambiar los títulos: «Qué incluye» = qué se hace o se ve; «Antes del turno» = qué llevar o cómo prepararse; «Cuidados después» = recomendaciones para después; «Mantenimiento y retoques» = cada cuánto conviene volver.\n- El emoji de la frase tiene que ser del rubro (💈 barbería, 💆 estética, 🧘 yoga, 🦷 odontología, 📚 clases, 🐾 mascotas, 💅 uñas, etc.).
 - FRASE: una sola línea de venta de hasta 80 caracteres, que no repita el nombre del servicio, con un emoji al final.
 - DESCRIPCIÓN: 2 oraciones que expliquen en qué consiste y para quién es ideal.
 - Cada sección con 3 a 6 puntos cortos que empiecen con «• », salvo «Mantenimiento y retoques», que es una oración.

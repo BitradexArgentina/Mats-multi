@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getAi, member, replyText } from "@/lib/ai-server";
 import { WRITER, fichaPrompt, parseFicha } from "@/lib/ficha-ai";
+import { CATEGORIZER, categorizePrompt, parseCategories } from "@/lib/categorize";
 import { RUBROS } from "@/lib/rubros";
 import { bestTemplate, similarity, type TemplateItem } from "@/lib/service-match";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -32,10 +33,12 @@ export async function POST(req: Request) {
   if (!ok) return Response.json({ error: "No tenés acceso a esta tienda." }, { status: 403 });
 
   const pub = createPublicClient();
-  const [{ data: biz }, { data: stores }] = await Promise.all([
+  const [{ data: biz }, { data: stores }, { data: mine }] = await Promise.all([
     supabase.from("businesses").select("name").eq("id", business).single(),
     pub.from("businesses").select("id,slug,name").in("slug", RUBROS.map((r) => r.slug)),
+    supabase.from("items").select("category").eq("business_id", business).limit(300),
   ]);
+  const existing = [...new Set((mine ?? []).map((x) => String(x.category ?? "").trim()).filter(Boolean))];
   const storeOf = new Map((stores ?? []).map((s) => [s.id as string, s as { slug: string; name: string }]));
   const { data: items } = await pub
     .from("items")
@@ -69,16 +72,28 @@ export async function POST(req: Request) {
   });
 
   const names = rows.map((r) => r.nombre);
-  const rubroLabel = RUBROS.find((x) => x.slug === rubro)?.label.replace(/\s*\(.*\)$/, "") ?? "";
-  const ai = out.some((f) => !f.src) ? await getAi() : undefined;
+  let rubroLabel = RUBROS.find((x) => x.slug === rubro)?.label.replace(/\s*\(.*\)$/, "") ?? "";
+  const ai = await getAi();
+  // Primero el rubro y las categorías (una llamada corta): así la ficha sabe de qué negocio se trata.
+  let cats: string[] = rows.map(() => "");
   if (ai) {
+    try {
+      const res = await ai.run(CATEGORIZER, { messages: [{ role: "user", content: categorizePrompt(names, rubroLabel, existing) }], max_tokens: 40 + rows.length * 14, temperature: 0.1 });
+      const c = parseCategories(replyText(res), rows.length, existing);
+      cats = c.cats;
+      if (!rubroLabel && c.rubro) rubroLabel = c.rubro;
+    } catch (e) {
+      console.error("categorias", e);
+    }
+  }
+  if (ai && out.some((f) => !f.src)) {
     const todo = out.map((f, i) => (f.src ? -1 : i)).filter((i) => i >= 0);
     // Una ficha por llamada, de a 10 a la vez.
     for (let k = 0; k < todo.length; k += 10) {
       await Promise.all(
         todo.slice(k, k + 10).map(async (i) => {
           try {
-            const res = await ai.run(m ?? WRITER, { messages: [{ role: "user", content: fichaPrompt(name, rows[i].nombre, rows[i].categoria, rubroLabel, names) }], max_tokens: 700, temperature: 0.4 });
+            const res = await ai.run(m ?? WRITER, { messages: [{ role: "user", content: fichaPrompt(name, rows[i].nombre, rows[i].categoria || cats[i], rubroLabel, names) }], max_tokens: 700, temperature: 0.4 });
             const f = parseFicha(replyText(res));
             if (f.descr) out[i] = { short: similarity(f.short, rows[i].nombre) >= 0.9 ? "" : f.short, descr: f.descr, dur: null, src: "ia" };
           } catch (e) {
@@ -88,5 +103,5 @@ export async function POST(req: Request) {
       );
     }
   }
-  return Response.json({ fichas: out, ms: Date.now() - t0 });
+  return Response.json({ fichas: out.map((f, i) => ({ ...f, cat: rows[i].categoria ? "" : cats[i] })), rubro: rubroLabel, ms: Date.now() - t0 });
 }
