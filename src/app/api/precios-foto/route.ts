@@ -1,12 +1,9 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAi, member, type Ai } from "@/lib/ai-server";
 import { MAX_PHOTOS, MODEL, MODEL_FALLBACK, MODELS, PROMPT, SaveSchema, parseReply, type PhotoRow } from "@/lib/price-photo";
 import { insertParsed } from "@/lib/setup";
 import { supabaseUrl } from "@/lib/supabase/env";
 import type { Business } from "@/types/db";
-
-type Ai = { run: (model: string, input: unknown) => Promise<unknown> };
 
 /**
  * «Cargar con una foto».
@@ -14,14 +11,6 @@ type Ai = { run: (model: string, input: unknown) => Promise<unknown> };
  * - PUT JSON (business + rows): crea los servicios con la sesión de quien está en el panel (nunca service role).
  * Solo para el equipo de la tienda o Mats (is_member). Máximo 10 lecturas por tienda por día.
  */
-async function member(business: string) {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  if (!claims) return { supabase, ok: false };
-  const { data } = await supabase.rpc("is_member", { p_business: business });
-  return { supabase, ok: Boolean(data) };
-}
-
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const business = String(form?.get("business") ?? "");
@@ -38,11 +27,7 @@ export async function POST(req: Request) {
   if (le) return Response.json({ error: "No se pudo leer la foto. Probá de nuevo." }, { status: 500 });
   if (Number(left) < 0) return Response.json({ error: "Ya usaste las 10 lecturas de hoy. Mañana vas a poder seguir, o cargalos a mano." }, { status: 429 });
 
-  let ai: Ai | undefined;
-  try {
-    const { env } = await getCloudflareContext({ async: true });
-    ai = (env as unknown as { AI?: Ai }).AI;
-  } catch {}
+  const ai = await getAi();
   if (!ai) return Response.json({ error: "La lectura de fotos no está disponible en este momento." }, { status: 503 });
 
   const want = String(form?.get("model") ?? "");
@@ -85,6 +70,8 @@ export async function PUT(req: Request) {
         duration: r.duracion_min ?? 60,
         category: r.categoria || "General",
         oldPrice: r.precio_anterior ?? 0,
+        short: r.corta,
+        descr: r.descripcion,
         // Solo fotos subidas a la carpeta de esta tienda.
         photos: r.fotos.filter((u) => u.startsWith(`${supabaseUrl}/storage/v1/object/public/media/${business}/`)),
       })),

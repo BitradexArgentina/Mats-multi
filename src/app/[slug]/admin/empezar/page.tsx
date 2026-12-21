@@ -280,7 +280,7 @@ async function Precios({ slug, biz, supabase, added, saved }: { slug: string; bi
       </div>
       {room > 0 && photoOn(biz.slug) && (
         <div className="space-y-1">
-          <PricePhoto business={biz.id} />
+          <PricePhoto business={biz.id} maxPhotos={biz.max_photos} rubro={biz.brand?.wz?.rubro ?? ""} />
           <p className="muted text-center text-[12px]">¿Tenés tu lista de precios en una foto? La leemos y te cargamos los servicios para que solo los revises.</p>
         </div>
       )}

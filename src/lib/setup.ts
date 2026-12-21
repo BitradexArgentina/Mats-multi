@@ -115,9 +115,10 @@ export async function insertParsed(supabase: Sb, biz: Business, list: ParsedItem
     kind,
     name: x.name,
     category: x.category,
-    short: "",
-    descr: "",
-    media: (x.photos ?? []).map((url) => ({ url, type: "image" as const })) as Item["media"],
+    short: x.short ?? "",
+    descr: x.descr ?? "",
+    // Nunca más fotos de las que permite el plan (la base lo rechazaría).
+    media: (x.photos ?? []).slice(0, Math.min(8, Math.max(1, biz.max_photos ?? 2))).map((url) => ({ url, type: "image" as const })) as Item["media"],
     price: x.price,
     old_price: x.oldPrice && x.oldPrice > x.price ? x.oldPrice : 0,
     duration_min: kind === "service" ? x.duration : null,

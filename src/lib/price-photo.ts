@@ -86,7 +86,9 @@ export const SaveSchema = z.object({
         duracion_min: z.number().int().min(5).max(600).nullable(),
         categoria: z.string().trim().max(60),
         precio_anterior: z.number().int().min(0).max(100_000_000).nullable().default(null),
-        fotos: z.array(z.string().url().max(400)).max(2).default([]),
+        fotos: z.array(z.string().url().max(400)).max(8).default([]),
+        corta: z.string().trim().max(120).default(""),
+        descripcion: z.string().trim().max(2000).default(""),
       }),
     )
     .min(1)
