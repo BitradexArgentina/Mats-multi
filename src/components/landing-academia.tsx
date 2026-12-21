@@ -48,7 +48,7 @@ export function LandingAcademia() {
               Crear mi academia gratis <IconArrow size={18} />
             </Link>
             <Link href="/lingua-idiomas/academia" className="btn btn-outline flex-1 !min-h-[52px] !rounded-2xl lg:whitespace-nowrap">
-              Ver una academia demo
+              Ver una academia real
             </Link>
           </div>
         </div>
