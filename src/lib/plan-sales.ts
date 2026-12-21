@@ -1,6 +1,17 @@
 /** Funciones de cada plan contadas «para vender», compartidas por la página de ventas y los paneles. */
 export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
   {
+    title: "Armado rápido con IA",
+    keys: [
+      ["carga_rapida", "Tu tienda armada en minutos: todo en una pantalla"],
+      ["precios_foto", "Servicios desde una foto de tu lista de precios, con ficha, duración y categoría"],
+      ["ia_marca", "Colores sacados de tu logo y textos de tu marca escritos con IA"],
+      ["ia_reglas", "Reglas de turnos, condiciones y preguntas frecuentes en 1 minuto"],
+      ["aca_rapida", "Web de tu academia armada en minutos"],
+      ["aca_programa", "Cursos completos desde la foto del programa"],
+    ],
+  },
+  {
     title: "Tu tienda y tu turnero",
     keys: [
       ["turnero", "Turnero online 24 h con seña"],
@@ -25,6 +36,7 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
       ["espera", "Lista de espera automática"],
       ["sobreturno", "Turnos extra fuera de agenda"],
       ["retoque", "Aviso de retoque para que vuelva"],
+      ["bk_del", "Eliminar turnos con historial para recuperarlos"],
     ],
   },
   {
@@ -84,13 +96,13 @@ export const SALE_GROUPS: { title: string; keys: [string, string][] }[] = [
   },
 ];
 
-/** Las partes de la academia vienen con la academia (igual que en hasFeature). La agenda para historias viene con todo plan que tiene turnero, incluso el gratis. Reseñas en Google y cargar precios con una foto vienen en todos. */
+/** Las partes de la academia vienen con la academia (igual que en hasFeature). La agenda para historias viene con todo plan que tiene turnero, incluso el gratis. Reseñas en Google, cargar precios con una foto, la marca con IA y la carga rápida vienen en todos; reglas con IA y eliminar turnos, con el turnero. */
 export const planHas = (on: readonly string[], f: string) =>
   f.startsWith("aca_")
     ? on.includes("academia")
-    : f === "grev" || f === "precios_foto"
+    : f === "grev" || f === "precios_foto" || f === "ia_marca" || f === "carga_rapida"
       ? true
-      : f === "historias" || f === "cuidados"
+      : f === "historias" || f === "cuidados" || f === "ia_reglas" || f === "bk_del"
         ? on.includes("turnero")
         : on.includes(f);
 

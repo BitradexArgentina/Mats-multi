@@ -100,7 +100,7 @@ export const SaveSchema = z.object({
 });
 
 /** Mientras Maty lo prueba: el botón solo aparece en estas tiendas (vacío = en todas). */
-export const PHOTO_BETA: readonly string[] = ["demo", "prueba-ia-tienda", "prueba-ia-academia"];
+export const PHOTO_BETA: readonly string[] = [];
 export const photoOn = (slug: string) => PHOTO_BETA.length === 0 || PHOTO_BETA.includes(slug);
 
 /**
